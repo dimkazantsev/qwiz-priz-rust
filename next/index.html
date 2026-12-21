@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=qwiz-2">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9fd"><link rel="manifest" href="./manifest.webmanifest?v=kviz-priz-20261214-v1"><meta name="application-name" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-title" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>КВИЗ-ПРИЗ — Командная викторина</title>
+<meta name="description" content="Командная викторина: вопросы, комнаты, игроки и результаты.">
+<link rel="preload" href="./assets/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./theme.css?v=choice-system-20261208-v1">
+<link rel="stylesheet" href="./app.css?v=welcome-columns-20261211-v1"><link rel="stylesheet" href="./lobby.css?v=unified-lobby-20261026">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./vendor/qrcode.min.js"></script>
+<link rel="stylesheet" href="./stage.css?v=twist-round-badge-v171"><script defer src="./stage.js?v=foreground-events-20261209-v1"></script>
+<script defer src="./room-read.js?v=phase-retry-20261211-v1"></script><script defer src="./app.js?v=vote-window-20261211-v1"></script>
+<link rel="stylesheet" href="./motion.css?v=2">
+<link rel="stylesheet" href="./teams.css?v=room-fauna-20261206-v1"><script defer src="./avatar-art.js?v=fox-animation-20261206-v2"></script><script defer src="./teams.js?v=audio-captain-fit-20261209-v161"></script>
+<link rel="stylesheet" href="./arcade.css?v=postgres-rw-20261209-v6"><script defer src="./arcade.js?v=vote-window-20261211-v1"></script><script defer src="./secret-code.js?v=secret-read-recovery-20261210-v1"></script>
+<link rel="stylesheet" href="./player-layout.css?v=qa-stability-20261209-v1"><script defer src="./player-layout.js?v=audio-captain-fit-20261209-v161"></script>
+<link rel="stylesheet" href="./russia-geo.css?v=qa-stability-20261209-v1"><script defer src="./russia-geo.js?v=room-recovery-20261209-v1"></script>
+<!-- qwiz-release --><script defer src="./pwa.js?v=kviz-priz-20261214-v1"></script><link rel="stylesheet" href="./qa-polish.css?v=postgres-rw-20261209-v6">
+<link rel="stylesheet" href="./round-results.css?v=round-air-20261208-v1">
+<link rel="stylesheet" href="./noise-round.css?v=room-traffic-v8"><script defer src="./noise-score.js?v=room-traffic-v8"></script><script defer src="./noise-capture.js?v=room-traffic-v8"></script><script defer src="./noise-mic.js?v=room-traffic-v8"></script><script defer src="./noise-round.js?v=room-traffic-v8"></script>
+</head>
+<body data-design="lavender-20261022"><a class="skip-link" href="#mainContent">К содержимому</a>
+<header class="topbar">
+ <div class="shell row">
+  <button type="button" class="brand" id="logoHome" aria-label="Вернуться на главную">
+   <span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M24 15.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z" stroke="currentColor" stroke-width="3.5"/><path d="m19.5 20 5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span>
+   <span><span class="brand-name">КВИЗ<span>-</span>ПРИЗ</span><span class="brand-tag">ИНТЕЛЛЕКТУАЛЬНЫЕ ИГРЫ</span></span>
+  </button>
+  <nav class="header-end" aria-label="Быстрые ссылки"><a class="profile-link" href="./profile.html" aria-label="Мой профиль" title="Мой профиль"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a7 7 0 0 0-14 0v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"></path></svg><span>Мой профиль</span></a></nav>
+ </div>
+</header>
+<main class="shell" id="mainContent">
+<section class="view" id="homeView">
+ <div class="welcome">
+  <div class="welcome-layout">
+   <header class="welcome-head">
+    <div class="welcome-kicker"><span class="welcome-kicker-dot" aria-hidden="true"></span> МЕСТО ДЛЯ ХОРОШЕЙ ИГРЫ</div>
+    <h1>Ваша команда.<br><em>Ваша игра.</em></h1>
+    <p>Вопросы, которые объединяют.<br>Отвечайте, обсуждайте и побеждайте вместе.</p>
+    <div class="welcome-features"><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"></path></svg> До 15 команд</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2"></path></svg> На любом устройстве</span></div>
+    <svg class="hero-spark" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M60 4v112M4 60h112M20 20l80 80M20 100l80-80" stroke="currentColor" stroke-width="13"/></svg>
+   </header>
+   <div class="entry" id="entryPanel">
+    <div class="switch" role="tablist" aria-label="Способ входа">
+     <button type="button" role="tab" id="rolePlayer" aria-selected="true" aria-controls="playerEntry">Участник</button>
+     <button type="button" role="tab" id="roleHost" aria-selected="false" aria-controls="hostEntry">Преподаватель</button>
+    </div>
+    <div id="playerEntry" role="tabpanel" aria-labelledby="rolePlayer">
+     <div class="entry-heading"><div><h2>Присоединяйтесь</h2><p class="entry-desc">Ваша команда уже ждёт.</p></div><span class="entry-step">ПО КОДУ</span></div>
+     <div class="resume-game" id="resumeGame" hidden><div><span>Вы уже в игре</span><strong id="resumeCode"></strong></div><button type="button" class="btn" id="resumeGameButton">Продолжить <span aria-hidden="true">→</span></button></div>
+     <p class="team-invitation-notice" id="teamInvitationNotice" hidden>Вход по приглашению: команда уже выбрана в QR-коде.</p>
+      <form class="stack" id="joinForm">
+      <label class="code-label" for="joinCode">Код комнаты
+       <input id="joinCode" placeholder="A1B2C3D4" inputmode="text" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" pattern="[a-fA-F0-9]{8}" title="Восемь символов: цифры и латинские буквы A–F" aria-describedby="codeHint" required>
+      </label>
+      <p class="field-hint" id="codeHint">Восемь символов с экрана преподавателя.</p>
+      <div class="entry-person">
+       <label for="joinName">Имя и фамилия<input id="joinName" autocomplete="name" placeholder="Иван Иванов" minlength="2" maxlength="100" required></label>
+       <label for="joinGroup"><span>Группа <span class="optional">необязательно</span></span><input id="joinGroup" placeholder="ПУ-231" maxlength="50"></label>
+      </div>
+      <button class="btn btn-dark entry-submit" type="submit" id="joinButton">Присоединиться к игре <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></button>
+     </form>
+     <p id="joinNotice" class="notice" role="status" aria-live="polite"></p>
+    </div>
+    <div id="hostEntry" role="tabpanel" aria-labelledby="roleHost" hidden>
+     <div class="entry-heading"><div><h2>Игра по вашим правилам</h2><p class="entry-desc" id="hostEntryDescription">Войдите, чтобы подготовить и провести игру.</p></div></div>
+     <div class="host-session" id="hostSession" hidden>
+      <span class="session-check"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></span>
+      <div><span class="session-caption">ВЫ УЖЕ ВОШЛИ</span><strong id="hostSessionEmail"></strong><p>Вопросы, сборки и пульт управления ждут вас в кабинете.</p></div>
+      <a class="btn btn-dark entry-submit" href="./workspace.html" id="openWorkspace">Открыть кабинет <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></a>
+      <button class="session-switch" type="button" id="changeTeacherAccount">Войти в другой аккаунт</button>
+     </div>
+     <form class="stack" id="loginForm">
+      <label for="loginEmail">Электронная почта<input type="email" id="loginEmail" autocomplete="username" required placeholder="name@example.com"></label>
+      <div class="password-control"><label for="loginPassword">Пароль</label><div class="password-field"><input type="password" id="loginPassword" autocomplete="current-password" required placeholder="Введите пароль"><button type="button" id="togglePassword" aria-label="Показать пароль" aria-pressed="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m3 3 18 18"></path></svg></button></div></div>
+      <button class="btn btn-dark entry-submit" type="submit" id="loginButton">Открыть кабинет <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></button>
+     </form>
+     <p id="loginNotice" class="notice" role="status" aria-live="polite"></p>
+    </div>
+    <div class="entry-foot"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg> <span>Для входа в игру регистрация не нужна</span></div>
+   </div>
+   <aside class="home-qr-column" aria-label="Вход по QR-коду">
+    <div class="qr-card" id="homeQrCard">
+     <div class="qr-copy"><span class="qr-badge">ПРОДОЛЖИТЬ НА ТЕЛЕФОНЕ</span><h2>Игра всегда под рукой</h2><p id="homeQrText">Наведите камеру на QR-код и откройте игру.</p><span id="homeQrCode" class="qr-code-label">КВИЗ-ПРИЗ</span><button type="button" class="qr-copy-link" id="homeQrCopy">Скопировать ссылку <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></button></div>
+     <button type="button" class="qr-click" id="homeQrOpen" aria-label="Увеличить QR-код на весь экран"><span id="homeQr" class="qr-render"></span><span class="qr-hint">Увеличить <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></span></button>
+    </div>
+   </aside>
+  </div>
+  <div class="welcome-footer"><span><b>01</b> Получите код комнаты</span><span><b>02</b> Присоединитесь к команде</span><span><b>03</b> Играйте вместе</span></div>
+ </div>
+</section>
+<section id="studioView" class="view" hidden>
+<div class="workspace">
+ <aside class="sidebar" aria-label="Разделы преподавателя">
+  <div class="sidebar-profile"><span class="sidebar-avatar">К</span><span><strong>КВИЗ-ПРИЗ</strong><small>Панель ведущего</small></span></div><p class="nav-caption">Рабочее пространство</p>
+  <button type="button" class="side-btn" data-tab="library" aria-current="page"><b>01</b> Библиотека</button>
+  <button type="button" class="side-btn" data-tab="room"><b>02</b> Провести игру</button>
+  <button type="button" class="side-btn" data-tab="results"><b>03</b> Результаты</button>
+  <div class="side-footer"><button class="btn btn-small" id="logoutButton" type="button">Выйти из кабинета</button></div>
+ </aside>
+ <div class="workspace-main">
+  <div class="page-head"><div><div class="eyebrow" id="studioEyebrow">QWIZ / Студия</div><h1 id="studioHeading">Библиотека</h1><p id="studioDescription">Ваши вопросы и готовые наборы.</p></div></div>
+  <section id="libraryTab">
+   <div class="toolbar"><button type="button" class="btn btn-dark" id="createQuizToggle">+ Создать набор</button><button type="button" class="btn" id="refreshCatalog">Обновить</button><button type="button" class="btn" data-tab="room">К проведению →</button></div>
+   <div id="quizCreator" class="panel" hidden>
+    <div class="row row-top"><div><h2>Новый набор</h2><p>Создайте вопросы. Правильные ответы будут доступны только серверу.</p></div><button type="button" class="btn btn-small" id="closeQuizCreator">Закрыть</button></div>
+    <form id="quizForm"><label>Название набора<input id="quizTitle" placeholder="Например, Россия: история и культура" maxlength="140" minlength="2" required></label>
+     <div id="questionEditors"></div>
+     <div class="toolbar"><button type="button" class="btn" id="addQuestion">+ Добавить вопрос</button><button type="submit" class="btn btn-lime" id="saveQuizButton">Сохранить набор</button></div>
+     <p id="quizNotice" class="notice" role="status" aria-live="polite"></p>
+    </form>
+   </div>
+   <div class="panel"><div class="row"><h2>Мои наборы</h2><span class="subtle" id="quizCount">0 наборов</span></div><div id="quizList" class="item-list"><p class="placeholder">Загрузка…</p></div></div>
+   <div class="panel soft" style="margin-top:15px">
+    <h3>Перенести вопросы из прежней версии</h3><p>Импортируются тесты с одним правильным ответом. Оригинальные наборы останутся нетронутыми.</p>
+    <div class="grid2"><label>Прежний набор<select id="legacyQuizSelect"><option value="">Загрузка…</option></select></label><div style="align-self:end"><button type="button" class="btn" id="importQuiz">Импортировать</button></div></div>
+    <p id="importNotice" class="notice" role="status" aria-live="polite"></p>
+   </div>
+  </section>
+  <section id="roomTab" hidden>
+   <div id="createRoomPanel" class="panel">
+    <h2>Новая игра</h2><p>Выберите вопросы и создайте комнату. Число и способ формирования команд задаются после создания.</p>
+    <form class="stack" id="createRoomForm"><label>Набор вопросов<select id="roomQuizSelect" required><option value="">Выберите набор</option></select></label>
+     <div class="grid2"><label>Название игры<input id="roomTitle" value="Командная викторина" maxlength="140" required></label></div>
+     <button class="btn btn-dark" type="submit" id="createRoomButton">Создать комнату →</button>
+    </form><p id="createRoomNotice" class="notice" role="status" aria-live="polite"></p>
+   </div>
+   <div id="activeRoomPanel" hidden>
+    <div class="panel soft"><div class="row row-top"><div><div class="eyebrow" style="margin:0">Комната для игроков</div><div class="code" id="hostRoomCode">—</div><p>Поделитесь кодом или ссылкой. Подключившиеся автоматически попадут в команду.</p></div><div class="control-row"><button type="button" class="btn btn-lime" id="openPresenter">◫ На второй экран</button><button type="button" class="btn" id="copyInvite">Скопировать приглашение</button><button type="button" class="btn" id="refreshRoom">Обновить</button></div></div></div>
+    <p id="presenterNotice" class="notice" role="status" aria-live="polite"></p>
+    <div class="kpi-bar"><div class="kpi"><span>Игроков</span><strong id="hostPlayersCount">0</strong></div><div class="kpi"><span>Команд</span><strong id="hostTeamsCount">0</strong></div><div class="kpi"><span>Состояние</span><strong id="hostPhase">Ожидание</strong></div></div>
+    <div class="panel"><div class="row"><h2>Пульт ведущего</h2><span class="phase-label" id="hostRound">До начала</span></div>
+     <div id="hostQuestion" class="stage-question" hidden></div>
+     <div class="control-row" id="hostControls"><button class="btn btn-lime" id="hostStart" type="button">Начать игру</button><button class="btn btn-dark" id="hostReveal" type="button" hidden>Показать ответ</button><button class="btn btn-lime" id="hostNext" type="button" hidden>Следующий вопрос →</button><button class="btn btn-danger" id="hostFinish" type="button">Завершить</button><button class="btn" id="hostNewRoom" type="button" hidden>Новая комната</button></div>
+     <p id="hostNotice" class="notice" role="status" aria-live="polite"></p>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+     <div class="panel"><h3>Команды и очки</h3><div id="hostTeams"></div></div>
+     <div class="panel"><div class="row"><h3>Участники</h3><span class="subtle">Перераспределение до начала</span></div><div id="hostPlayers"></div></div>
+    </div>
+   </div>
+  </section>
+  <section id="resultsTab" hidden><div class="panel"><h2>Итоги игры</h2><p id="resultIntro">Завершите игру, чтобы увидеть итоги.</p><div id="resultTeams"></div><div class="toolbar"><button class="btn" data-tab="room">Вернуться к игре</button><button class="btn" id="exportResults">Скачать CSV</button></div></div></section>
+ </div>
+<aside class="studio-sidepane">
+ <div class="sidepane-card mint-note">
+  <div class="card-overline">Подключение</div><h3>QR-код комнаты</h3>
+  <p id="studioQrIntro">Создайте комнату, и здесь появится код для подключения участников.</p>
+  <button type="button" class="qr-click" id="studioQrOpen" aria-label="Увеличить QR-код комнаты" disabled><span id="studioQr" class="qr-render"></span><span class="qr-hint">Увеличить ↗</span></button>
+  <div class="room-code-inline" id="studioQrCode">Нет комнаты</div>
+ </div>
+ <div class="sidepane-card lilac-note">
+  <div class="card-overline">Режим презентации</div><h3>Два экрана. Одна игра.</h3>
+  <p>Ведущий управляет игрой на основном мониторе, проектор показывает только задания.</p>
+  <button type="button" class="btn btn-small btn-white" id="openPresenterSide" disabled>◫ Открыть проектор</button>
+ </div>
+</aside>
+</div>
+</section>
+<section id="gameView" class="view" hidden>
+ <div class="player-layout">
+  <div class="game-top"><div class="player-game-identity"><span id="playerRoomAvatar" hidden></span><div class="player-game-identity-text"><div class="eyebrow" style="margin:0 0 8px">ORG / Командная викторина</div><div id="playerGameTitle" class="game-name">Подключение…</div><div id="playerTeamName" class="game-sub">Команда определяется</div></div></div><div class="control-row"><a class="btn btn-small" href="./profile.html" id="myProfileLink">Мой профиль</a><button class="btn btn-small" id="gameSound" type="button" aria-pressed="false">♫ Звук</button><button class="btn btn-small" id="gameFullscreen" type="button" aria-pressed="false">На весь экран</button><button class="btn btn-small" id="leaveGame" type="button">На главную</button></div><button id="playerMore" class="player-more" type="button" aria-label="Команда, статистика и настройки" title="Команда, статистика и настройки" aria-haspopup="dialog" aria-controls="playerDetails" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19V12m7 7V5m7 14V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m17 4 2-2 2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="player-more-label">Статистика</span></button></div>
+  <section id="playerTeamPanel" class="my-team-panel" aria-label="Ваша команда"></section>
+  <div id="gameContent" class="game-card"><div class="game-empty"><h1>Загрузка игры</h1><p>Получаем состояние комнаты.</p></div></div>
+  <section id="arcadeWalletPanel" class="arcade-wallet-panel" hidden></section><section class="player-team-progress" id="playerTeamProgress" aria-label="Ответы команд" hidden></section>
+  <div class="game-side"><div class="panel"><h3>Рейтинг команд</h3><div id="playerScoreboard"></div></div><div class="panel"><h3>Ваш статус</h3><p id="playerStatus">Ожидание первого вопроса.</p></div></div>
+  <p id="gameNotice" class="notice" role="status" aria-live="polite"></p>
+  <dialog id="playerDetails" class="player-sheet" aria-labelledby="playerDetailsTitle"><header class="player-sheet-head"><span class="player-sheet-handle" aria-hidden="true"></span><h2 id="playerDetailsTitle">Игра и команда</h2><button id="playerDetailsClose" class="player-sheet-close" type="button" aria-label="Закрыть дополнительную панель">✕</button></header><div id="playerDetailsContent" class="player-sheet-content"><div id="playerSheetControls"></div><section id="playerReview" hidden><h3>Разбор ответа</h3><div id="playerReviewContent"></div></section><div id="playerResultDetails"></div><div id="playerArcadeDetails"></div></div></dialog>
+ </div>
+</section>
+</main>
+<dialog id="qrDialog" class="qr-dialog" aria-labelledby="qrDialogTitle">
+ <div class="qr-dialog-head"><div><div class="card-overline">КВИЗ-ПРИЗ</div><h2 id="qrDialogTitle">QR-код для входа</h2></div><button type="button" class="btn btn-small" id="qrClose" aria-label="Закрыть QR-код">✕</button></div>
+ <div id="qrLarge" class="qr-large"></div>
+ <p id="qrDialogCode" class="qr-dialog-code"></p><p class="qr-dialog-hint">Откройте камеру телефона и наведите на код.</p>
+ <div class="control-row"><button type="button" class="btn" id="qrCopy">Скопировать ссылку</button><button type="button" class="btn btn-dark" id="qrDone">Закрыть</button></div>
+</dialog>
+<footer class="footer"><div class="shell row"><span>КВИЗ-ПРИЗ © 2026 · Сиреневая тема</span><span>Вопросы, команды, результаты.</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,415 @@
+/* Team setup uses the shared Lavender tokens and existing habitat artwork. */
+.team-manager{margin-top:28px;border-top:1px solid var(--line,#e8e3f0);padding-top:26px;scroll-margin-top:24px}
+.team-manager-head{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:20px}
+.team-manager h3{font-size:24px;letter-spacing:-.04em;margin:4px 0 8px}.team-manager-head p{color:var(--muted,#625d73);font-size:13px;line-height:1.6;max-width:560px;margin:0}
+.team-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:20px 0;padding:18px;background:var(--bg,#faf9fd);border:1px solid var(--line,#e8e3f0);border-radius:16px}
+.team-controls label{font-size:12px;color:var(--muted,#625d73);display:grid;gap:7px;flex:1;min-width:160px}.team-controls input,.team-controls select{background:white;min-height:44px;min-width:0;width:100%;border:1px solid var(--line,#e8e3f0);border-radius:10px;padding:9px 12px;color:var(--text,#262137);font:inherit}
+.team-controls label:first-child{flex:0 1 110px;min-width:100px}.team-controls button{min-height:44px}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}.team-card{padding:18px;border:1px solid var(--line,#e8e3f0);border-radius:20px;background:#fff;min-width:0;transition:border-color .18s,box-shadow .18s}
+.team-card.is-drop-target,.team-pool.is-drop-target{border-color:var(--accent,#7040db);box-shadow:0 0 0 3px #7040db20}.team-card-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.team-card-head .habitat-icon{width:64px;height:64px;flex:none}.team-card-head h4{margin:0 0 5px;font-size:17px;overflow-wrap:anywhere}.team-card-head small{color:var(--muted,#625d73);font-size:12px}.team-card-head>div{flex:1;min-width:0}
+.team-card-head .team-qr-button{border:1px solid var(--line,#e8e3f0);background:var(--bg,#faf9fd);border-radius:12px;min-width:44px;min-height:44px;display:grid;place-items:center;color:var(--accent,#7040db);cursor:pointer}.team-qr-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.team-members{display:grid;gap:8px;min-height:54px}.team-member{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;padding:10px;background:var(--bg,#faf9fd);border:1px solid transparent;border-radius:12px;min-width:0}.team-member[draggable="true"]{cursor:grab}.team-member.is-dragging{opacity:.4}.team-avatar{width:34px;height:34px;flex:none}.team-member-name{font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}.team-member small{display:block;color:var(--muted,#625d73);font-size:10px;font-weight:500}.team-member select{grid-column:1/-1;min-width:0;width:100%;min-height:36px;font-size:11px;border:1px solid var(--line,#e8e3f0);border-radius:8px;padding:6px;background:white;color:var(--text,#262137)}
+.team-empty{margin:0;padding:15px 8px;color:var(--muted,#625d73);font-size:12px;line-height:1.6}.team-pool{border:1px dashed #c9b8e9;background:#f5efff;padding:18px;border-radius:18px;margin-bottom:16px}.team-pool h4{margin:0 0 12px}.team-pool .team-members{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.room-readiness{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;margin:18px 0;background:#f2ecff;border:1px solid #ded0f8;border-radius:14px}.room-readiness p{margin:4px 0 0;color:var(--muted,#625d73);font-size:12px;line-height:1.6}.room-readiness strong{font-size:13px}.room-readiness-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.my-team-panel{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#f0e9ff;border:1px solid #e2d7f6;border-radius:18px;padding:14px 18px;margin:0 0 18px}.my-team-identity{display:flex;gap:12px;align-items:center;min-width:0}.my-team-identity .habitat-icon{width:52px;height:52px;flex:none}.my-team-identity span{display:block;font-size:9px;letter-spacing:.1em;font-weight:750;color:#7040db;margin-bottom:4px}.my-team-identity strong{font-size:17px;overflow-wrap:anywhere}.team-invite-button{border:1px solid #d3c2f2;border-radius:12px;min-height:44px;background:white;color:#6033b8;font:inherit;font-size:12px;font-weight:650;padding:10px 14px;cursor:pointer}.team-waiting p{font-size:12px;margin:5px 0 0;color:#625d73}.team-waiting strong{font-size:14px}
+.team-qr-dialog{color:#262137;background:white;width:min(480px,calc(100% - 28px));padding:26px;border:1px solid #e8e3f0;border-radius:24px;box-shadow:0 28px 100px #33234f30;max-height:calc(100dvh - 28px);overflow:auto}.team-qr-dialog::backdrop{background:#26213765;backdrop-filter:blur(4px)}.team-dialog-head{display:flex;gap:12px;align-items:start;justify-content:space-between}.team-dialog-head h2{font-size:22px;margin:6px 0 0}.team-dialog-head .eyebrow{font-size:10px;color:#7040db;letter-spacing:.12em}.team-dialog-head>button{border:0;background:#f4f0fa;color:#625d73;border-radius:11px;min-width:44px;min-height:44px;font-size:26px;cursor:pointer}.team-dialog-identity{display:flex;justify-content:center;align-items:center;gap:12px;margin:20px 0 14px;font-size:19px}.team-dialog-identity .habitat-icon{width:58px;height:58px}.team-qr-large{background:white;padding:14px;border:1px solid #e8e3f0;border-radius:16px;width:fit-content;max-width:100%;margin:0 auto}.team-qr-large img,.team-qr-large canvas{max-width:100%;height:auto}.team-qr-caption{font-size:12px;line-height:1.6;text-align:center;color:#625d73}.team-qr-dialog label{display:grid;gap:7px;font-size:11px;color:#625d73}.team-invite-url{width:100%;box-sizing:border-box;padding:10px;min-height:44px;border-radius:10px;background:#faf9fd;border:1px solid #e8e3f0;font-size:11px;color:#262137}.team-copy-status{min-height:16px;font-size:12px}.team-dialog-actions{display:flex;gap:10px}.team-dialog-actions button{flex:1;padding:12px;min-height:44px;border-radius:12px;border:1px solid #e8e3f0;background:white;color:#6033b8;font:inherit;font-size:12px;cursor:pointer}.team-dialog-actions .primary-button{background:#7040db;color:white;border-color:#7040db}
+.team-invitation-notice{margin:0 0 14px;padding:12px 14px;background:#eee7fd;border:1px solid #dcd0f3;border-radius:12px;color:#6033b8;font-size:12px;line-height:1.6}
+.projection-team-entry{margin-top:24px}.projection-team-entry>h2{font-size:22px;margin:0 0 8px}.projection-team-entry>p{font-size:13px;color:#625d73;margin:0 0 20px}.team-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px}.team-board-card{border:1px solid #e8e3f0;border-radius:20px;background:white;padding:15px;cursor:pointer;color:#262137;min-width:0;text-align:center;font:inherit;transition:box-shadow .18s,transform .18s}.team-board-card:hover{box-shadow:0 8px 24px #7040db14;transform:translateY(-2px)}.team-board-heading{display:flex;align-items:center;justify-content:center;gap:9px;min-height:45px;margin-bottom:10px}.team-board-heading .habitat-icon{height:44px;width:44px;flex:none}.team-board-heading strong{font-size:13px;overflow-wrap:anywhere}.team-board-qr{padding:8px;background:white;width:fit-content;margin:auto;max-width:100%}.team-board-qr img,.team-board-qr canvas{max-width:100%;height:auto}.board-count{display:block;margin-top:10px;color:#625d73;font-size:12px}
+.projection-lobby.has-team-entry{gap:24px;padding:20px 0 8px;min-height:0}.projection-lobby.has-team-entry h1{font-size:clamp(28px,4vw,50px);margin:8px 0}.projection-lobby.has-team-entry p{font-size:14px;max-width:620px}.projection-lobby.has-team-entry .projection-code{font-size:30px}.projection-lobby.has-team-entry .projection-qr{padding:10px;width:144px;height:144px}.projection-lobby.has-team-entry .projection-qr img,.projection-lobby.has-team-entry .projection-qr canvas{max-width:120px!important;max-height:120px!important}
+@media(min-width:1280px){.team-board{grid-template-columns:repeat(5,minmax(0,1fr))}.team-board:has(.team-board-card:nth-child(11)){gap:10px}.team-board:has(.team-board-card:nth-child(11)) .team-board-card{padding:10px}.team-board:has(.team-board-card:nth-child(11)) .team-board-qr img,.team-board:has(.team-board-card:nth-child(11)) .team-board-qr canvas{width:116px!important;height:116px!important}.team-board:has(.team-board-card:nth-child(11)) .team-board-heading{margin-bottom:4px;min-height:34px}.team-board:has(.team-board-card:nth-child(11)) .team-board-heading .habitat-icon{width:32px;height:32px}}
+@media(max-width:600px){.team-controls{padding:14px;gap:10px}.team-controls label{min-width:130px}.team-controls button{flex:1}.team-manager-head,.room-readiness{flex-direction:column}.room-readiness-actions{flex-shrink:1}.team-card{padding:14px}.my-team-panel{align-items:stretch;flex-direction:column;padding:14px}.team-invite-button{width:100%}.team-qr-dialog{padding:18px}.team-dialog-head h2{font-size:19px}.team-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.team-board-card{padding:10px}.team-board-heading{flex-direction:column;gap:4px}.team-board-qr{padding:4px}.projection-lobby.has-team-entry{grid-template-columns:1fr}.projection-lobby.has-team-entry .projection-qr{display:none}.team-member select{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.team-card,.team-board-card{transition:none}.team-board-card:hover{transform:none}}
+.projection-lobby.has-team-entry .projection-qr{min-height:0;min-width:0;aspect-ratio:1}
+@media(min-width:1280px){
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry{padding:8px 0;gap:20px;grid-template-columns:1fr 100px;position:relative}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby h1{font-size:34px;margin:8px 0}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby p{font-size:13px;margin:8px 0}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby .projection-code{position:absolute;right:132px;top:8px;font-size:22px;margin:0;padding:8px 12px}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby .projection-qr{width:100px;height:100px;padding:8px}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-qr :is(img,canvas){max-width:82px!important;max-height:82px!important}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry{margin-top:12px}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry>h2{font-size:18px;margin-bottom:5px}
+.projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry>p{margin-bottom:12px;font-size:12px}
+.team-board:has(.team-board-card:nth-child(11)) .team-board-card{padding:8px}
+.team-board:has(.team-board-card:nth-child(11)) .team-board-heading{min-height:28px}
+.team-board:has(.team-board-card:nth-child(11)) .team-board-qr{padding:4px}
+.team-board:has(.team-board-card:nth-child(11)) .team-board-qr :is(img,canvas){width:clamp(88px,11vh,116px)!important;height:clamp(88px,11vh,116px)!important}
+.team-board:has(.team-board-card:nth-child(11)) .board-count{margin-top:6px;font-size:11px}
+}
+
+.team-board-global{background:linear-gradient(150deg,#f4ecff,#fff7e8);border-color:#ccb9ea!important}
+.team-board-global .team-board-qr{transition:transform .3s ease;transform-origin:center}
+.team-board-global:hover .team-board-qr,.team-board-global:focus-visible .team-board-qr{transform:scale(1.11)}
+.team-board-global .team-board-qr :is(canvas,img){image-rendering:pixelated;max-width:100%}
+@media(prefers-reduced-motion:reduce){.team-board-global .team-board-qr{transition:none!important;transform:none!important}}
+
+
+
+/* Illustrated portrait atlas: 12 generated characters, four columns × three rows. */
+.animal-portrait{display:inline-block;width:72px;height:72px;flex:none;border-radius:14px;
+ background-color:#fff;background-image:url('./assets/animal-portraits.webp?v=illustrated-20261024-1');
+ background-repeat:no-repeat;background-size:400% 300%;background-position:0% 0%;
+ box-shadow:0 5px 13px #51397a10;vertical-align:middle;overflow:hidden}
+.animal-portrait[data-animal="fox"]{background-position:0% 0%}
+.animal-portrait[data-animal="owl"]{background-position:33.333% 0%}
+.animal-portrait[data-animal="cat"]{background-position:66.667% 0%}
+.animal-portrait[data-animal="panda"]{background-position:100% 0%}
+.animal-portrait[data-animal="otter"]{background-position:0% 50%}
+.animal-portrait[data-animal="raccoon"]{background-position:33.333% 50%}
+.animal-portrait[data-animal="capybara"]{background-position:66.667% 50%}
+.animal-portrait[data-animal="penguin"]{background-position:100% 50%}
+.animal-portrait[data-animal="koala"]{background-position:0% 100%}
+.animal-portrait[data-animal="red-panda"]{background-position:33.333% 100%}
+.animal-portrait[data-animal="rabbit"]{background-position:66.667% 100%}
+.animal-portrait[data-animal="bear"]{background-position:100% 100%}
+.team-avatar.animal-portrait{width:38px;height:38px;border-radius:11px;vertical-align:middle}
+
+
+/* Reliable avatar fallback: raster atlas is opt-in only after dimensions verified.
+   Never show a blank image tile when the image is broken/unavailable. */
+html:not(.portrait-atlas-verified) .animal-portrait{background-image:none!important;
+ background:radial-gradient(circle at 50% 38%,#fff 0%,#f5eeff 76%);border:1px solid #e8dbf5}
+.animal-portrait .animal-fallback-svg{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 3px 3px #63499322)}
+html.portrait-atlas-verified .animal-portrait .animal-fallback-svg{display:none}
+.team-member .animal-portrait,.team-card .animal-portrait{min-width:34px;min-height:34px}
+
+
+/* Portrait engine v3: independently rendered high-quality imagery with a safe fallback. */
+.animal-portrait{position:relative;isolation:isolate;overflow:hidden;background-color:#f5edff;
+ background-repeat:no-repeat;background-size:400% 300%;box-shadow:0 3px 10px #3d267828}
+.animal-portrait.has-avatar-photo{background-image:none!important}
+.animal-portrait .animal-photo{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;
+ object-fit:cover;object-position:center;background:#fff;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.animal-portrait.has-avatar-photo:not(.avatar-photo-failed) .animal-fallback-svg{opacity:0}
+.animal-portrait.avatar-photo-failed .animal-photo{display:none}
+.animal-portrait.avatar-photo-failed .animal-fallback-svg{opacity:1}
+html.portrait-atlas-verified .animal-portrait:not(.has-avatar-photo) .animal-fallback-svg{display:none}
+html.portrait-atlas-verified .animal-portrait.has-avatar-photo.avatar-photo-failed .animal-fallback-svg{display:block}
+.avatar-pick:hover .animal-photo{transform:scale(1.07)}
+.team-member .animal-portrait,.team-card .animal-portrait{width:44px;height:44px;border-radius:12px;min-width:44px}
+.team-member{grid-template-columns:44px minmax(0,1fr)}
+@media(prefers-reduced-motion:reduce){.animal-portrait .animal-photo{transition:none}}
+
+
+/* Modern habitat badges: soften the old flat pictograms without altering team identity. */
+.team-card-head .habitat-icon,.team-dialog-identity .habitat-icon,
+.my-team-identity .habitat-icon,.team-board-heading .habitat-icon{
+ background:radial-gradient(circle at 28% 18%,#ffffff 0%,#f6f1ff 51%,#e5d9fb 100%);
+ padding:7px;border:1px solid #e6dafa;border-radius:17px;
+ box-shadow:inset 0 2px 2px #ffffffa8,0 5px 14px #643f9d1a;
+ overflow:visible;filter:drop-shadow(0 1px 2px #55427b16);
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s}
+.team-card-head .habitat-icon{width:62px;height:62px}
+.team-card:hover .team-card-head .habitat-icon{transform:translateY(-2px) rotate(-2deg);
+ box-shadow:0 9px 18px #643f9d29,inset 0 2px 2px #fff}
+.team-card-head .habitat-seams{opacity:.22}
+@media(prefers-reduced-motion:reduce){.team-card-head .habitat-icon,
+ .team-dialog-identity .habitat-icon,.my-team-identity .habitat-icon{transition:none}}
+
+
+/* Align character artwork optically with the centre of each roster avatar tile.
+   Limit the correction to the team roster; keep the profile portrait unchanged. */
+.team-member .team-avatar.animal-portrait{
+ display:grid;place-items:center;overflow:hidden;
+}
+.team-member .team-avatar.animal-portrait .animal-photo{
+ transform:translateX(-2px) scale(1.1);
+ transform-origin:50% 50%;
+ object-position:center center;
+}
+.team-member .team-avatar.animal-portrait .animal-fallback-svg{
+ display:block;place-self:center;margin:auto;
+}
+
+
+/* Classroom lobby / 15 teams: both panels share one fixed-height viewport.
+   Team codes remain individually zoomable; no content is lost below the screen. */
+@media(min-width:761px){
+ .projection-shell:has(.team-board-card:nth-child(11)) #projectionMain{
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;
+  justify-content:flex-start;overflow:hidden;min-height:0;
+  padding-block:clamp(6px,1dvh,12px);
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry{
+  box-sizing:border-box;flex:0 0 auto;min-height:0;max-height:clamp(95px,17dvh,138px);
+  width:100%;margin:0;padding:8px clamp(12px,1.3vw,24px);gap:12px;
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(88px,11dvh,110px);
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry h1{
+  font-size:clamp(24px,2.1vw,35px);margin:3px 0;line-height:1.08;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry p{
+  margin:3px 0;font-size:clamp(10px,1vw,14px);line-height:1.25;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry .projection-code{
+  position:static;display:inline-block;margin:0;padding:2px 7px;
+  font-size:clamp(17px,1.8vw,25px);letter-spacing:.08em;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry .projection-qr{
+  box-sizing:border-box;width:clamp(88px,11dvh,110px);height:clamp(88px,11dvh,110px);
+  padding:5px;align-self:center;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-lobby.has-team-entry .projection-qr :is(canvas,img){
+  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry{
+  box-sizing:border-box;flex:1 1 0;min-height:0;width:100%;
+  margin:clamp(5px,.9dvh,12px) 0 0;
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+  scrollbar-gutter:stable;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry>h2{
+  flex:none;margin:0 0 2px;font-size:clamp(18px,1.6vw,25px);
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .projection-team-entry>p{
+  flex:none;margin:0 0 clamp(4px,.6dvh,8px);font-size:clamp(10px,.9vw,14px);line-height:1.3;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board{
+  box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(5px,.7dvh,10px);width:100%;min-height:0;align-content:start;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-card{
+  box-sizing:border-box;padding:clamp(5px,.6dvh,9px);
+  min-width:0;min-height:0;border-radius:13px;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-heading{
+  min-height:0;max-height:36px;gap:5px;margin:0 0 3px;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-heading .habitat-icon{
+  width:clamp(24px,3.2dvh,32px);height:clamp(24px,3.2dvh,32px);
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-heading strong{
+  font-size:clamp(11px,.92vw,15px);line-height:1.15;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+  overflow:hidden;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-qr{padding:0;margin:auto}
+ .projection-shell:has(.team-board-card:nth-child(11)) .team-board-qr :is(img,canvas){
+  display:block;width:clamp(74px,10.8dvh,102px)!important;
+  height:clamp(74px,10.8dvh,102px)!important;object-fit:contain;
+ }
+ .projection-shell:has(.team-board-card:nth-child(11)) .board-count{
+  font-size:clamp(10px,.9vw,12px);margin:4px 0 0;line-height:1.2;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .projection-shell .team-board-card{transform:none!important}
+}
+
+
+/* Classroom projector: fit the entire team roster into the actual available
+   rectangle. JS supplies rows, columns and the QR size for each viewport.
+   Do not turn this grid into an inner scroll area: a projected screen must
+   show every team simultaneously. Small handheld screens scroll normally. */
+@media (min-width:761px) and (min-height:541px){
+ .projection-shell:has(.projection-team-entry){
+  box-sizing:border-box;height:100dvh;min-height:0;overflow:hidden;
+  padding:clamp(9px,1.3dvh,16px) clamp(14px,2vw,36px);
+ }
+ .projection-shell:has(.projection-team-entry) .projection-header{
+  flex:none;min-height:0;padding-bottom:clamp(5px,.8dvh,10px);gap:8px;
+ }
+ .projection-shell:has(.projection-team-entry) .projection-footer{
+  flex:none;min-height:0;padding-top:clamp(5px,.8dvh,10px);
+ }
+ .projection-shell:has(.projection-team-entry) #projectionMain{
+  box-sizing:border-box;display:flex;flex:1 1 0;flex-direction:column;
+  min-height:0;max-height:none;width:100%;padding:0;gap:clamp(5px,.7dvh,10px);
+  justify-content:flex-start;overflow:hidden;
+ }
+ #projectionMain>.projection-lobby.has-team-entry{
+  box-sizing:border-box;flex:0 0 auto;min-height:0;
+  width:100%;max-height:clamp(94px,17dvh,139px);margin:0;
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(86px,12dvh,125px);
+  align-items:center;padding:clamp(6px,.9dvh,11px) clamp(10px,1.4vw,22px);
+  gap:clamp(8px,1vw,16px);overflow:hidden;
+ }
+ #projectionMain>.projection-lobby.has-team-entry .projection-eyebrow{
+  font-size:clamp(9px,.85vw,12px);margin:0 0 2px;line-height:1.2;
+ }
+ #projectionMain>.projection-lobby.has-team-entry h1{
+  font-size:clamp(24px,2.9vw,39px);line-height:1.05;margin:0 0 3px;
+ }
+ #projectionMain>.projection-lobby.has-team-entry p{
+  font-size:clamp(10px,1vw,14px);line-height:1.25;margin:0 0 4px;
+ }
+ #projectionMain>.projection-lobby.has-team-entry .projection-code{
+  position:static;display:inline-block;font-size:clamp(18px,2vw,28px);
+  letter-spacing:.1em;line-height:1.1;margin:0;padding:4px 9px;
+ }
+ #projectionMain>.projection-lobby.has-team-entry .projection-qr{
+  box-sizing:border-box;display:grid;width:clamp(86px,12dvh,125px);
+  height:clamp(86px,12dvh,125px);margin:0;padding:5px;overflow:hidden;
+ }
+ #projectionMain>.projection-lobby.has-team-entry .projection-qr :is(img,canvas){
+  width:100%!important;height:100%!important;max-width:100%!important;
+  max-height:100%!important;object-fit:contain;
+ }
+ #projectionMain>.projection-team-entry{
+  box-sizing:border-box;flex:1 1 0;min-height:0;width:100%;
+  margin:0;display:flex;flex-direction:column;overflow:hidden;
+  scrollbar-gutter:auto;
+ }
+ #projectionMain>.projection-team-entry>h2{
+  flex:none;margin:0 0 2px;font-size:clamp(18px,1.7vw,25px);line-height:1.15;
+ }
+ #projectionMain>.projection-team-entry>p{
+  flex:none;margin:0 0 clamp(5px,.7dvh,10px);
+  font-size:clamp(11px,1vw,14px);line-height:1.2;
+ }
+ #projectionMain .projection-team-entry .team-board{
+  box-sizing:border-box;flex:1 1 0;min-height:0;width:100%;height:100%;
+  overflow:hidden;display:grid;
+  grid-template-columns:repeat(var(--team-columns,3),minmax(0,1fr))!important;
+  grid-template-rows:repeat(var(--team-rows,1),minmax(0,1fr));
+  gap:var(--team-gap,8px);align-content:stretch;
+ }
+ #projectionMain .projection-team-entry .team-board-card{
+  box-sizing:border-box;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:clamp(2px,.4dvh,5px);
+  min-height:0;min-width:0;padding:clamp(4px,.65dvh,9px);
+  overflow:hidden;border-radius:clamp(10px,1vw,16px);
+ }
+ #projectionMain .projection-team-entry .team-board-heading{
+  box-sizing:border-box;flex:0 0 auto;display:flex;flex-direction:row;
+  justify-content:center;align-items:center;gap:clamp(3px,.45vw,7px);
+  min-height:0;max-height:none;width:100%;margin:0;
+ }
+ #projectionMain .projection-team-entry .team-board-heading .habitat-icon{
+  box-sizing:border-box;flex:none;width:clamp(22px,2.9dvh,36px);
+  height:clamp(22px,2.9dvh,36px);
+ }
+ #projectionMain .projection-team-entry .team-board-heading strong{
+  min-width:0;font-size:clamp(10px,.85vw,14px);line-height:1.1;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+ }
+ #projectionMain .projection-team-entry .team-board-qr{
+  box-sizing:content-box;flex:none;width:var(--team-qr-size,110px);
+  height:var(--team-qr-size,110px);max-width:100%;
+  padding:3px!important;margin:0 auto;
+ }
+ #projectionMain .projection-team-entry .team-board-qr :is(img,canvas){
+  display:block;width:var(--team-qr-size,110px)!important;
+  height:var(--team-qr-size,110px)!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:contain;image-rendering:pixelated;
+ }
+ #projectionMain .projection-team-entry .board-count{
+  flex:none;font-size:clamp(10px,.78vw,12px);line-height:1.15;
+  margin:0;white-space:nowrap;
+ }
+}
+@media (min-width:761px) and (max-height:540px){
+ /* Exception: too little vertical space for legible QR codes, so keep scrolling. */
+ .projection-shell:has(.projection-team-entry){min-height:100dvh;height:auto;overflow:visible}
+}
+
+/* Public lobby only: allocate real room for team emblems before sizing QR.
+   Values come from the measured screen/cell, never from an assumed TV size. */
+@media (min-width:761px) and (min-height:541px){
+ #projectionMain .projection-team-entry .team-board-heading{
+  gap:clamp(7px,.75vw,16px);
+  min-width:0;
+ }
+ #projectionMain .projection-team-entry .team-board-heading .habitat-icon{
+  display:block;
+  width:var(--team-icon-size,52px);
+  height:var(--team-icon-size,52px);
+  min-width:var(--team-icon-size,52px);
+  min-height:var(--team-icon-size,52px);
+  max-width:none;
+  max-height:none;
+  flex:0 0 auto;
+ }
+ #projectionMain .projection-team-entry .team-board-heading strong{
+  font-size:var(--team-title-size,16px);
+  line-height:1.14;
+  min-width:0;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+ }
+ #projectionMain .projection-team-entry .board-count{
+  font-size:clamp(11px,.95vw,16px);
+  line-height:1.25;
+ }
+ #projectionMain .projection-team-entry .team-board-card{
+  padding:clamp(4px,.65dvh,10px);
+ }
+}
+
+
+/* Unified room entry: QR codes belong to projector after random confirmation
+   and to captain phones after captain selection, never to host team cards. */
+.team-forming-inline,.team-captain-claim,.team-captain-pending{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;
+ width:100%;padding:15px;text-align:center;color:#58349d;font-weight:850}
+.team-infinity{display:inline-flex;align-items:center;justify-content:center;
+ width:70px;height:54px;color:#8d45e9;font-size:78px;line-height:1;
+ text-shadow:0 0 18px #cd87ff91,0 0 34px #6adffc6d;
+ animation:team-infinity-wave 2.5s ease-in-out infinite}
+.team-captain-claim{flex-direction:column;gap:10px}
+.team-captain-claim strong{font-size:20px}.team-captain-claim p{max-width:450px;font-size:13px;color:#786c8b;font-weight:550}
+.captain-claim-clock,.team-captain-pending [data-captain-elapsed]{
+ font-size:21px;font-variant-numeric:tabular-nums;font-weight:900;color:#6725be}
+.captain-qr-hero{display:grid;justify-items:center;gap:10px;width:100%;padding:14px 0;
+ background:radial-gradient(ellipse at 50% 38%,#e8d6ff,#fff 78%);border-radius:23px}
+.captain-qr-hero h3{font-size:clamp(19px,4vw,28px);font-weight:850;color:#482489}
+.captain-qr-hero p{text-align:center;font-size:13px;max-width:390px;color:#685d7a}
+.captain-qr-image{width:min(83vw,330px);aspect-ratio:1;max-width:100%;padding:clamp(10px,3vw,16px);
+ display:grid;place-items:center;background:white;border:1px solid #d7c6f1;border-radius:20px;
+ box-shadow:0 11px 40px #673ac044,0 0 0 5px #ad79f32b}
+.captain-qr-image :is(img,canvas){display:block;width:100%!important;height:100%!important;image-rendering:pixelated}
+.captain-qr-image canvas+img{position:absolute}
+.captain-rename-form,.captain-transfer-form{display:flex;align-items:end;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px}
+.captain-rename-form label,.captain-transfer-form label{display:grid;gap:6px;font-size:12px;font-weight:730}
+.captain-rename-form :is(input),.captain-transfer-form select{
+ border:1px solid #c7b0ef;padding:12px;border-radius:11px;max-width:100%;background:white;min-height:45px}
+.go-to-team{font-size:clamp(17px,4.5vw,28px);font-weight:950;color:#6d2fc0;text-align:center}
+.team-captain-tag{padding:7px 10px;background:#efe5ff;border-radius:9px;color:#6d37bd;font-size:12px;font-weight:780;margin:4px 0 12px}
+.team-effects-history{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0;color:#684d8c}
+.team-effects-history>strong{width:100%;font-size:11px}.team-effects-history span{font-size:11px;padding:4px 7px;border-radius:7px;background:#e8f7ef;color:#26724c}
+.team-effects-history span.is-penalty{background:#fff0f1;color:#ad3851}
+@keyframes team-infinity-wave{50%{transform:rotate(5deg) scale(1.12);filter:brightness(1.2)}}
+@media(prefers-reduced-motion:reduce){.team-infinity{animation:none!important}}
+
+/* Captain QR card: name field and save action have identical horizontal edges. */
+#playerTeamPanel .captain-rename-form{
+ box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr);
+ justify-content:stretch;align-items:stretch;
+ width:100%;min-width:0;max-width:100%;gap:10px;margin:12px 0 0;
+}
+#playerTeamPanel .captain-rename-form>label{
+ box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);
+ width:100%;min-width:0;max-width:100%;gap:7px;
+ font-size:13px;line-height:1.3;text-align:left;
+}
+#playerTeamPanel .captain-rename-form input[data-captain-name]{
+ box-sizing:border-box;display:block;
+ width:100%!important;min-width:0;max-width:100%;
+ min-height:52px;font-size:clamp(16px,4vw,19px);font-weight:700;
+}
+#playerTeamPanel .captain-rename-form>.team-invite-button{
+ box-sizing:border-box;width:100%;min-width:0;max-width:100%;
+ min-height:52px;font-size:clamp(13px,3.4vw,17px);font-weight:800;
+}
+
+/* Team-only ballot, using the same panel and controls as the rest of the lobby. */
+.player-captain-election{
+ display:grid;align-content:center;gap:10px;min-width:0;min-height:0;padding:clamp(12px,4vw,32px);
+ border:1px solid #e1d2f5;border-radius:17px;background:linear-gradient(130deg,#f4ebff,#fff);
+}
+.player-captain-election>*{margin:0;min-width:0;overflow-wrap:anywhere}
+.player-captain-election h1{font-size:clamp(20px,5vw,36px);line-height:1.16}
+.player-captain-election p{font-size:clamp(12px,2vw,15px);line-height:1.45}
+.player-captain-election form{display:grid;gap:8px;max-width:470px}
+.player-captain-election form label{display:grid;gap:5px;font-weight:740;font-size:13px}
+.player-captain-election :is(select,button){min-height:44px;width:100%;font:inherit}
+.player-captain-election select{background:#fff;border:1px solid #daccf0;border-radius:10px;padding:8px}
+
+
+/* The 3D fauna portraits are framed for compact tiles already; avoid clipping ears. */
+.team-member .team-avatar.animal-portrait[data-animal^="fauna-"] .animal-photo {
+ transform:none;
+ object-position:center 46%;
+}

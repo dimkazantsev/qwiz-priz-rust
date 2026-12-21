@@ -1,0 +1,741 @@
+
+/* КВИЗ-ПРИЗ 2026-10-30: a single presentation layout for transitions,
+   captain selection, scoreboards, bonuses and mini-games. */
+#projectionMain{min-width:0;min-height:0;overflow:hidden}
+#projectionMain :is(.projection-round-results,.projection-activity,.arcade-shell,.arcade-vote-projection){
+ box-sizing:border-box;min-width:0;max-width:100%;
+}
+#projectionMain .projection-round-results{
+ justify-content:flex-start;align-items:stretch;gap:clamp(8px,1.7dvh,18px);
+ padding:clamp(12px,2.2dvh,26px);max-height:100%;overflow-y:auto;
+}
+#projectionMain .projection-round-results>h1,
+#projectionMain .projection-round-results>.projection-eyebrow{text-align:center}
+#projectionMain .projection-round-columns{
+ align-items:start;gap:clamp(10px,1.9vw,28px);
+}
+#projectionMain .projection-round-columns>section{
+ display:flex;flex-direction:column;align-self:start;height:auto!important;
+ min-height:0!important;gap:clamp(7px,1dvh,12px);
+ padding:clamp(12px,1.8vw,25px);
+ background:#fff;border:1px solid #e3d8f1;border-radius:22px;
+ box-shadow:0 12px 34px #4c337612;
+}
+#projectionMain .projection-round-columns h2{margin:0;line-height:1.18}
+#projectionMain .projection-round-leaders{display:grid;gap:7px;grid-template-columns:1fr}
+#projectionMain .projection-round-leaders li{
+ display:grid;grid-template-columns:clamp(27px,2.7vw,42px) minmax(0,1fr) auto;
+ align-items:center;gap:clamp(8px,1vw,15px);min-height:clamp(46px,7dvh,72px);
+ padding:9px 12px;background:#f5efff;border:1px solid #e9dcfb;border-radius:14px;
+ font-size:clamp(15px,1.7vw,23px);
+}
+#projectionMain .projection-round-leaders li>span:first-child{
+ display:grid;place-items:center;border-radius:10px;min-height:30px;
+ background:#e4d2ff;color:#6434b0;font-weight:900
+}
+#projectionMain .projection-round-leaders li strong{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+#projectionMain .projection-round-leaders li b{white-space:nowrap;color:#6742aa;font-weight:900}
+#projectionMain .projection-round-leaders li b::after{content:" баллов";font-size:.62em;color:#80718d;font-weight:600}
+#projectionMain .projection-round-columns>section:has(.projection-round-leaders li:only-child) .projection-round-leaders{max-width:700px;width:100%;margin:0 auto}
+#projectionMain .projection-round-columns>section:has(.projection-round-leaders li:only-child) .projection-round-leaders li{justify-content:stretch}
+#projectionMain .projection-round-results>p{align-self:center;text-align:center}
+#projectionMain .projection-activity{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ width:min(100%,1200px);min-height:0;max-height:100%;overflow-y:auto;
+ gap:clamp(9px,2.4dvh,22px);padding:clamp(16px,3dvh,38px);
+}
+#projectionMain .projection-activity>h1{line-height:1.1;overflow-wrap:anywhere;text-align:center}
+#projectionMain .arcade-shell{max-height:100%;overflow:hidden}
+#projectionMain .arcade-projection .arcade-ranks{min-height:0;max-width:100%;overflow-y:auto}
+#projectionMain .arcade-projection .arcade-rank{
+ min-width:0;grid-template-columns:minmax(120px,1.1fr) minmax(80px,2fr) minmax(90px,.8fr);
+ padding:clamp(8px,1.2dvh,14px);background:#f6f1ff;border-radius:13px;
+ border:1px solid #e9dff5;
+}
+#projectionMain .arcade-projection .arcade-rank-name{
+ font-weight:850;white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-align:left;
+}
+#projectionMain .arcade-projection .arcade-rank-score{white-space:normal;line-height:1.2}
+#projectionMain .arcade-projection .arcade-ranks:has(>.arcade-rank:only-child){
+ width:min(100%,740px);margin-inline:auto;
+}
+#projectionMain .arcade-projection[data-arcade-root="tug"] .arcade-scene{
+ position:relative;display:grid;place-items:center;min-height:clamp(155px,29dvh,310px)!important;
+ height:clamp(155px,29dvh,310px);overflow:hidden;isolation:isolate;
+}
+#projectionMain .arcade-projection-tap-button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:clamp(1px,.6dvh,7px);position:absolute;z-index:4;inset:50% auto auto 50%;
+ transform:translate(-50%,-50%);
+ width:clamp(125px,min(20vw,23dvh),240px);height:clamp(125px,min(20vw,23dvh),240px);
+ border-radius:50%;background:radial-gradient(circle at 36% 26%,#ecc2fc 0%,#c67be7 36%,#8538cb 78%,#5b289f 100%);
+ border:clamp(6px,1.1vw,14px) solid #f9e7ff;
+ box-shadow:0 10px 0 #6a3498,0 16px 32px #60339750,inset 0 5px 19px #fff7;
+ color:#fff;text-align:center;pointer-events:none;user-select:none;
+}
+#projectionMain .arcade-projection-tap-button strong{
+ font-size:clamp(29px,min(4.4vw,6.5dvh),64px);font-weight:950;letter-spacing:.04em;
+ text-shadow:0 2px 10px #50207970;
+}
+#projectionMain .arcade-projection-tap-button small{font-size:clamp(9px,1vw,15px);font-weight:700;line-height:1.1;padding-inline:10px}
+#projectionMain .arcade-vote-projection.is-solo .arcade-projection-vote-champion{
+ align-self:center;width:min(100%,780px);justify-content:center;
+}
+#projectionMain .arcade-vote-projection.is-solo .arcade-projection-vote-options{
+ margin-inline:auto;justify-content:center;justify-items:stretch;
+ max-width:1000px;width:min(100%,1000px);align-items:stretch;
+}
+#projectionMain .arcade-vote-projection.is-solo .arcade-projection-vote-options:has(>article:only-child){
+ grid-template-columns:minmax(0,600px);
+}
+#projectionMain .arcade-vote-projection.is-solo .arcade-projection-vote-options:has(>article:nth-child(2):last-child){
+ grid-template-columns:repeat(2,minmax(0,450px));
+}
+#projectionMain .arcade-vote-projection{
+ overflow-y:auto;overscroll-behavior:contain;
+}
+#projectionMain .arcade-vote-projection .arcade-projection-vote-bottom{
+ margin-top:clamp(9px,1.5dvh,16px);
+}
+#projectionMain .arcade-shell[hidden],#projectionMain .arcade-vote-projection[hidden]{display:none!important}
+.player-compact #gameContent .player-team-building{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-sizing:border-box;min-height:0;width:100%;gap:clamp(10px,2dvh,22px);
+ padding:clamp(14px,3dvh,28px);overflow-y:auto;
+}
+.player-compact #gameContent .player-team-building .team-building-center{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:clamp(9px,1.8dvh,18px);width:100%;max-width:480px;min-width:0;
+}
+.player-compact #gameContent .player-team-building .team-building-glow{
+ width:clamp(100px,28vw,190px);height:clamp(92px,20dvh,162px);
+ margin:0;flex:0 0 auto;
+}
+.player-compact #gameContent .player-team-building h1{
+ margin:0!important;font-size:clamp(22px,5.7vw,36px)!important;line-height:1.13;
+ text-align:center;overflow-wrap:anywhere;
+}
+.player-compact #gameContent .player-team-building p{margin:0;line-height:1.45;text-align:center;font-size:clamp(13px,3.6vw,16px)}
+.player-compact #gameContent .player-team-building [data-captain-elapsed]{
+ display:inline-block;font-weight:900;font-variant-numeric:tabular-nums;
+ color:#6336b1;font-size:clamp(19px,5.4vw,27px);
+}
+.player-compact #gameContent .player-captain-claim-button{
+ min-height:54px;min-width:min(100%,280px);border:0;border-radius:16px;
+ padding:12px 25px;background:linear-gradient(135deg,#7c41d0,#9d6de6);
+ box-shadow:0 5px 0 #5e36a0,0 10px 25px #673c9d36;
+ color:#fff;font:inherit;font-size:18px;font-weight:850;
+}
+.player-compact #gameContent .player-captain-confirmation{
+ padding:11px 15px;border-radius:12px;background:#e5f5e9;color:#237144;text-align:center;
+}
+.player-compact #gameContent .round-intro{min-height:0;max-height:100%;overflow-y:auto}
+.player-compact #gameContent .round-intro [data-round-intro-count]{font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ #projectionMain .projection-round-columns{grid-template-columns:1fr;gap:10px}
+ #projectionMain .projection-round-leaders{grid-template-columns:1fr!important}
+ #projectionMain .projection-round-leaders li{min-height:44px;padding:7px 10px}
+ #projectionMain .projection-round-results{justify-content:flex-start;gap:10px}
+ #projectionMain .arcade-projection .arcade-rank{
+  grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:7px
+ }
+ #projectionMain .arcade-projection .arcade-rank-name{font-size:clamp(13px,3.4vw,16px)}
+ #projectionMain .arcade-projection-tap-button{
+  width:clamp(130px,32vw,185px);height:clamp(130px,32vw,185px)
+ }
+}
+@media(max-height:520px){
+ #projectionMain .arcade-vote-projection{padding-block:9px}
+ #projectionMain .arcade-projection-vote-heading p{display:none}
+ #projectionMain .arcade-projection-vote-champion{padding:5px 9px}
+ #projectionMain .arcade-projection-vote-option{padding:6px 8px}
+}
+
+#projectionMain .projection-player-team{
+ display:block;margin-top:3px;color:#867a97;font-size:clamp(12px,1.2vw,16px);
+ font-weight:650;line-height:1.2;white-space:normal;
+}
+#projectionMain .arcade-projection .arcade-scene{flex:0 1 auto}
+
+/* Unified, readable audience captain selection and team roster. */
+#projectionMain .projection-captains-ready{
+ box-sizing:border-box;width:min(100%,1420px);height:min(100%,100dvh);
+ max-height:100%;min-width:0;min-height:0;margin:auto;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:clamp(8px,1.8dvh,20px);overflow-y:auto;overscroll-behavior:contain;
+ padding:clamp(14px,2.3dvh,32px) clamp(14px,2.4vw,42px);
+ background:radial-gradient(ellipse at 50% 14%,#f1e6ff,#fff 61%);
+ border:1px solid #e5d9f3;border-radius:clamp(18px,2vw,30px);
+ box-shadow:0 13px 35px #4b287010;
+}
+#projectionMain .projection-captains-ready>.projection-eyebrow{
+ margin:0;color:#6e4aa4;text-align:center;letter-spacing:.09em;
+}
+#projectionMain .projection-captains-ready h1{
+ margin:0;font-size:clamp(30px,min(5.4vw,6.7dvh),72px);
+ line-height:1.08;letter-spacing:-.045em;text-align:center;color:#38245b;
+}
+#projectionMain .projection-captains-ready>p{
+ margin:0;max-width:900px;text-align:center;
+ color:#746889;font-size:clamp(13px,min(1.65vw,2.5dvh),23px);line-height:1.35;
+}
+#projectionMain .projection-ready-teams{
+ box-sizing:border-box;width:min(100%,1300px);min-width:0;min-height:0;
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+ align-content:center;justify-content:center;gap:clamp(10px,1.55vw,24px);
+ overflow-y:auto;overscroll-behavior:contain;padding:clamp(4px,.8dvh,10px);
+}
+#projectionMain .projection-ready-teams:has(>.projection-ready-team:only-child){
+ grid-template-columns:minmax(0,min(100%,620px));
+}
+#projectionMain .projection-ready-team{
+ box-sizing:border-box;min-width:0;min-height:clamp(90px,14dvh,145px);
+ display:flex;align-items:center;gap:clamp(10px,1.4vw,24px);
+ padding:clamp(11px,1.7dvh,22px) clamp(12px,1.4vw,26px);
+ background:#fff;border:1px solid #e4d7f4;border-radius:clamp(14px,1.5vw,23px);
+ box-shadow:0 8px 22px #5d358a12;
+}
+#projectionMain .projection-ready-team>.projection-ready-icon{
+ flex:0 0 auto;display:grid;place-items:center;
+ width:clamp(48px,5.2vw,78px);height:clamp(48px,5.2vw,78px);
+ background:#f0e6ff;border-radius:17px;overflow:hidden;
+ font-size:clamp(26px,3vw,42px);
+}
+#projectionMain .projection-ready-team>.projection-ready-icon :is(svg,img){
+ max-width:75%;max-height:75%;object-fit:contain;
+}
+#projectionMain .projection-ready-team>div{
+ min-width:0;display:flex;flex-direction:column;gap:clamp(3px,.5dvh,7px);
+}
+#projectionMain .projection-ready-team small{
+ color:#825fbb;font-size:clamp(10px,1.1vw,15px);font-weight:900;letter-spacing:.065em;
+}
+#projectionMain .projection-ready-team strong{
+ color:#302141;font-weight:900;font-size:clamp(18px,min(2.1vw,3.1dvh),31px);
+ line-height:1.15;overflow-wrap:anywhere;
+}
+#projectionMain .projection-ready-team>div>span{
+ color:#746783;font-size:clamp(12px,min(1.35vw,2dvh),19px);
+}
+#projectionMain .projection-ready-footer{margin-top:clamp(0px,.5dvh,12px)!important}
+@media(max-width:760px){
+ #projectionMain .projection-captains-ready{
+  justify-content:flex-start;
+  padding:clamp(12px,2.1dvh,24px);gap:clamp(7px,1.5dvh,14px);
+ }
+ #projectionMain .projection-ready-teams{
+  grid-template-columns:1fr;gap:8px;align-content:start;overflow-y:auto;
+ }
+ #projectionMain .projection-ready-team{min-height:76px;padding:10px 13px}
+ #projectionMain .projection-ready-team>.projection-ready-icon{
+  width:50px;height:50px;border-radius:12px
+ }
+}
+@media(max-height:620px){
+ #projectionMain .projection-captains-ready{justify-content:flex-start}
+ #projectionMain .projection-ready-team{min-height:74px}
+}
+
+/* Flag assembly: real colour cards, never visible colour-name answer text. */
+#projectionMain .projection-question-only:has(.projection-single-color) .projection-public-options .projection-option{
+ gap:clamp(12px,1.5vw,22px);
+}
+#projectionMain .projection-public-options .projection-single-color{
+ display:block;flex:1 1 auto;min-width:0;width:100%;
+ height:clamp(48px,9dvh,125px);border:2px solid #bdb4c9;
+ border-radius:clamp(10px,1.3vw,18px);
+ box-shadow:inset 0 0 0 2px #ffffff44,0 3px 10px #37244d10;
+}
+#gameContent .assembly-builder .assembly-colors{
+ width:100%;max-width:520px;
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2vw,14px);
+}
+#gameContent .assembly-builder .assembly-color{
+ display:flex;position:relative;justify-content:center;align-items:center;
+ min-width:0;min-height:clamp(70px,11dvh,108px);padding:7px;
+}
+#gameContent .assembly-builder .assembly-color .assembly-swatch{
+ width:100%;height:clamp(55px,9dvh,90px);border-radius:11px;
+ border:2px solid #bdb4c9;box-shadow:inset 0 0 0 1px #ffffff55;
+}
+#gameContent .assembly-builder .assembly-color .assembly-grip{
+ position:absolute;right:8px;bottom:5px;pointer-events:none;
+ font-size:19px;line-height:1;color:#786e89;background:#ffffffb5;
+ border-radius:6px;padding:1px 3px;
+}
+#gameContent .assembly-builder .assembly-drag-ghost{font-size:0}
+
+/* Final five seconds: replace empty mobile space with authoritative team totals. */
+.player-compact #gameContent .arcade-player[data-arcade-root="tug"].is-tap-finalizing:not(.is-boost-voting) .arcade-ranks{
+ display:grid!important;flex:0 1 auto;min-height:0;
+ max-height:min(31dvh,270px);overflow-y:auto;overscroll-behavior:contain;
+ width:100%;gap:6px;margin:10px 0;
+}
+.player-compact #gameContent .arcade-player[data-arcade-root="tug"].is-tap-finalizing:not(.is-boost-voting) .arcade-ranks::before{
+ content:"СЧЁТ КОМАНД · ДАННЫЕ СЕРВЕРА";
+ display:block;color:#6e5b89;font-size:11px;font-weight:850;letter-spacing:.055em;
+ padding:2px 4px;
+}
+.player-compact #gameContent .arcade-player[data-arcade-root="tug"].is-tap-finalizing .arcade-rank{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;
+ gap:7px;min-height:41px;align-items:center;
+ padding:7px;border:1px solid #e5ddf1;border-radius:12px;background:#fbf9ff;
+}
+.player-compact #gameContent .arcade-player[data-arcade-root="tug"].is-tap-finalizing .arcade-rank-name{
+ font-size:13px;white-space:normal;overflow-wrap:anywhere;
+}
+
+/* Two-stage bonus: no blank card after the first confirmed selection. */
+.arcade-vote-transition[hidden]{display:none!important}
+.player-compact #gameContent .arcade-player.is-vote-transition:not(.is-boost-voting){
+ display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.5dvh,14px);
+ width:100%;height:100%;min-height:0;padding:clamp(12px,3vw,20px);
+ box-sizing:border-box;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition:not(.is-boost-voting)
+ :is(.arcade-scene,.arcade-lead,.arcade-tap-btn,.arcade-tap-caption,
+ [data-arcade-question],.arcade-memory-board,.arcade-memory-info,.arcade-secret-panel){
+ display:none!important;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-vote-transition{
+ display:flex;flex:0 0 auto;flex-direction:column;align-items:center;text-align:center;
+ gap:clamp(7px,1.5dvh,13px);padding:clamp(16px,3dvh,25px) 12px;
+ border:1px solid #e5d9f3;border-radius:18px;
+ background:linear-gradient(150deg,#fff,#f5efff);
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-vote-transition strong{
+ font-size:clamp(22px,5vw,32px);line-height:1.2;color:#352a49;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-vote-transition p{
+ font-size:clamp(12px,3vw,15px);line-height:1.45;color:#736684;margin:0;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition:not(.is-boost-voting) .arcade-ranks{
+ display:grid!important;grid-template-columns:minmax(0,1fr);flex:0 1 auto;
+ width:100%;max-height:min(45dvh,390px);min-height:0;overflow-y:auto;
+ gap:8px;margin:0;padding:4px;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-rank{
+ min-height:53px;display:grid;align-items:center;
+ grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr) auto;
+ gap:clamp(6px,2vw,14px);padding:9px;
+ background:#fff;border:1px solid #e7e1f2;border-radius:13px;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-rank-name{
+ white-space:normal;overflow-wrap:anywhere;font-weight:800;font-size:clamp(12px,3.2vw,16px);
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-rank-score{
+ font-size:clamp(13px,3.5vw,18px);font-weight:850;
+}
+.player-compact #gameContent .arcade-player.is-vote-transition .arcade-alert{
+ flex:0 0 auto;margin:0;font-size:12px;min-height:0;
+}
+
+/* Same responsive, server-timed introduction on phones and audience projector. */
+#gameContent>.shared-game-start,#projectionMain>.shared-game-start{
+ box-sizing:border-box!important;display:flex!important;
+ flex:1 1 auto;flex-direction:column;justify-content:safe center;align-items:center;
+ width:100%;min-width:0;height:100%;min-height:0;max-height:100%;
+ padding:clamp(15px,2.5dvh,42px)!important;margin:0!important;
+ gap:clamp(7px,1.45dvh,20px)!important;overflow-y:auto;overflow-x:hidden;
+ text-align:center;position:relative;isolation:isolate;
+ background:
+  radial-gradient(ellipse at 50% 28%,#fff 0%,#f0e6ffb0 30%,transparent 64%),
+  radial-gradient(ellipse at 0 100%,#eee6fa,transparent 50%),
+  radial-gradient(ellipse at 100% 0,#dfd4f7,transparent 54%),#fcfaff!important;
+}
+.shared-game-start .start-kicker{
+ color:#68439d;letter-spacing:.12em;font-size:clamp(10px,1.5dvh,17px);
+ font-weight:850;line-height:1.3;
+}
+/* Restore the original projector's star drift and five pulsing points on both screens. */
+.shared-game-start .welcome-orbit{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.shared-game-start .welcome-orbit span{
+ position:absolute;display:block;font-size:clamp(33px,11vw,154px);line-height:1;opacity:.48;
+ animation:qwiz-float 5s ease-in-out infinite alternate
+}
+.shared-game-start .welcome-orbit span:nth-child(1){top:9%;left:8%;color:#9176ea}
+.shared-game-start .welcome-orbit span:nth-child(2){bottom:8%;right:10%;color:#d79c39;animation-delay:-2s}
+.shared-game-start .welcome-orbit span:nth-child(3){top:15%;right:11%;color:#af88e7;animation-delay:-3s}
+@keyframes qwiz-float{from{transform:translateY(-12px) rotate(-8deg)}to{transform:translateY(14px) rotate(11deg)}}
+.shared-game-start .welcome-dots{display:flex;flex:none;gap:8px;margin:0}
+.shared-game-start .welcome-dots i{
+ width:clamp(6px,1.3dvh,12px);height:clamp(6px,1.3dvh,12px);
+ border-radius:50%;background:#9470e2;animation:qwiz-pulse 1.2s ease-in-out infinite alternate
+}
+.shared-game-start .welcome-dots i:nth-child(2){animation-delay:.2s}
+.shared-game-start .welcome-dots i:nth-child(3){animation-delay:.4s}
+.shared-game-start .welcome-dots i:nth-child(4){animation-delay:.6s}
+.shared-game-start .welcome-dots i:nth-child(5){animation-delay:.8s}
+@keyframes qwiz-pulse{to{transform:scale(.45);opacity:.4}}
+.shared-game-start h1{
+ font-size:clamp(28px,5.8dvh,72px)!important;line-height:1.12!important;
+ letter-spacing:-.04em;margin:0!important;color:#2e263a;
+ max-width:95%;overflow-wrap:anywhere;text-wrap:balance;
+}
+.shared-game-start .start-subtitle{
+ color:#62576f;font-size:clamp(12px,2.1dvh,23px)!important;
+ line-height:1.4!important;max-width:42ch;margin:0!important;text-wrap:balance;
+}
+.shared-game-start .start-countdown-label{
+ font-size:clamp(10px,1.6dvh,17px);font-weight:850;letter-spacing:.12em;color:#7b57ad;
+}
+.shared-game-start .start-countdown{
+ display:inline-flex;align-items:baseline;justify-content:center;
+ gap:clamp(5px,1vw,12px);font-variant-numeric:tabular-nums;white-space:nowrap;
+ line-height:1;font-size:clamp(46px,9dvh,104px);font-weight:900;color:#6a35b4;
+ text-shadow:0 4px 16px #aa85de45;
+}
+.shared-game-start .start-countdown small{font-size:.25em;font-weight:800;letter-spacing:0}
+.shared-game-start .start-team-list{
+ display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;
+ max-width:min(100%,820px);max-height:min(22dvh,150px);overflow-y:auto;
+ padding:2px 6px;
+}
+.shared-game-start .start-team-list span{
+ display:inline-flex;align-items:center;justify-content:center;
+ max-width:100%;min-height:28px;padding:6px 12px;
+ border:1px solid #ddcef2;border-radius:999px;background:#fff;
+ color:#584374;font-size:clamp(11px,1.7dvh,17px);font-weight:750;
+ overflow-wrap:anywhere;
+}
+@media(max-height:560px){
+ .shared-game-start .start-team-list{max-height:17dvh}
+ #gameContent>.shared-game-start,#projectionMain>.shared-game-start{gap:6px!important}
+}
+@media(prefers-reduced-motion:reduce){.shared-game-start .welcome-orbit span,.shared-game-start .welcome-dots i{animation:none}}
+@media(min-width:900px) and (min-height:580px){
+ #projectionMain>.shared-game-start h1{font-size:clamp(48px,8.1dvh,106px)!important}
+ #projectionMain>.shared-game-start .start-subtitle{font-size:clamp(17px,2.6dvh,28px)!important}
+}
+
+/* КВИЗ-ПРИЗ · Lavender studio controls / tactile tap, 2026-12-07.
+   Visual-only: the existing controls, event handlers and RPCs remain intact. */
+.arcade-player[data-arcade-root="tug"] .arcade-tap-stage{
+ background:radial-gradient(ellipse at 50% 42%,#f7f2ff 0%,#e9defd 58%,#d8c6f5 100%);
+ box-shadow:inset 0 0 0 1px #7040db16;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-stage::before{
+ border-color:#7040db24;box-shadow:0 0 0 11px #7040db09,0 0 0 25px #7040db06;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-stage::after{border-color:#7040db30;opacity:.65}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-glow{display:none}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-sparks{color:#7040db45;text-shadow:none}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center,
+#cardPlayScreen .card-play-arcade-shell[data-arcade-root="tug"] .arcade-tap-center{
+ display:grid;place-items:center;box-sizing:border-box;isolation:isolate;
+ width:clamp(96px,34%,168px);aspect-ratio:1;height:auto;min-height:0;
+ border:3px solid #fff;border-radius:50%;padding:0;
+ background:linear-gradient(145deg,var(--accent),var(--accent-hover));
+ color:#fff;font-weight:850;letter-spacing:.025em;text-shadow:none;
+ font-size:clamp(20px,4.5vw,32px);line-height:1;
+ box-shadow:0 5px 0 #48219e,0 0 0 5px #7040db25,0 9px 18px #5429a42b;
+ transform:translate(-50%,-50%);transition:transform 65ms ease-out;
+ touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center::before{
+ inset:5px;border:1px solid #ffffff50;box-shadow:none;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center::after{content:none}
+@media(hover:hover) and (pointer:fine){
+ .arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):hover{filter:none;background:var(--accent-hover)}
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active,
+#cardPlayScreen .card-play-arcade-shell[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active{
+ transform:translate(-50%,calc(-50% + 3px)) scale(.98);
+ box-shadow:0 2px 0 #48219e,0 0 0 5px #7040db25,0 4px 9px #5429a42b;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center:focus-visible{
+ outline:3px solid var(--accent-hover);outline-offset:7px;
+}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center:disabled{
+ opacity:.65;filter:none;cursor:not-allowed;transform:translate(-50%,-50%);transition:none;
+}
+#cardPlayScreen .card-play-arcade-shell[data-arcade-root="tug"] .arcade-tap-center{
+ width:clamp(64px,30cqi,136px);font-size:clamp(15px,5cqi,27px);
+}
+#cardPlayScreen .card-play-tap-art{background:var(--accent-soft);border-color:var(--line);color:var(--accent-hover);font-variant-numeric:tabular-nums;gap:7px}
+#cardPlayScreen .card-play-tap-art strong{font-weight:800}
+#cardPlayScreen.is-audience .card-play-tap-art{background:#442f64;color:#e3ceff;border-color:#72519b}
+.player-compact #gameContent .arcade-player[data-arcade-root="tug"] .arcade-tap-center{width:clamp(96px,30%,120px)}
+@media(prefers-reduced-motion:reduce){
+ .arcade-player[data-arcade-root="tug"] .arcade-tap-center{transition:none!important}
+}
+
+/* Check & launch: one quiet card, responsive field grid and consistent accordions. */
+#generalDialog.build-check-settings{
+ padding:clamp(12px,2vw,20px);gap:14px;margin:0 0 10px;
+ border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);
+}
+#generalDialog .round-settings-heading{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+}
+#generalDialog .round-settings-heading>div{min-width:0;gap:6px 10px}
+#generalSettingsHeading{font-size:clamp(16px,1.5vw,19px);letter-spacing:-.035em;line-height:1.25;font-weight:800}
+#generalDialog .round-settings-count{border-radius:999px;padding:4px 10px;font-size:11px;line-height:1.4}
+#generalOpenBonusRules{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:44px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;
+ color:var(--accent-hover);background:var(--accent-soft);font-weight:750;
+}
+#generalOpenBonusRules:hover{background:var(--lavender-strong)}
+#generalDialog .round-settings-grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:10px;
+}
+#generalDialog .round-settings-grid label{
+ display:grid;grid-template-rows:minmax(2.35em,auto) auto;align-content:start;
+ min-width:0;gap:5px;padding:0;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:700;
+}
+#generalDialog .round-settings-grid label>span:first-child{
+ min-height:0;display:flex;align-items:flex-end;line-height:1.2;color:var(--subtle);overflow-wrap:anywhere;
+}
+#generalDialog .round-settings-grid :is(input,select){
+ width:100%;min-width:0;max-width:none;height:44px;min-height:44px;margin:0;padding:7px 10px;
+ background:var(--bg);border:1px solid var(--control-border);border-radius:12px;
+ font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:none;
+}
+#generalDialog .round-settings-grid :is(input,select):focus{
+ border-color:var(--accent);background:var(--surface);
+}
+#generalDialog .round-settings-grid label:focus-within{background:transparent}
+#generalDialog .round-settings-grid label:focus-within>span:first-child{color:var(--accent-hover)}
+#generalDialog .round-settings-footer{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:10px 16px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);
+}
+#generalDialog .round-settings-footer .small-help{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#generalDialog .round-settings-footer .primary-button{
+ min-height:44px;border-radius:12px;margin:0;padding:9px 16px;
+ font-weight:750;line-height:1.3;white-space:normal;box-shadow:none;
+}
+#buildCheck :is(.build-check-fold,.build-team-simulation){
+ min-width:0;margin:7px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:none;
+}
+#buildCheck :is(.build-check-fold,.build-team-simulation)>summary{
+ position:relative;display:block;list-style:none;min-height:48px;
+ padding:12px 40px 12px 14px;border-radius:13px;
+ line-height:1.5;font-size:14px;font-weight:750;overflow-wrap:anywhere;cursor:pointer;
+}
+#buildCheck :is(.build-check-fold,.build-team-simulation)>summary::-webkit-details-marker{display:none}
+#buildCheck :is(.build-check-fold,.build-team-simulation)>summary::marker{content:""}
+#buildCheck :is(.build-check-fold,.build-team-simulation)>summary::after{
+ content:"";position:absolute;right:17px;top:19px;width:9px;height:9px;
+ border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(45deg);
+}
+#buildCheck :is(.build-check-fold,.build-team-simulation)[open]>summary{
+ background:var(--accent-soft);border-radius:13px 13px 0 0;border-bottom:1px solid var(--line);
+}
+#buildCheck :is(.build-check-fold,.build-team-simulation)[open]>summary::after{transform:rotate(225deg);top:23px}
+@media(hover:hover){#buildCheck :is(.build-check-fold,.build-team-simulation)>summary:hover{background:var(--accent-soft)}}
+#buildCheckBadge:not(:empty){
+ display:inline-block;margin:0 0 0 7px;padding:2px 7px;border-radius:999px;
+ background:var(--bg);color:var(--muted);font-size:11px;font-weight:700;vertical-align:middle;
+}
+#buildCheck .build-team-simulation>summary span{
+ display:inline-block;margin:0 0 0 7px;font-size:11px;line-height:1.4;color:var(--muted);font-weight:600;
+}
+#buildCheck .build-check-content{padding:12px 14px 14px;min-width:0}
+@media(max-width:600px){
+ #generalDialog .round-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #generalDialog .round-settings-footer{grid-template-columns:minmax(0,1fr)}
+ #generalDialog .round-settings-footer .primary-button{width:100%}
+ #generalOpenBonusRules{min-height:44px}
+ #generalDialog .round-settings-grid :is(input,select){font-size:16px}
+}
+
+/* Roulette count: quiet inline statistic, not a floating pill.
+   Shared by the live player, projector, host and device preview. */
+.roulette-game .roulette-board .roulette-count,
+#gameContent .roulette-game .roulette-count,
+#projectionMain .roulette-game .roulette-count,
+#liveConsole #arcadeHostPanel .roulette-game .roulette-count,
+#cardPlayScreen .roulette-game .roulette-board .roulette-count,
+.card-preview-stage:is([data-device="desktop"],[data-device="audience"],[data-device="tablet"]) #cardPlayScreen .roulette-game .roulette-board .roulette-count{
+ position:static;display:flex;flex-direction:row;align-items:baseline;justify-content:center;
+ gap:5px;box-sizing:border-box;width:max-content;max-width:100%;margin:0;
+ padding:2px 10px 5px;background:transparent;border:0;border-bottom:1px solid var(--line);
+ border-radius:0;box-shadow:none;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.roulette-game .roulette-board .roulette-count>span,
+#cardPlayScreen .roulette-game .roulette-count>span{
+ display:block;color:var(--muted);font-size:clamp(12px,1.65dvh,17px);
+ font-weight:650;letter-spacing:0;text-transform:lowercase;line-height:1.2;margin-right:5px;
+}
+.roulette-game .roulette-board .roulette-count>span::first-letter{text-transform:uppercase}
+.roulette-game .roulette-board .roulette-count b,
+#cardPlayScreen .roulette-game .roulette-count b,
+.card-preview-stage:is([data-device="desktop"],[data-device="audience"],[data-device="tablet"]) #cardPlayScreen .roulette-game .roulette-count b{
+ color:var(--accent-hover);font-size:clamp(20px,3.1dvh,32px);font-weight:800;line-height:1;letter-spacing:-.035em;
+}
+.roulette-game .roulette-board .roulette-count small,
+#cardPlayScreen .roulette-game .roulette-count small{
+ color:var(--muted);font-size:clamp(12px,1.65dvh,17px);font-weight:600;
+ line-height:1.2;letter-spacing:0;text-transform:lowercase;
+}
+#projectionMain .roulette-audience .roulette-count>span,
+#projectionMain .roulette-audience .roulette-count small{font-size:clamp(15px,2.2dvh,24px)}
+#projectionMain .roulette-audience .roulette-count b{font-size:clamp(25px,4dvh,44px)}
+#liveConsole #arcadeHostPanel .roulette-game .roulette-count b{font-size:20px}
+#liveConsole #arcadeHostPanel .roulette-game .roulette-count>span,
+#liveConsole #arcadeHostPanel .roulette-game .roulette-count small{font-size:12px}
+
+/* Responsive gameplay polish: keep all team statistics visible and stable. */
+.roulette-skip-icon svg{width:48px;height:48px}
+.roulette-skip{border:1px solid #e4d9f6;background:radial-gradient(ellipse at 50% 25%,#eee5fc,#faf8ff 65%,#fff);min-height:clamp(260px,50dvh,540px)}
+.roulette-skip h1{font-weight:850;letter-spacing:-.045em}
+.arcade-secret-panel{width:100%;max-width:560px;margin-inline:auto;min-width:0}
+.arcade-secret-choices{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px!important;width:100%;max-width:100%;margin-inline:auto;justify-items:stretch}
+.arcade-secret-choices button{min-width:0;width:100%;height:auto;aspect-ratio:1;min-height:44px;padding:4px!important;font-size:clamp(20px,5vw,30px)!important;border-radius:13px}
+.arcade-secret-slots{max-width:100%;margin-inline:auto;gap:7px}
+.arcade-secret-slot{min-width:0;aspect-ratio:1.15}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center{background:radial-gradient(circle at 30% 22%,#c9b6ff,#8955eb 48%,#5730ba 90%);border:5px solid #eee6ff;color:#fff;box-shadow:0 9px 0 #4e279c,0 16px 26px #5730ba40,inset 0 2px 12px #ffffff55;font-weight:850;letter-spacing:.02em;touch-action:manipulation}
+.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active{box-shadow:0 3px 0 #4e279c,0 7px 13px #5730ba40}
+#liveConsole #arcadeHostPanel,#liveConsole #arcadeHostPanel .arcade-host,#liveConsole .host-live-grid{min-width:0;max-width:100%;max-height:none}
+#liveConsole #arcadeHostPanel :is([data-arcade-ranks],.arcade-ranks){max-height:none;overflow:visible;min-width:0}
+#liveConsole #arcadeHostPanel .arcade-rank{grid-template-columns:minmax(90px,1fr) minmax(0,2fr) auto;min-width:0;gap:8px}
+#liveConsole #arcadeHostPanel .arcade-rank>*{min-width:0;overflow-wrap:anywhere}
+#liveConsole .moderator-slide-live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px}
+#liveConsole .moderator-live-team{min-width:0;overflow-wrap:anywhere}
+.round-results-grid,.projection-round-columns{align-items:stretch;gap:12px}
+.round-results-grid>section,.projection-round-columns>section{min-width:0;border:1px solid #e7def3;border-radius:16px;padding:clamp(12px,2vw,22px);background:#fff}
+.round-score-list li{min-width:0;gap:8px}
+.round-score-list li strong{min-width:0;overflow-wrap:anywhere}
+/* Choice inputs use theme.css. */
+@media(max-width:600px){.arcade-secret-choices{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px!important}.arcade-secret-choices button{min-height:40px;font-size:clamp(18px,5vw,26px)!important}.round-results-grid{grid-template-columns:minmax(0,1fr)}#liveConsole #arcadeHostPanel .arcade-rank{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}
+
+/* Choice indicator styling is centralized in theme.css. */
+#livePhase{font-size:clamp(13px,1.8vw,23px);overflow-wrap:anywhere;line-height:1.2}
+.moderator-slide-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:7px}
+.moderator-slide-metrics>div{min-width:0;overflow-wrap:anywhere}
+
+@media(max-width:520px){
+ #generalDialog.build-check-settings{padding:10px;gap:8px}
+ #generalDialog .round-settings-heading{gap:5px}
+ #generalDialog .round-settings-grid{gap:6px 8px}
+ #generalDialog .round-settings-footer{gap:6px}
+ #generalDialog .round-settings-footer .small-help{line-height:1.3}
+}
+
+#projectionMain .projection-round-columns{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+#projectionMain .projection-round-columns>section{align-self:stretch;min-width:0;overflow:hidden}
+#projectionMain .projection-round-leaders li{background:#f9f6ff;border-color:#e8def7;min-width:0}
+#projectionMain .projection-round-leaders li b::after{content:none}
+#projectionMain .projection-answer-success svg{width:58%;height:58%;stroke-width:2.6}
+[data-secret-symbol] svg{width:clamp(44px,12vw,84px);height:clamp(44px,12vw,84px);color:#6d45c5}
+#liveConsole .moderator-round-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+#liveConsole .moderator-round-rank{min-width:0;max-height:36vh;overflow:auto;border:1px solid #e9def8;background:#faf7ff;border-radius:14px;padding:10px}
+#liveConsole .moderator-round-rank h5{margin:0 0 7px;font-size:14px}
+#liveConsole .moderator-round-rank .moderator-slide-metrics{grid-template-columns:minmax(0,1fr);gap:5px}
+#liveConsole .moderator-round-rank .moderator-slide-metrics>div{display:flex;justify-content:space-between;gap:6px;background:#fff;border-radius:9px;padding:7px;align-items:center}
+#liveConsole .moderator-round-rank .moderator-slide-metrics b{flex:none;font-variant-numeric:tabular-nums}
+.arcade-secret-choices{grid-template-columns:repeat(auto-fit,minmax(min(100%,46px),1fr));max-width:420px;margin-inline:auto}
+.arcade-secret-choices button{display:grid;place-items:center;line-height:1;padding:4px}
+.arcade-tap-btn.arcade-tap-center{border-radius:28px;border:2px solid #fff9;background:linear-gradient(155deg,#9769ed,#6333ca);box-shadow:0 6px 0 #452397,0 12px 30px #6f43c84d;color:#fff;font-weight:900;letter-spacing:.025em;touch-action:manipulation}
+.arcade-tap-btn.arcade-tap-center:active{transform:translateY(3px);box-shadow:0 3px 0 #452397}
+@media(max-width:600px){
+ #projectionMain .projection-round-columns,#liveConsole .moderator-round-results{grid-template-columns:minmax(0,1fr)}
+ .arcade-secret-choices{grid-template-columns:repeat(5,minmax(0,1fr));max-width:340px}
+ #liveConsole .moderator-round-rank{max-height:30vh}
+}
+
+.saved-builds .saved-build-actions>button{flex-basis:45px;width:45px;height:45px;min-width:45px;min-height:45px}
+.arcade-secret-choices{grid-template-columns:repeat(4,minmax(0,1fr));max-width:360px;margin-inline:auto}
+.arcade-secret-choices button{min-height:44px;aspect-ratio:auto}
+
+/* Tap target: reference from the teacher's team laboratory. */
+.arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center,
+#cardPlayScreen .card-play-arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center,
+.player-compact #gameContent .arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center{
+ display:grid;place-items:center;box-sizing:border-box;
+ width:min(calc(100% - 32px),363px);height:auto;aspect-ratio:2/1;max-height:76%;min-height:64px;
+ border:0;border-radius:22% / 44%;padding:0;margin:0;
+ background:radial-gradient(circle at 30% 20%,#c9aeff,#8951dd 65%,#6030a6);
+ box-shadow:inset 0 -11px 20px #54269b50,0 9px 24px #7144b934;
+ color:#fff;font-size:clamp(24px,5vw,34px);font-weight:900;letter-spacing:0;text-shadow:none;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+ transform:translate(-50%,-50%);transition:transform 65ms ease-out,box-shadow 65ms ease-out;
+}
+.arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center::before,
+.arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center::after{content:none;pointer-events:none}
+.arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active,
+#cardPlayScreen .card-play-arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active,
+.player-compact #gameContent .arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active{
+ transform:translate(-50%,-50%) scale(.96);
+ box-shadow:inset 0 -8px 15px #54269b50,0 4px 12px #7144b934;
+}
+.arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center:focus-visible{outline:3px solid #6231c6;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){
+ .arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center{transition:none!important}
+ .arcade-shell.arcade-player[data-arcade-root="tug"] .arcade-tap-center:not(:disabled):active{transform:translate(-50%,-50%)}
+}
+
+/* Same reference surface on the audience display; it is not an input. */
+#projectionMain .arcade-projection-tap-button{
+ box-sizing:border-box;width:min(calc(100% - 32px),363px,46dvh);
+ height:auto;aspect-ratio:2/1;max-height:78%;min-height:64px;
+ border:0;border-radius:22% / 44%;
+ background:radial-gradient(circle at 30% 20%,#c9aeff,#8951dd 65%,#6030a6);
+ box-shadow:inset 0 -11px 20px #54269b50,0 9px 24px #7144b934;
+}
+#projectionMain .arcade-projection-tap-button strong{
+ font-size:clamp(24px,5vmin,34px);font-weight:900;letter-spacing:0;text-shadow:none;
+}
+
+/* Captain invitation: definite square on WebKit; existing lavender background stays intact. */
+#gameContent>.player-team-building.is-captain-qr{min-height:0;overflow-y:auto;overflow-x:hidden;justify-content:center;padding:clamp(10px,3vw,24px)!important}
+#gameContent>.player-team-building.is-captain-qr .team-building-center{
+ display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1fr);
+ align-items:center;justify-items:center;align-content:stretch;gap:clamp(6px,1.3vh,12px);width:100%;height:100%;min-width:0;min-height:0;flex:1 1 auto
+}
+#gameContent .captain-scene-head,#gameContent .captain-scene-foot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;width:100%;max-width:480px;text-align:center}
+#gameContent .captain-scene-head{align-self:end}
+#gameContent .captain-scene-foot{align-self:start}
+#gameContent .captain-scene-head .team-confirm-card{box-sizing:border-box;padding:8px 12px;min-width:0}
+#gameContent .captain-scene-head .team-confirm-emoji{flex:0 0 38px;width:38px;height:38px}
+#gameContent .captain-scene-head .team-confirm-card>div{flex:1;min-width:0}
+#gameContent .captain-scene-qr{
+ --captain-qr-size:min(72vw,clamp(96px,30vh,220px));--captain-qr-size:min(72vw,clamp(96px,30dvh,220px));
+ position:relative;box-sizing:border-box;display:block;flex:none;width:var(--captain-qr-size)!important;height:var(--captain-qr-size)!important;
+ min-width:0;min-height:0;max-width:100%;max-height:none;aspect-ratio:1;margin:0 auto;padding:12px;overflow:hidden;justify-self:center
+}
+#gameContent .captain-scene-qr :is(img,canvas){position:absolute!important;inset:12px!important;display:block;box-sizing:border-box;width:calc(100% - 24px)!important;height:calc(100% - 24px)!important;max-width:none;max-height:none;object-fit:contain;image-rendering:pixelated}
+#gameContent .captain-scene-qr :is(img,canvas):is([style*="display: none"],[style*="display:none"]){display:none!important}
+@media(max-height:480px){#gameContent .captain-scene-qr{--captain-qr-size:min(65vw,clamp(90px,28vh,145px));--captain-qr-size:min(65vw,clamp(90px,28dvh,145px))}}
+
+/* Captain election: native select must never expand the grid to the longest name. */
+#gameContent>.player-captain-election{
+ box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:0;
+ grid-template-columns:minmax(0,1fr);align-content:start;align-content:safe center;
+ overflow-y:auto;overscroll-behavior:contain;
+}
+#gameContent .player-captain-election form{
+ box-sizing:border-box;width:min(100%,470px);min-width:0;grid-template-columns:minmax(0,1fr);
+}
+#gameContent .player-captain-election form label{
+ min-width:0;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;
+}
+#gameContent .player-captain-election :is(select,button){
+ box-sizing:border-box;min-width:0;max-width:100%;width:100%;min-height:44px;
+}
+#gameContent .player-captain-election select{
+ display:block;appearance:none;-webkit-appearance:none;contain:inline-size layout paint;
+ overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px;padding-inline:10px 34px;
+ background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23653eb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+}
+#gameContent .player-captain-election button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:430px){
+ #gameContent>.player-captain-election{padding:12px;gap:9px}
+ #gameContent .player-captain-election h1{font-size:clamp(20px,5.8vw,25px)}
+}
+
+/* Shared live and preview round splash: the desktop .game-empty block had no
+   alignment container, so its icon and title drifted left of the countdown. */
+#gameContent>.round-intro:not(.shared-game-start){display:flex;flex-direction:column;align-items:center;justify-content:safe center;min-width:0;box-sizing:border-box;text-align:center;gap:clamp(8px,2dvh,20px);}
+#gameContent>.round-intro:not(.shared-game-start)>:is(.round-intro-symbol,.eyebrow,h1,p,.round-intro-count){margin-inline:auto;max-width:100%;flex-shrink:0;text-align:center;}
+#gameContent>.round-intro:not(.shared-game-start)>h1{margin-block:0;overflow-wrap:anywhere;}
+#gameContent>.round-intro:not(.shared-game-start)>p{margin-block:0;overflow-wrap:anywhere;}
+
+/* Team-specific sabotage: disabled options remain in their original positions. */
+#gameContent .option.is-penalty-frozen{opacity:.48;filter:grayscale(.85);cursor:not-allowed;pointer-events:none;}
+#gameContent .player-penalty{display:grid;gap:3px;padding:10px 12px;margin:0 0 8px;border:1px solid #dfd4f1;border-radius:12px;background:#f5f0fb;color:#553789;font-size:13px;overflow-wrap:anywhere;}
+
+#gameContent .rich-choice.is-penalty-frozen{opacity:.48;filter:grayscale(.85);cursor:not-allowed;pointer-events:none;}

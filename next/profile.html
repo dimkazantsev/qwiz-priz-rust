@@ -1,0 +1,58 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<script>
+'use strict';
+// Capture a one-time profile link before loading any other resources.
+let qwizIncomingProfilePair=(()=>{
+ const u=new URL(location.href),fragment=u.hash.slice(1),hashParams=new URLSearchParams(fragment);
+ const fromHash=hashParams.getAll('pair'),fromQuery=u.searchParams.getAll('pair');
+ if(!fromHash.length&&!fromQuery.length)return null;
+ if(fromHash.length){hashParams.delete('pair');u.hash=hashParams.toString();}
+ if(fromQuery.length)u.searchParams.delete('pair');
+ try{history.replaceState(history.state,'',u.href);}catch{return null;}
+ const tokens=[...fromHash,...fromQuery];
+ return tokens.length===1&&/^[a-f0-9]{48}$/.test(tokens[0])?tokens[0]:null;
+})();
+</script>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=qwiz-2">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf9fd"><link rel="manifest" href="./manifest.webmanifest?v=kviz-priz-20261214-v1"><meta name="application-name" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-title" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>КВИЗ-ПРИЗ — Мой профиль</title>
+<link rel="preload" href="./assets/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./theme.css?v=choice-system-20261208-v1">
+<link rel="stylesheet" href="./profile.css?v=avatar-3d-20261024-18">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="./vendor/qrcode.min.js"></script>
+<script defer src="./profile.js?v=fragment-pairing-20261213-v1"></script><link rel="stylesheet" href="./motion.css?v=2">
+<link rel="stylesheet" href="./teams.css?v=room-fauna-20261206-v1"><script defer src="./avatar-art.js?v=fox-animation-20261206-v2"></script><script defer src="./teams.js?v=room-fauna-20261206-v1"></script>
+<!-- qwiz-release --><script defer src="./pwa.js?v=kviz-priz-20261214-v1"></script></head><body data-design="lavender-20261022">
+<header class="top"><div class="top-inner"><a class="brand" href="./"><span class="brand-icon"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M24 15.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z" stroke="currentColor" stroke-width="3.5"/><path d="m19.5 20 5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span><span>КВИЗ-ПРИЗ</span></a><a href="./" class="back">← К игре</a></div></header>
+<main class="profile-shell"><div class="page-head"><span class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</span><h1>Мой профиль</h1><p>Ваши результаты и аватар доступны после входа на любом устройстве.</p></div>
+<div id="authPanel" class="auth-panel" hidden><div class="switch" role="tablist" aria-label="Профиль">
+ <button id="authLoginTab" class="active" type="button">Уже есть профиль</button><button id="authRegisterTab" type="button">Создать профиль</button></div>
+ <div id="loginPanel"><h2>Войти в профиль</h2><p>Введите придуманные ранее логин и пароль.</p>
+ <form id="studentLogin"><label>Логин<input id="studentLoginName" autocomplete="username" minlength="3" maxlength="25" required></label>
+ <label>Пароль<input id="studentLoginPassword" type="password" autocomplete="current-password" minlength="8" required></label>
+ <button type="submit" class="primary">Войти</button></form></div>
+ <div id="registerPanel" hidden><h2>Создать профиль</h2><p>Выберите собственный логин и пароль, чтобы сохранять результаты.</p>
+ <form id="studentRegister"><div class="grid2"><label>ФИО<input id="registerFullName" autocomplete="name" maxlength="100" required></label>
+ <label>Игровой ник<input id="registerNickname" maxlength="50" required></label></div>
+ <label>Логин (латиница, цифры, . _ -)<input id="registerLogin" autocomplete="username" pattern="[a-z0-9._-]{3,25}" maxlength="25" minlength="3" required></label>
+ <label>Пароль (8+ символов)<input id="registerPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+ <label>Подтвердить пароль<input id="registerPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
+ <div class="section-title"><h3>Выберите персонажа</h3></div><div class="avatar-picker" id="registerAvatars"></div>
+ <button type="submit" class="primary">Создать профиль</button></form></div>
+ <div class="scan-entry" id="pairEntry" hidden><h3>Вход по одноразовому QR</h3><p>Если вы получили QR-код на другом своём устройстве, откройте ссылку с этого устройства. Код больше нельзя использовать повторно.</p>
+ <button class="secondary" id="claimPair" type="button">Войти по одноразовому коду</button></div>
+ <p class="message" id="authMessage" role="status"></p></div>
+<div id="dashboard" hidden><div class="dashboard-grid"><section class="profile-card">
+<div class="profile-ident"><div class="big-avatar" id="myAvatar"></div><div><h2 id="myNickname"></h2><p id="myFullName"></p><span class="login-chip" id="myLogin"></span></div></div>
+<form id="changeProfile"><label>ФИО<input id="myNameInput" maxlength="100" required></label><label>Игровой ник<input id="myNicknameInput" maxlength="50" required></label>
+<div class="section-title"><h3>Ваш персонаж</h3></div><div class="avatar-picker" id="profileAvatars"></div>
+<button type="submit" class="primary">Сохранить профиль</button></form></section>
+<section class="results-card"><span class="eyebrow">МОИ РЕЗУЛЬТАТЫ</span><h2>Игровая статистика</h2>
+<div class="metric-grid"><div><strong id="statGames">0</strong><span>Игр</span></div><div><strong id="statAnswers">0</strong><span>Ответов</span></div><div><strong id="statCorrect">0</strong><span>Верных</span></div><div><strong id="statPoints">0</strong><span>Очков</span></div></div>
+<div class="qr-private"><h3>Войти на другом устройстве</h3><p>Одноразовый QR-код привяжет ваш планшет или телефон к этому профилю. Он доступен пять минут.</p>
+<button type="button" id="createPair" class="secondary">Создать QR для своего устройства</button><div id="pairQr" class="pair-qr" hidden></div><p id="pairClock" class="small" role="status"></p></div></section></div>
+<section class="security-card"><h2>Изменить пароль</h2><form id="passwordForm" class="security-form"><label>Текущий пароль<input id="oldPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label><button type="submit" class="secondary">Обновить пароль</button></form></section>
+<p id="profileMessage" role="status" class="message"></p></div>
+</main><footer>КВИЗ-ПРИЗ · Данные профиля не публикуются на экране аудитории</footer></body></html>

@@ -1,0 +1,132 @@
+
+/* Shared Lavender result scenes. Loaded last to resolve old conflicting mobile overrides. */
+.round-results-page,.projection-round-results{
+ --result-rank-bg:#f0e9ff;--result-rank-ink:#5b2bc2;
+ --result-border:#e8e3f0;--result-surface:#fff;--result-muted:#625d73;--result-ink:#262137;
+}
+.round-results-page{background:var(--bg,#faf9fd);border-radius:inherit}
+.round-results-page>.eyebrow,.projection-round-results>.projection-eyebrow{color:var(--accent,#7040db);text-align:center;letter-spacing:.10em}
+.round-results-page>h1,.projection-round-results>h1{color:var(--result-ink);text-align:center;letter-spacing:-.04em;font-weight:800;overflow-wrap:anywhere}
+.round-results-page>.round-results-note,.projection-round-results>.round-results-note{color:var(--result-muted);text-align:center;font-weight:650;line-height:1.35;margin:0}
+.round-results-page .round-self-summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important;gap:10px!important}
+.round-results-page .round-self-summary>div{background:var(--result-surface)!important;border:1px solid var(--result-border)!important;border-radius:18px;box-shadow:none;min-height:0!important;padding:12px!important;text-align:center;align-items:center}
+.round-results-page .round-self-summary>div:first-child{background:#f4efff!important}
+.round-results-page .round-self-summary strong{white-space:normal!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums;letter-spacing:-.035em;color:var(--result-rank-ink)}
+.round-results-page .round-self-summary span,.round-results-page .round-self-summary small{color:var(--result-muted);overflow-wrap:anywhere}
+.round-results-page .round-results-grid{align-items:start;min-width:0}
+.round-results-page .round-results-grid>section,#projectionMain>.projection-round-results .projection-round-columns>section{background:var(--result-surface);border:1px solid var(--result-border);border-radius:18px;box-shadow:none;min-height:0!important;min-width:0;max-height:none!important;overflow:visible!important}
+.round-results-page .round-results-grid h2{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--result-ink);font-weight:800}
+.round-results-page .round-results-grid h2 small{color:var(--result-muted);font-size:.75em;font-weight:650;font-variant-numeric:tabular-nums}
+.round-results-page .round-score-list,#projectionMain>.projection-round-results .projection-round-leaders{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px!important;overflow:visible!important;min-width:0}
+.round-results-page .round-score-list li,#projectionMain>.projection-round-results .projection-round-leaders li{display:grid;grid-template-columns:clamp(25px,3vw,40px) minmax(0,1fr) minmax(0,auto)!important;align-items:center;gap:8px!important;border:0;border-radius:10px!important;padding:8px!important;box-shadow:none;background:#faf9fd;min-width:0}
+.round-results-page .round-score-list li.is-leader,#projectionMain>.projection-round-results .projection-round-leaders li.is-leader{background:var(--result-rank-bg)}
+.round-results-page .round-score-list li.is-mine{outline:1px solid #bda6e9;outline-offset:-1px;background:#f0e9ff!important}
+.round-results-page .round-score-list .round-rank,#projectionMain>.projection-round-results .projection-round-leaders li>span:first-child{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;border-radius:8px;background:#f0edf5;color:#625d73;font-size:clamp(12px,1.25vw,20px);font-weight:750;font-variant-numeric:tabular-nums}
+.round-results-page .round-score-list .is-leader .round-rank,#projectionMain>.projection-round-results .projection-round-leaders li.is-leader>span:first-child{background:var(--accent,#7040db);color:#fff}
+.round-results-page .round-score-list li strong,#projectionMain>.projection-round-results .projection-round-leaders li strong{display:block!important;white-space:normal!important;overflow:visible!important;-webkit-line-clamp:unset!important;overflow-wrap:anywhere!important;min-width:0;line-height:1.25!important;color:var(--result-ink)}
+.round-own-label{display:block;font-size:.75em;color:var(--result-rank-ink);font-weight:650}
+.round-results-page .round-score-list li b,#projectionMain>.projection-round-results .projection-round-leaders li b{color:var(--result-rank-ink);font-variant-numeric:tabular-nums;text-align:right;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+.round-results-page .round-score-list li b :is(.round-performance,.round-question-points){display:block;white-space:normal!important;overflow-wrap:anywhere}
+.round-results-page .round-score-list li b small{display:block!important;font-size:.72em!important;color:var(--result-muted);font-weight:600;line-height:1.2}
+.round-results-page .round-more-count,#projectionMain>.projection-round-results .projection-rank-more{color:var(--result-muted);font-weight:600;text-align:right;margin:8px 0 0!important;line-height:1.3}
+.round-results-page .round-results-next{background:#f0e9ff;border-radius:12px;padding:10px!important;color:#503393}
+#projectionMain>.projection-round-results{justify-content:flex-start;align-items:stretch;gap:clamp(6px,1.25dvh,18px)!important;overflow:visible;max-height:none;min-height:0!important}
+#projectionMain>.projection-round-results h1{font-size:clamp(32px,min(4.5vw,6.3dvh),82px)!important;line-height:1.08!important}
+#projectionMain>.projection-round-results .projection-round-columns{align-items:start;gap:clamp(10px,1.5vw,24px)!important}
+#projectionMain>.projection-round-results .projection-round-columns>section{padding:clamp(10px,1.35dvh,22px)!important;gap:clamp(5px,.7dvh,12px)!important}
+#projectionMain>.projection-round-results .projection-round-columns h2{color:var(--result-ink);font-size:clamp(17px,min(2.1vw,3.1dvh),36px)!important;margin:0 0 4px}
+#projectionMain>.projection-round-results .projection-round-leaders li{font-size:clamp(14px,min(1.65vw,2.4dvh),30px)!important;padding:clamp(5px,.8dvh,10px)!important}
+#projectionMain>.projection-round-results .projection-round-leaders li b{font-size:1.1em;line-height:1.2}
+#projectionMain>.projection-round-results .projection-player-team{white-space:normal;overflow-wrap:anywhere;font-size:.68em;color:var(--result-muted)}
+#projectionMain>.projection-round-results>p:last-child{background:#f0e9ff;color:#503393;border-radius:12px;padding:7px 12px;text-align:center}
+.round-empty{margin:0;color:#625d73;font-size:clamp(14px,1.7vw,20px)}
+/* Player: one vertical scroll container. No hidden own row on a short phone. */
+.player-compact #gameView #gameContent>.round-results-page{overflow-x:hidden!important;overflow-y:auto!important;justify-content:flex-start!important;gap:10px!important;padding:12px 12px calc(20px + env(safe-area-inset-bottom))!important;scrollbar-gutter:auto;overscroll-behavior:contain}
+.player-compact #gameView #gameContent>.round-results-page>*{flex:0 0 auto!important;min-width:0}
+.player-compact #gameView .round-results-page .round-results-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;overflow:visible!important;align-content:start!important;flex:0 0 auto!important}
+.player-compact #gameView .round-results-page .round-results-grid>section{overflow:visible!important;height:auto!important;padding:12px!important}
+.player-compact #gameView .round-results-page .round-score-list{overflow:visible!important}
+.player-compact #gameView .round-results-page .round-score-list li{grid-template-columns:28px minmax(0,1fr) minmax(0,auto)!important;padding:7px!important;gap:7px!important;min-height:40px!important}
+.player-compact #gameView .round-results-page .round-score-list li strong{font-size:clamp(13px,3.5vw,16px)!important;display:block!important;overflow:visible!important}
+.player-compact #gameView .round-results-page .round-score-list li b{display:block!important;max-width:36vw;font-size:clamp(14px,3.8vw,19px)!important}
+.player-compact #gameView .round-results-page .round-results-next{margin:0!important;position:static!important}
+@media(max-width:800px){
+ #projectionMain:has(>.projection-round-results){justify-content:flex-start!important;overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important}
+ #projectionMain>.projection-round-results{width:100%;max-width:100%;padding:10px!important;flex-shrink:0;box-sizing:border-box}
+ #projectionMain>.projection-round-results .projection-round-columns{grid-template-columns:minmax(0,1fr)!important}
+ #projectionMain>.projection-round-results .projection-round-leaders li{grid-template-columns:28px minmax(0,1fr) minmax(0,auto)!important}
+}
+/* Mini-game result states only; live controls, votes and sounds unchanged. */
+.arcade-player.is-vote-transition .arcade-vote-transition{background:#f4efff!important;border:1px solid #e8e3f0!important;border-radius:18px;box-shadow:none!important}
+.arcade-player.is-vote-transition .arcade-ranks .arcade-rank-name{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;line-height:1.25}
+.arcade-player.is-vote-transition .arcade-ranks .arcade-rank-score{font-variant-numeric:tabular-nums}
+.roulette-game.roulette-reveal .roulette-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.roulette-game.roulette-reveal .roulette-totals span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere;background:#fff;border-color:#e8e3f0;border-radius:14px}
+.roulette-game.roulette-reveal .roulette-totals b{margin:0;font-variant-numeric:tabular-nums;line-height:1.1}
+.roulette-game.roulette-reveal .roulette-verdict{overflow-wrap:anywhere;min-width:0}
+
+@media(min-width:621px) and (max-width:800px){
+ #projectionMain>.projection-round-results .projection-round-columns{--matrix-gap:7px}
+}
+
+/* Give all teams priority over the individual highlights. */
+#projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns:has(.team-matrix){grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;align-items:start!important}
+#projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns>section:has(.team-matrix){overflow:visible!important;max-height:none!important;min-width:0}
+#projectionMain :is(.projection-round-results,.projection-finale-compact) .team-matrix-card{min-height:clamp(68px,10dvh,142px);padding:clamp(6px,.9dvh,13px)}
+#projectionMain>.projection-round-results .projection-round-leaders li{grid-template-columns:clamp(24px,2vw,32px) minmax(0,1fr) minmax(0,48%)!important;gap:6px!important;border:1px solid #e8e0f4;border-radius:12px!important;background:#fff}
+#projectionMain>.projection-round-results .projection-round-leaders li.is-leader{background:#f0e9fc;border-color:#d9c7f4}
+#projectionMain>.projection-round-results .projection-round-leaders li>b{grid-column:auto;text-align:right;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:800px){#projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns:has(.team-matrix){grid-template-columns:minmax(0,1fr)!important}}
+
+.round-results-page .round-score-list.team-matrix{display:flex!important;--matrix-gap:6px;gap:var(--matrix-gap)!important}
+.round-results-page .round-score-list.team-matrix>li{grid-template-columns:1fr!important;justify-items:center;align-content:start;gap:5px!important;text-align:center;background:#fff;border:1px solid #e8e3f0;border-radius:12px;padding:8px!important}
+.round-results-page .round-score-list.team-matrix>li.is-leader{background:#f0e9ff}
+.round-results-page .round-score-list.team-matrix .round-rank{width:25px}
+.round-results-page .round-score-list.team-matrix>li>b{text-align:center;max-width:100%!important;overflow-wrap:anywhere}
+
+/* Sparse result panels share the stage fairly; dense results retain the wider team panel. */
+@media(min-width:801px){
+ #projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns:has(.team-matrix>li:only-child),
+ #projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns:has(.team-matrix>li:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important}
+ #projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns:has(.team-matrix>li:nth-child(3):last-child){grid-template-columns:minmax(0,3fr) minmax(0,2fr)!important}
+ #projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns>section:has(.team-matrix>li:only-child){justify-content:flex-start;align-self:stretch}
+ #projectionMain :is(.projection-round-results,.projection-finale-compact) .projection-round-columns>section:has(.team-matrix>li:only-child) .team-matrix{margin-block:auto!important}
+}
+#projectionMain :is(.projection-round-results,.projection-finale-compact) .team-matrix-card:only-child{min-height:clamp(108px,15dvh,220px)}
+.player-compact #gameView .round-results-page .round-score-list.team-matrix>li{grid-template-columns:minmax(0,1fr)!important;justify-items:center;align-content:center;text-align:center;min-height:76px!important}
+.player-compact #gameView .round-results-page .round-score-list.team-matrix>li:only-child{min-height:104px!important}
+.player-compact #gameView .round-results-page .round-score-list.team-matrix>li>b{max-width:100%!important;text-align:center}
+
+.round-results-page .round-score-list:not(.team-matrix)>li{background:#fff;border:1px solid #e8e0f4;border-radius:12px!important}
+.round-results-page .round-score-list:not(.team-matrix)>li.is-leader,.round-results-page .round-score-list.team-matrix>li.is-leader{background:#f0e9fc;border-color:#d9c7f4}
+
+/* Scores remain readable and complete even when the value exceeds the column. */
+#projectionMain>.projection-round-results .projection-round-leaders li>b{display:block;justify-self:stretch;width:100%;box-sizing:border-box;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;letter-spacing:normal;min-width:0;max-width:100%;text-align:right}
+#projectionMain>.projection-round-results .projection-round-leaders li>b.is-long-score{font-size:.76em!important;line-height:1.25}
+
+/* Round-only finish styling: medal hierarchy, calm lavender, compact dense teams. */
+.round-results-page,.projection-round-results{--result-gold:#8a5a12;--result-silver:#4a5e78;--result-bronze:#945035}
+.round-results-page>h1,.projection-round-results>h1{background:linear-gradient(110deg,#5631a8,#8054d7);background-clip:text;-webkit-background-clip:text;color:transparent}
+.round-results-page>.eyebrow,.projection-round-results>.projection-eyebrow{align-self:center;background:#ede5ff;padding:5px 12px;border-radius:999px;line-height:1.2}
+.round-results-page .round-results-grid>section,#projectionMain>.projection-round-results .projection-round-columns>section{border-color:#ded5f2;background:linear-gradient(145deg,#fff 65%,#f8f5ff);box-shadow:0 4px 14px #44316b09}
+.round-results-page .round-score-list.team-matrix,#projectionMain>.projection-round-results .team-matrix-results{display:flex!important;--matrix-gap:clamp(10px,.8vw,16px);gap:var(--matrix-gap)!important;align-items:stretch}
+.round-results-page .round-score-list.team-matrix>li,#projectionMain>.projection-round-results .team-matrix-card{min-width:0;box-sizing:border-box;background:#fff;border:1px solid #e5dff2;box-shadow:inset 0 3px 0 #d8caef}
+.round-results-page .round-score-list.team-matrix>li.is-leader,#projectionMain>.projection-round-results .team-matrix-card.is-leader{background:linear-gradient(150deg,#fff8e6,#fff);border-color:#e7c77a;box-shadow:inset 0 3px 0 #d4a346}
+.round-results-page .round-score-list li.result-medal-1 .round-rank,#projectionMain>.projection-round-results :is(.team-matrix-card,.projection-round-leaders li).is-leader>span:first-child{background:#f6df9e;color:var(--result-gold)}
+.round-results-page .round-score-list li.result-medal-2 .round-rank,#projectionMain>.projection-round-results :is(.team-matrix-card,.projection-round-leaders li):nth-child(2):not(.is-leader)>span:first-child{background:#e0e9f4;color:var(--result-silver)}
+.round-results-page .round-score-list li.result-medal-3 .round-rank,#projectionMain>.projection-round-results :is(.team-matrix-card,.projection-round-leaders li):nth-child(3):not(.is-leader)>span:first-child{background:#f5dfd3;color:var(--result-bronze)}
+.round-results-page .round-score-list.team-matrix>li>strong,#projectionMain>.projection-round-results .team-matrix-name{overflow-wrap:anywhere;white-space:normal;line-height:1.15;min-width:0}
+.round-results-page .round-score-list.team-matrix>li>b,#projectionMain>.projection-round-results .team-matrix-score{color:#5734a3;font-weight:850;letter-spacing:-.025em}
+.round-results-page .round-results-next,#projectionMain>.projection-round-results>p:last-child{background:linear-gradient(100deg,#f0e8ff,#e9edff);border:1px solid #e2d8f9}
+@media(max-width:680px){
+ .round-results-page .round-score-list.team-matrix,#projectionMain>.projection-round-results .team-matrix-results{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .round-results-page .round-score-list.team-matrix:has(>li:only-child),#projectionMain>.projection-round-results .team-matrix-results:has(>li:only-child){--matrix-cols:1}
+ .player-compact #gameView .round-results-page .round-score-list.team-matrix>li{padding:8px!important;min-height:74px!important}
+}
+
+
+@media(max-width:680px){.round-results-page .round-score-list.team-matrix>li,#projectionMain>.projection-round-results .team-matrix-results>li{--matrix-effective-cols:min(var(--matrix-cols,1),2)}}
+
+/* Breathe between cards, not inside them. The shared flex basis uses --matrix-gap,
+   so all 1–15 team layouts keep their original column count and centering. */
+.round-results-page .round-score-list:not(.team-matrix),#projectionMain>.projection-round-results .projection-round-leaders{gap:8px!important}

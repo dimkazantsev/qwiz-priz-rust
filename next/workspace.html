@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="ru" class="studio-starting"><head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=qwiz-2"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf9fd"><link rel="manifest" href="./manifest.webmanifest?v=kviz-priz-20261214-v1"><meta name="application-name" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-title" content="КВИЗ-ПРИЗ"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>КВИЗ-ПРИЗ — Студия преподавателя</title>
+<link rel="preload" href="./assets/manrope-variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./theme.css?v=choice-system-20261208-v1">
+<link rel="stylesheet" href="./workspace.css?v=shared-vote-settings-20261211-v1"><link rel="stylesheet" href="./team-lab.css?v=random-voters-20261207-v1">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="./stage.css?v=twist-round-badge-v171"><script defer src="./stage.js?v=foreground-events-20261209-v1"></script>
+<script defer src="./vendor/qrcode.min.js"></script><script defer src="./room-read.js?v=phase-retry-20261211-v1"></script><script defer src="./workspace.js?v=vote-window-20261211-v1"></script>
+<link rel="stylesheet" href="./motion.css?v=2">
+<link rel="stylesheet" href="./teams.css?v=room-fauna-20261206-v1"><script defer src="./avatar-art.js?v=fox-animation-20261206-v2"></script><script defer src="./teams.js?v=audio-captain-fit-20261209-v161"></script><script defer src="./workspace-teams.js?v=stable-host-controls-20261210-v2"></script><script defer src="./team-lab-bonuses.js?v=penalties-20261209-v166"></script><script defer src="./bonus-rules.js?v=vote-window-20261211-v1"></script><script defer src="./team-lab.js?v=penalties-20261209-v167"></script>
+<link rel="stylesheet" href="./arcade.css?v=postgres-rw-20261209-v6"><script defer src="./arcade.js?v=vote-window-20261211-v1"></script><script defer src="./secret-code.js?v=secret-read-recovery-20261210-v1"></script>
+<link rel="stylesheet" href="./russia-geo.css?v=qa-stability-20261209-v1"><script defer src="./russia-geo.js?v=room-recovery-20261209-v1"></script>
+<script defer src="./card-geo-preview.js?v=student-preview-20261205-v1"></script><script defer src="./card-sandbox.js?v=postgres-rw-20261209-v6"></script><!-- qwiz-release --><script defer src="./pwa.js?v=kviz-priz-20261214-v1"></script><link rel="stylesheet" href="./qa-polish.css?v=postgres-rw-20261209-v6">
+<link rel="stylesheet" href="./round-results.css?v=round-air-20261208-v1">
+<link rel="stylesheet" href="./noise-round.css?v=room-traffic-v8"><script defer src="./noise-score.js?v=room-traffic-v8"></script><script defer src="./noise-capture.js?v=room-traffic-v8"></script><script defer src="./noise-mic.js?v=room-traffic-v8"></script><script defer src="./noise-round.js?v=room-traffic-v8"></script>
+</head><body class="studio-polish" data-design="lavender-20261022"><a class="skip-link" href="#mainContent">К содержимому</a>
+<header class="top"><div class="top-wrap"><a class="brand" href="./"><span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M24 15.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0Z" stroke="currentColor" stroke-width="3.5"/><path d="m19.5 20 5 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></span><span>КВИЗ<span class="brand-mid">-</span>ПРИЗ<small>СТУДИЯ ПРЕПОДАВАТЕЛЯ</small></span></a>
+<div class="top-tools">
+ <span class="connection" id="connText" data-state="pending" role="status" aria-live="polite">Проверка подключения…</span>
+ <a class="small-button home-button" href="./" aria-label="На главную" title="На главную"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h5v-7h4v7h5V10"></path></svg><span>На главную</span></a>
+ <button type="button" class="small-button refresh-button" id="refreshAll" aria-label="Обновить кабинет" title="Обновить кабинет" aria-busy="false"><svg class="ui-icon refresh-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.36-6.36L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.36 6.36L3 16M8 16H3v5"></path></svg><svg class="ui-icon refresh-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg><span id="refreshLabel">Обновить</span></button>
+ <button type="button" class="small-button" id="studioSound" aria-pressed="true">Звук включён</button>
+ <button type="button" class="small-button" id="signOut" aria-label="Выйти из аккаунта" title="Выйти из аккаунта"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H4V3h5M14 7l5 5-5 5M8 12h12"></path></svg><span>Выйти</span></button>
+</div></div></header>
+<p id="workspaceLoading" class="workspace-loading" role="status">Восстанавливаем кабинет…</p>
+<div class="layout">
+<aside class="nav"><div class="nav-title">Библиотека</div>
+<button type="button" data-section="bank" class="nav-link selected"><span class="nav-symbol"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></path></svg></span> Вопросы <span class="nav-count" id="navQuestionCount">0</span></button>
+<button type="button" data-section="builder" class="nav-link"><span class="nav-symbol"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"></path></svg></span> Сборки и раунды</button>
+<div class="nav-title nav-title-game">Игра и результаты</div>
+<button type="button" data-section="rooms" class="nav-link"><span class="nav-symbol"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 12 8-12 8V4Z"></path></svg></span> Проведение</button>
+<button type="button" data-section="insights" class="nav-link"><span class="nav-symbol"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"></path></svg></span> Аналитика</button>
+<div class="nav-end"><details class="studio-help"><summary>Как провести игру</summary><p>Сохраните сборку, создайте комнату и откройте пульт на телефоне или планшете.</p></details><button type="button" id="showPublicScreen" class="nav-project"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zM8 21h8M12 17v4"></path></svg><span>Экран аудитории</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></button></div></aside>
+<main class="content" id="mainContent">
+<section class="page" id="bankPage">
+ <div class="page-head"><div><span class="eyebrow">ВАША КОЛЛЕКЦИЯ</span><h1 id="bankHeading">Все вопросы</h1><p id="bankDescription">Все темы и игровые задания в одной библиотеке. Выберите тему для фильтрации.</p></div><button class="primary-button" id="newQuestion"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Создать вопрос</button></div>
+ <div class="filter-panel"><label class="search-label">Поиск по вопросам<span class="search-field"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg><input id="bankSearch" type="search" placeholder="Название, тема или слово из вопроса…" autocomplete="off" aria-keyshortcuts="/"><kbd aria-hidden="true">/</kbd></span></label>
+ <label>Тема<select id="bankTopic"><option value="">Все темы</option></select></label>
+ <label>Механика<select id="bankMode"><option value="">Все механики</option></select></label>
+ <label>Сортировка<select id="bankSort"><option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option><option value="difficulty">По сложности</option></select></label></div>
+ <div class="section-head"><h2>Темы</h2><button class="text-button" id="newTopic" hidden>+ Добавить тему</button></div>
+ <div class="topic-chips" id="topicChips"></div>
+ <div class="section-head"><h2>Вопросы <span class="subtle" id="questionsTotal"></span></h2><span class="small-help">По 25 вопросов на странице</span></div>
+ <div id="bankItems" class="question-list"><div class="empty">Загрузка вопросов…</div></div>
+ <nav class="bank-pager" aria-label="Страницы банка вопросов">
+ <button type="button" class="small-button" id="bankPrevious">← Предыдущая</button>
+ <span id="bankPageInfo" aria-live="polite">Страница 1</span>
+ <button type="button" class="small-button" id="bankNext">Следующая →</button></nav>
+ <p id="bankMessage" class="message" role="status"></p>
+</section>
+<section class="page" id="builderPage" hidden>
+ <div id="builderLibrary">
+  <div class="build-library-head"><h1>Сохранённые сборки</h1><div class="build-library-actions">
+   <button type="button" class="small-button" id="resumeBuildDraft" hidden>Вернуться к редактору</button>
+   <button type="button" class="primary-button" id="newBuild">+ Новая сборка</button>
+  </div></div>
+  <div class="saved-area"><div id="savedBuilds" class="saved-builds"><div class="empty">Пока нет сохранённых сборок.</div></div>
+  <p id="savedBuildNotice" class="message" role="status"></p></div>
+ </div>
+ <div class="composer" id="composer" hidden>
+  <header class="build-toolbar" aria-label="Сборка">
+   <button type="button" class="small-button" id="showBuildLibrary" aria-label="К списку сборок">‹ Сборки</button>
+   <div class="build-name">
+    <input id="buildTitle" aria-label="Название сборки" placeholder="Название сборки" maxlength="140">
+    <button type="button" id="renameBuild" title="Переименовать сборку" aria-label="Переименовать сборку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0-4-4L5 15z"/></svg></button>
+   </div>
+   <button type="button" class="small-button" id="saveBuild" aria-label="Сохранить сборку">Сохранить</button>
+   <div id="buildSaveNotice" class="build-save-notice" role="status" aria-live="polite" hidden></div>
+  </header>
+  <nav class="build-editor-tabs" aria-label="Разделы редактора сборки">
+   <button type="button" data-build-tab="rounds" aria-controls="buildRounds" aria-pressed="true">Раунды</button>
+   <button type="button" data-build-tab="bonuses" aria-controls="buildBonuses" aria-pressed="false" aria-label="Бонусы и штрафы"><span class="build-tab-full">Бонусы и штрафы</span><span class="build-tab-short" aria-hidden="true">Бонусы</span></button>
+   <button type="button" data-build-tab="check" aria-controls="buildCheck" aria-pressed="false" aria-label="Проверка и запуск"><span class="build-tab-full">Проверка и запуск</span><span class="build-tab-short" aria-hidden="true">Запуск</span></button>
+  </nav>
+  <section id="buildRounds" aria-label="Раунды">
+   <div class="build-rounds-head"><div><h2>Раунды <span id="buildRoundCount"></span></h2>
+    <p id="insertAfterHint" class="small-help" role="status">Добавление перед финалом</p></div>
+    <div class="build-round-actions" id="cardPalette">
+     <button type="button" data-card="intro"><span class="palette-name">Вступление</span></button>
+     <button type="button" data-card="round" id="appendRound"><span class="palette-name">Вопросы</span></button>
+     <button type="button" id="openGamesPalette" aria-expanded="false" aria-controls="gamesPalette"><span class="palette-name">Игры</span><span class="games-chevron-box" aria-hidden="true"><svg class="games-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
+    </div>
+   </div>
+    <div class="game-palette" id="gamesPalette" hidden><div class="card-library arcade-palette" id="arcadePalette">
+     <button type="button" data-card="round" data-geo="russia_map">Карта регионов России</button>
+     <button type="button" data-card="bonus" data-arcade="blitz">Русская рулетка</button>
+     <button type="button" data-card="bonus" data-arcade="tug">Тап-баттл</button>
+     <button type="button" data-card="bonus" data-arcade="noise">Шум и гам</button>
+     <button type="button" data-card="duel" data-arcade="captain">Дуэль капитанов</button>
+     <button type="button" data-card="bonus" data-arcade="sequence_memory">Секретный код</button>
+    </div></div>
+   <div id="roundCards" class="round-grid"></div>
+  </section>
+ <section id="buildBonuses" hidden aria-label="Бонусы и штрафы">
+  <div id="bonusRulesEditor">
+   <div id="bonusShared" class="bonus-shared" hidden>
+    <div class="bonus-section-title"><div><h2>Настройки мини-игр</h2><p>Время голосования сохраняется для всех мини-игр. Каждый параметр действует там, где есть соответствующая механика.</p></div><div class="bonus-rules-intro"><strong>10 сек.</strong><span>Правила перед стартом</span></div></div>
+    <div class="bonus-shared-grid">
+   <div id="buildBonusTime" class="build-settings-card" hidden>
+    <div class="bonus-field-grid" id="buildSharedBonusFields"></div>
+    <p id="buildVoteError" class="message error" role="alert" hidden></p>
+    <div class="settings-compact-actions">
+     <p class="small-help" id="buildVoteCurrent" role="status"></p>
+     <button type="button" class="small-button" id="buildVoteAuto">Авто: 60 сек.</button>
+     <button type="button" class="primary-button" id="buildApplyVote" disabled>Применить</button>
+    </div>
+    <details class="settings-compact-help">
+     <summary>Что меняет каждый параметр</summary>
+     <dl id="sharedBonusHelp"></dl>
+    </details>
+   </div>
+   <div class="build-settings-card build-adaptive-card" id="buildAdaptiveSettings" hidden>
+    <div><h3>Баланс команд</h3><p class="small-help" id="buildAdaptiveHelp">Учитывает численность команды на старте. Влияние на результат зависит от мини-игры.</p></div>
+    <label class="build-adaptive-toggle"><input type="checkbox" id="buildAdaptiveTeamSize" aria-describedby="buildAdaptiveHelp"> Подстраивать под размер команд</label>
+    <details class="bonus-method"><summary>Как работает учёт размера команд</summary><div class="adaptive-explanation small-help"><p><strong>Тап-баттл.</strong> При включении: сумма нажатий ÷ число игроков команды на старте (включая не сыгравших). Например, 5 игроков сделали 100 нажатий — 20 на игрока; 10 игроков сделали 150 нажатий — 15 на игрока. Побеждает первая команда. При выключении сравниваются суммы: 100 и 150, побеждает вторая. Минимум игровых очков и отрыв для бонуса сравниваются в тех же единицах, что и результат. Порог участия считается по доле игроков.</p><p><strong>Секретный код.</strong> Средний балл всех игроков стартового состава применяется всегда; неответившие учитываются как 0. Переключатель фиксирует стартовый состав и число ответивших при проверке порога участия. При выключении порог участия учитывает текущий состав и ответы.</p><p><strong>Дуэль капитанов.</strong> Победу определяет результат капитана, а не число участников. Переключатель фиксирует численность в статистике, но не меняет результат капитана.</p><p><strong>Русская рулетка и Карта регионов России.</strong> Настройка к ним не применяется.</p><p><strong>Важно:</strong> настройка не выравнивает команды автоматически, не меняет число игроков и не умножает баллы общего рейтинга. Сохраните сборку для применения при создании новой комнаты.</p></div></details>
+   </div>
+   </div></div>
+   <div class="bonus-games-head" id="bonusGamesHead" hidden><h2>Индивидуальные настройки</h2>
+   <p class="small-help">Индивидуальные настройки и правила каждой мини-игры. Рулетка использует личные ставки, а не командные бонусы.</p></div>
+   <div id="buildBonusRows"></div>
+  </div>
+
+ </section>
+ <section id="buildCheck" hidden aria-label="Проверка и запуск">
+  <section class="build-settings-card build-check-settings" id="generalDialog" aria-labelledby="generalSettingsHeading">
+   <header class="settings-compact-heading round-settings-heading">
+    <div><h3 id="generalSettingsHeading">Общие настройки раундов</h3><span class="round-settings-count">Раунды: <strong id="generalRoundCount">0</strong></span></div>
+    <button type="button" class="secondary-button" id="generalOpenBonusRules" aria-label="Открыть настройки бонусов и штрафов выбранной сборки">К бонусам <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6m-9 0h9v9"></path></svg></button>
+   </header>
+   <form id="generalForm" aria-describedby="generalSettingsHelp">
+    <div class="round-settings-grid">
+     <label><span>Время вопроса, с</span><input id="generalSeconds" type="number" inputmode="numeric" min="10" max="120" value="30"></label>
+     <label><span>Показ ответа, с</span><input id="generalAnswerSeconds" type="number" inputmode="numeric" min="5" max="30" value="10"></label>
+     <label><span>Переход, с</span><input id="generalLeadSeconds" type="number" inputmode="numeric" min="1" max="5" value="5" aria-describedby="generalLeadHelp"><span class="settings-a11y-text" id="generalLeadHelp">Заставка между раундами: от 1 до 5 секунд.</span></label>
+     <label><span>Показ итогов, с</span><input id="generalStatsSeconds" type="number" inputmode="numeric" min="5" max="10" value="7" aria-describedby="generalStatsHelp"><span class="settings-a11y-text" id="generalStatsHelp">Показ итогов на всех экранах: от 5 до 10 секунд.</span></label>
+     <label><span>Вопросов в раунде</span><input id="generalCount" type="number" inputmode="numeric" min="1" max="100" value="5"></label>
+     <label><span>Звук запуска</span><select id="generalSound"><option value="">Не менять</option><option value="fanfare">Фанфары</option><option value="synth">Синтезатор</option><option value="funny">Комический акцент</option><option value="victory">Триумф</option><option value="sparkle">Искры</option><option value="arcade">Аркада</option><option value="mystery">Тайна</option><option value="cosmic">Космос</option><option value="retro">Ретро-игра</option><option value="triumphant">Победный марш</option><option value="heartbeat">Пульс</option><option value="bells">Колокольчики</option><option value="sprint">Спринт</option><option value="sunrise">Рассвет</option><option value="jazz">Джаз</option><option value="suspense">Напряжение</option><option value="none">Без звука</option></select></label>
+    </div>
+    <div class="round-settings-footer">
+     <div><p id="generalSettingsHelp" class="small-help">Применённые общие значения действуют и для новых карточек этой сборки. Сохраните сборку перед запуском.</p><p id="generalSettingsNotice" class="small-help" role="status"></p></div>
+     <button type="submit" class="primary-button">Применить ко всем раундам</button>
+    </div>
+   </form>
+  </section>
+  <details class="build-check-fold" id="buildCheckPlan">
+   <summary>План игры <span id="buildCheckBadge"></span></summary>
+   <div class="build-check-content"><p id="buildCheckStatus" role="status" class="build-check-status"></p>
+   <ol id="buildCheckCards" class="launch-plan-list"></ol></div>
+  </details>
+  <details class="build-check-fold" id="buildCheckLaunch">
+   <summary>Предпросмотр и запуск</summary>
+   <div class="build-check-content"><p class="small-help">Предпросмотр не создаёт комнату и не записывает ответы.</p>
+   <div class="composer-actions"><button type="button" class="secondary-button" id="buildTry">Пройти как студент</button><button type="button" class="primary-button" id="buildGoLaunch">К созданию комнаты</button></div></div>
+  </details>
+  <details class="build-team-simulation" id="buildTeamSimulation">
+   <summary id="teamLabHeading">Симуляция двух команд <span>Счёт, бонусы и штрафы</span></summary>
+ <section class="team-lab" id="teamLab" aria-labelledby="teamLabHeading">
+ <div class="team-lab-head">
+  <div><span class="eyebrow">ПЕСОЧНИЦА · БЕЗ ПОДКЛЮЧЕНИЯ СТУДЕНТОВ</span>
+   <p>Три виртуальных игрока против трёх: счёт и голосование за эффекты без рабочей комнаты.</p></div>
+  <span class="team-lab-isolation">Локально · 0 серверных начислений</span>
+ </div>
+ <div class="team-lab-controls">
+  <label for="teamLabMode">Режим тестирования<select id="teamLabMode"><option value="full">Вся сборка</option><option value="bonus">Только бонусы и штрафы</option></select></label>
+  <label id="teamLabBuildField" for="teamLabBuild">Сохранённая сборка<select id="teamLabBuild"><option value="">Загрузка сохранённых сборок…</option></select></label>
+  <label id="teamLabWinnerField" for="teamLabBonusWinner" hidden>Режим голосования<select id="teamLabBonusWinner"><option value="0">Ручное голосование</option><option value="1">Автоматическое голосование</option></select></label>
+  <button type="button" class="team-lab-primary" id="teamLabStart" disabled>▶ Запустить тест</button>
+  <button type="button" class="secondary-button team-lab-retry" id="teamLabRetry" hidden>↻ Обновить список</button>
+   <button type="button" class="secondary-button" id="teamLabStop" hidden>Остановить</button>
+ </div>
+ <p id="teamLabMessage" class="team-lab-message" role="status">Загружаем сохранённые игры преподавателя…</p>
+
+<div id="teamLabIdle" class="team-lab-idle">Командный эксперимент начнётся здесь. Управляйте ответами и вручную переходите к следующему вопросу.</div>
+ <div id="teamLabStage" hidden>
+  <label class="team-lab-override team-lab-sandbox-toggle"><input type="checkbox" id="teamLabForceBonus"><span>Разрешить тестирование бонусов без достижения порога <small>(только симуляция)</small></span></label>
+  <div id="teamLabBonusCheck" class="team-lab-bonus-check" aria-live="polite">Бонусы доступны после мини-игр при выполнении условий голосования.</div>
+  <div class="team-lab-duel">
+   <article class="team-lab-team is-teacher">
+    <span class="team-lab-side">ВАША КОМАНДА · СЛЕВА</span>
+    <h4>Преподаватель <span class="team-lab-vs-mark">× 3</span></h4>
+    <p id="teamLabTeacherMembers">Преподаватель + 2 копии · 3 игрока</p>
+    <div class="team-lab-score" id="teamLabTeacherScore">0</div>
+   </article>
+   <span class="team-lab-versus" aria-hidden="true">VS</span>
+   <article class="team-lab-team is-bot">
+    <span class="team-lab-side">СЛУЧАЙНАЯ КОМАНДА · СПРАВА</span>
+    <h4>Соперники <span class="team-lab-vs-mark">× 3</span></h4>
+    <p id="teamLabBotMembers">3 виртуальных соперника · случайные ответы</p>
+    <div class="team-lab-score" id="teamLabBotScore">0</div>
+   </article>
+  </div>
+  <div class="team-lab-stage-head"><strong id="teamLabStatus">Этап</strong><span>Ответы и бонусы проверяются локально</span></div>
+  <div id="teamLabStageBody" class="team-lab-stage-body"></div>
+  <div class="team-lab-bottom"><button type="button" id="teamLabPrev" class="secondary-button" disabled>← Назад</button><button type="button" id="teamLabNext" class="team-lab-next" disabled>Следующий вопрос / этап →</button>
+   <span>Переключение вручную</span></div>
+  <details class="team-lab-history-panel"><summary>История раундов, бонусов и штрафов</summary><ol id="teamLabHistory"></ol></details>
+ </div>
+ <section id="teamLabQuickVote" hidden aria-label="Проверка бонусов и штрафов">
+  <div id="teamLabBonusDemo" class="team-lab-demo" hidden></div>
+  <p id="teamLabBonusFeedback" class="team-lab-demo-help" role="status"></p>
+ </section>
+</section>
+  <details class="build-bonus-guide" id="buildBonusGuide">
+   <summary>Справочник эффектов</summary>
+   <section id="teamLabBonusExplorer" class="team-lab-bonuses" aria-label="Справочник эффектов">
+    <p>Команда-победитель сначала выбирает усиление или штраф, затем голосует за конкретный эффект.</p>
+ <div class="team-lab-catalog-groups">
+  <div><h4 class="team-lab-effect-group-title is-positive">Усиления своей команды</h4><div id="teamLabBonusPositive" class="team-lab-bonus-catalog"></div></div><div><h4 class="team-lab-effect-group-title is-negative">Штрафы сопернику</h4><div id="teamLabBonusNegative" class="team-lab-bonus-catalog"></div></div>
+ </div>
+ <details class="team-lab-eligibility">
+  <summary>Когда в настоящей игре доступно голосование за бонус?</summary>
+  <p>В серверной версии нужна победа и минимальный результат, указанный преподавателем (по умолчанию 1 очко). Для «Тап-баттла» действует настраиваемый порог активности (по умолчанию 70%) и отрыв (15 очков). Для «Дуэль капитанов» достаточно участия капитана при настроенном отрыве. «Русская рулетка» не начисляет прежние баллы блица и не открывает бонусное голосование. Также необходим следующий обычный раунд с вопросами и большинство голосов за стратегию и за конкретный эффект. Преподаватель задаёт общее время двух этапов. Если поле не заполнено, сохраняется прежнее правило игры.</p>
+ </details>
+
+
+   </section>
+  </details>
+  </details>
+ </section>
+ <span id="buildMessage" role="status" class="message"></span></div>
+</section>
+<section class="page" id="roomsPage" hidden>
+ <section id="liveConsole" class="live-console" hidden>
+  <div class="live-console-head">
+   <div><div class="eyebrow">ПУЛЬТ ПРЕПОДАВАТЕЛЯ</div><h2 id="activeRoomName"></h2><strong class="live-code" id="activeRoomCode"></strong></div>
+   <div class="console-actions">
+    <button type="button" class="secondary-button" id="hostBackRooms" aria-label="К списку комнат">‹ Комнаты</button>
+    <button type="button" class="secondary-button" id="showRoomProjection"><span class="projector-pref-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="14" rx="2"></rect><path d="m10 8 5 3-5 3zM8 21h8M12 17v4"></path></svg></span><span class="projector-pref-label">Проектор</span></button>
+   </div>
+  </div>
+  <div class="host-command">
+ 
+ <div id="liveClock" class="moderator-clock"></div><div class="live-actions" role="group" aria-label="Постоянный пульт ведущего"><button id="hostPreviewBack" class="secondary-button" type="button" disabled title="Предпросмотр предыдущего этапа без изменения игры">‹ Назад</button><button id="liveStart" class="primary-button" type="button" aria-describedby="liveControlsHint">▶ Начать</button><button id="livePause" class="secondary-button" type="button">⏸ Пауза</button><button id="liveNext" class="primary-button" type="button">Далее →</button><button id="liveFinish" class="danger-button" type="button">Завершить</button><button id="liveReveal" type="button" hidden aria-hidden="true" tabindex="-1">Показать ответ</button></div>
+  </div>
+  <p class="live-controls-hint" id="liveControlsHint" hidden></p>
+  <div class="room-readiness" id="roomReadiness" hidden><div><strong id="roomReadinessTitle"></strong><p id="roomReadinessText"></p></div><div class="room-readiness-actions"><button type="button" class="primary-button" id="addRoomQuestions">Добавить вопросы</button><button type="button" class="secondary-button" id="refreshRoomContent">Обновить вопросы</button></div></div>
+
+  <p class="message" id="liveMessage" role="status"></p>
+  <div class="host-live-grid">
+   <div class="host-stage">
+    <div class="live-question" id="liveQuestion">Ожидание начала игры.</div>
+    <div class="moderator-slides" id="moderatorSlides" role="region" aria-label="Вопросы и этапы">
+     <nav class="host-slide-nav" aria-label="Предпросмотр этапов">
+      <button id="hostSlidePrev" class="host-slide-tile" type="button" aria-controls="hostSlideContent" aria-pressed="false" data-host-slide="0" hidden></button>
+      <button id="hostSlideCurrent" class="host-slide-return small-button" type="button" aria-controls="hostSlideContent" data-host-slide="1" hidden>К текущему этапу</button>
+      <button id="hostSlideNext" class="host-slide-tile" type="button" aria-controls="hostSlideContent" aria-pressed="false" data-host-slide="2" hidden></button>
+     </nav>
+     <div class="host-slide-center">
+      <div id="hostSlideContent" aria-live="polite" tabindex="0" role="region" aria-label="Содержимое этапа"></div>
+     </div>
+    </div>
+   </div>
+   <section class="host-statistics" aria-labelledby="hostStatisticsHeading">
+    <div class="host-card-heading"><h3 id="hostStatisticsHeading">Статистика игры</h3></div>
+    <div class="live-metrics"><div><span>Участников</span><strong id="livePlayers">0</strong></div><div><span>Команд</span><strong id="liveTeams">0</strong></div><div><span>Этап</span><strong id="livePhase">—</strong></div><div><span>Ответов</span><strong id="liveAnswers">0</strong></div></div>
+    <section id="arcadeHostPanel" class="arcade-host-panel" hidden></section>
+   </section>
+   <aside class="host-rank" aria-labelledby="hostRankHeading">
+    <div class="host-card-heading"><h3 id="hostRankHeading">Рейтинг</h3><button type="button" class="small-button" id="hostShowRanks">Все</button></div>
+    <div id="liveRoundStats" class="small-help"></div>
+    <div class="host-rank-pair">
+     <section aria-labelledby="hostTeamRankLabel"><h4 id="hostTeamRankLabel">Команды <span id="hostTeamCount" class="host-rank-count" aria-label="Показано команд"></span></h4><div id="hostTeamTop"></div></section>
+     <section aria-labelledby="hostPlayerRankLabel"><h4 id="hostPlayerRankLabel">Участники <span id="hostPlayerCount" class="host-rank-count" aria-label="Показано участников"></span></h4><div id="hostPlayerTop"></div></section>
+    </div>
+   </aside>
+  </div>
+
+<section id="hostRoomSettings" class="host-settings" aria-labelledby="hostRoomSettingsTitle">
+ <div class="host-settings-body">
+  <header><h3 id="hostRoomSettingsTitle">Настройки комнаты</h3></header>
+  <section class="team-manager" id="teamManager" aria-label="Настройки команд">
+   <div class="host-room-tools">
+   <div class="host-copy-slot"><button type="button" class="secondary-button" id="copyRoomUrl">Ссылка для входа</button><span id="hostCopyStatus" role="status" aria-live="polite"></span></div>
+<form id="teamSettings" class="team-controls"><div class="team-wheel-group"><span id="teamCountLabel">Число команд</span><input id="teamCount" type="number" min="1" max="15" required value="5" hidden><div class="team-wheel-field"><div class="team-wheel" id="teamCountWheel" role="listbox" tabindex="0" aria-labelledby="teamCountLabel" aria-orientation="vertical"></div><button class="team-wheel-next" type="button" data-team-wheel-next="teamCount" aria-label="Следующее число команд" title="Следующее число команд"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button></div></div>
+ <div class="team-wheel-group team-mode-hint"><span id="teamModeLabel">Распределение</span><select id="teamMode" hidden><option value="random">Случайное</option><option value="captain">Капитаны</option><option value="election" hidden disabled>Выборы</option><option value="manual">Ручное</option></select><div class="team-wheel-field"><div class="team-wheel" id="teamModeWheel" role="listbox" tabindex="0" aria-labelledby="teamModeLabel" aria-describedby="teamModeTip" aria-orientation="vertical"></div><button class="team-wheel-next" type="button" data-team-wheel-next="teamMode" aria-label="Следующий способ распределения" aria-describedby="teamModeTip"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button></div></div>
+ <div class="team-setup-actions"><button type="submit" class="secondary-button" id="applyTeamSettings">Применить</button><button type="button" class="secondary-button" id="shuffleTeams">Перемешать</button><button type="button" class="primary-button" id="confirmTeams">Подтвердить команды</button><button type="button" class="secondary-button" id="hostRestartElection" hidden>Переголосование</button></div></form>
+   <div class="projector-prefs host-audio-controls" role="group" aria-label="Звук проектора"><button type="button" class="secondary-button host-icon-button" id="hostProjectorSound" aria-pressed="true" aria-label="Звук проектора: включён" title="Звук проектора"><span class="projector-pref-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19V5Z"></path><g class="pref-sound-waves"><path d="M15 9a4 4 0 0 1 0 6M17.8 6a8 8 0 0 1 0 12"></path></g><path class="pref-sound-slash" d="M4 4 20 20"></path></svg></span></button><button type="button" class="secondary-button host-icon-button projector-music-control" id="hostProjectorMusic" aria-pressed="false" aria-label="Фоновая музыка: выключена" title="Фоновая музыка"><span class="projector-pref-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><ellipse cx="6" cy="18" rx="3" ry="2.2"></ellipse><ellipse cx="18" cy="16" rx="3" ry="2.2"></ellipse><path class="pref-music-slash" d="M4 4 21 21"></path></svg></span></button><div class="host-volume">
+    <div id="hostProjectorVolume" class="team-wheel host-volume-wheel" role="spinbutton" tabindex="-1" aria-label="Громкость проектора" aria-valuemin="0" aria-valuemax="100" aria-valuenow="45" aria-valuetext="45%" aria-disabled="true"></div>
+    <button id="hostVolumeNext" class="team-wheel-next" type="button" aria-label="Увеличить громкость на 1%" title="Увеличить громкость на 1%" disabled><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg></button>
+   </div></div>
+   </div>
+   <p id="hostSettingsNotice" class="message" role="status"></p>
+   <button type="button" class="secondary-button" id="hostRetryAudio" hidden>Повторить загрузку звука</button>
+   <div class="team-settings-feedback"><div class="team-help-tip" id="teamModeTip" role="tooltip"><p id="teamModeHelp">Случайное распределение по командам.</p><p id="teamEditHint"></p></div><p class="message" id="teamMessage" role="status"></p></div><div class="team-pool" id="teamPool" data-drop-team="" hidden></div><div class="team-grid" id="teamGrid"></div>
+  </section>
+ </div>
+</section>
+
+ </section>
+ <div id="hostRoomDirectory" tabindex="-1">
+ <div class="host-directory-heading"><h1>Комнаты</h1><button class="small-button" id="reloadRooms">Обновить комнаты</button></div>
+ <div class="launch-panel"><h2>Новая комната</h2><div class="launch-fields">
+ <label>Сборка<select id="launchBuild"><option value="">Выберите игру</option></select></label>
+ <label>Название занятия<input id="launchTitle" placeholder="Например, Семинар № 4"></label>
+
+ <button type="button" class="primary-button" id="launchButton">Создать комнату</button></div>
+ <div class="launch-recovery"><p class="small-help">При запуске предыдущие комнаты закроются автоматически. Ответы и результаты сохранятся в архиве.</p><button type="button" class="secondary-button" id="restartLaunchButton">Создать заново</button></div>
+
+ <section class="launch-plan" id="launchPlan" hidden aria-label="План запуска выбранной сборки">
+  <div class="launch-plan-heading"><div><h3>Что запустится в этой игре</h3>
+  <p>Механики выбираются <strong>отдельно для каждой карточки</strong>. Ни одна другая карточка не отключается автоматически.</p></div>
+  <button type="button" id="launchPlanEdit" class="secondary-button">Настроить сборку</button></div>
+  <ol id="launchPlanCards" class="launch-plan-list"></ol>
+  <p id="launchPlanNotice" class="small-help" role="status"></p>
+ </section>
+ <p class="message" id="launchMessage" role="status"></p></div>
+ <div class="section-head"><h2>Список комнат</h2></div><div id="hostRoomList" class="rooms-list"><div class="empty">Загрузка комнат…</div></div>
+ </div>
+
+ </section>
+ <section class="page" id="insightsPage" hidden>
+  <header class="insight-head"><div><span class="eyebrow">АНАЛИТИКА</span><h1>Результаты студентов</h1><p>По ответам, сохранённым на сервере. Вход в комнату не означает, что студент прошёл игру.</p></div>
+   <button type="button" class="small-button" id="reloadInsights">↻ Обновить</button>
+  </header>
+  <div class="metric-grid" id="insightMetrics" aria-label="Итоги"></div>
+  <p id="insightDataNotice" class="message" role="status" hidden></p>
+  <nav class="insight-nav" aria-label="Разделы аналитики">
+   <button type="button" data-insight-tab="insightStudents" aria-controls="insightStudents" aria-pressed="true">Участники</button>
+   <button type="button" data-insight-tab="insightHistory" aria-controls="insightHistory" aria-pressed="false">Прошлые игры</button>
+   <button type="button" data-insight-tab="insightAchievements" aria-controls="insightAchievements" aria-pressed="false">Достижения</button>
+   <button type="button" data-insight-tab="insightGroups" aria-controls="insightGroups" aria-pressed="false">Группы</button>
+   <button type="button" data-insight-tab="insightTopics" aria-controls="insightTopics" aria-pressed="false">Темы</button>
+   <button type="button" data-insight-tab="insightQuestions" aria-controls="insightQuestions" aria-pressed="false">Вопросы</button>
+  </nav>
+  <section class="insight-panel" id="insightStudents" aria-labelledby="studentHeading">
+   <div class="insight-panel-head"><h2 id="studentHeading">Рейтинг участников</h2><label class="sort-label">Сортировка<select id="studentSort"><option value="score">По баллам</option><option value="correct">По верным ответам</option><option value="games">По комнатам</option><option value="answers">По ответам</option><option value="accuracy">По точности</option></select></label></div>
+   <table class="student-table" role="table" aria-labelledby="studentHeading"><thead role="rowgroup"><tr role="row"><th scope="col">№</th><th scope="col">Участник</th><th scope="col">Группа</th><th scope="col">Комнат</th><th scope="col">Ответов</th><th scope="col">Верных</th><th scope="col">Точность</th><th scope="col">Баллы</th></tr></thead><tbody id="studentRows" role="rowgroup"></tbody></table>
+  </section>
+  <section class="insight-panel" id="insightHistory" aria-labelledby="insightHistoryHeading" hidden>
+   <div class="insight-panel-head"><div><h2 id="insightHistoryHeading">Итоги завершённых игр</h2><p class="small-help">Недавние завершённые комнаты, которые не скрыты из архива.</p></div>
+    <label class="sort-label" id="insightRoomPicker" hidden>Игра<select id="insightRoom"></select></label>
+   </div>
+   <p id="insightRoomNotice" class="message" role="status" hidden></p>
+   <div class="insight-room-results" id="insightRoomResults"></div>
+  </section>
+  <section class="insight-panel" id="insightAchievements" hidden><h2>Достижения по ответам</h2><p class="small-help">10 участников с наибольшим числом верных ответов во всех ваших играх.</p><div id="studentChart" class="chart"></div></section>
+  <section class="insight-panel" id="insightGroups" hidden><h2>Учебные группы</h2><p class="small-help">Доля верных ответов по каждой группе.</p><div id="groupChart" class="chart"></div></section>
+  <section class="insight-panel" id="insightTopics" hidden><h2>Результаты по темам</h2><p class="small-help">Доля верных ответов в каждой теме.</p><div id="topicChart" class="chart"></div></section>
+  <section class="insight-panel" id="insightQuestions" hidden><h2>Популярные вопросы</h2><p class="small-help">Вопросы с наибольшим числом ответов. Полоса показывает долю верных.</p><div id="questionChart" class="chart"></div></section>
+ </section>
+</main>
+
+</div>
+<dialog class="edit-dialog" id="topicDialog"><form id="topicForm" method="dialog">
+<div class="dialog-head"><div><span class="eyebrow">БИБЛИОТЕКА</span><h2>Новая тема</h2></div><button type="button" class="icon-btn" aria-label="Закрыть окно" data-close="topicDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"></path></svg></button></div>
+<div class="dialog-body"><label>Название темы<input id="topicName" maxlength="90" minlength="2" required placeholder="Флаги, портреты, кино, наука…"></label>
+<label>Категория<select id="topicCategory"><option>Общие знания</option><option>География</option><option>История</option><option>Культура и искусство</option><option>Лица и биографии</option><option>Кино и музыка</option><option>Наука и техника</option><option>Логика</option><option>Спорт</option><option>Политика и общество</option></select></label></div>
+<div class="dialog-footer"><span class="message" id="topicNotice" role="status"></span><button type="button" class="secondary-button" data-close="topicDialog">Отмена</button><button type="submit" class="primary-button">Создать тему</button></div>
+</form></dialog>
+<dialog class="edit-dialog" id="questionDialog"><form id="questionForm" method="dialog"><div class="dialog-head"><div><span class="eyebrow">БАНК ВОПРОСОВ</span><h2 id="questionDialogTitle">Новый вопрос</h2></div><button type="button" class="icon-btn" aria-label="Закрыть окно" data-close="questionDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"></path></svg></button></div>
+ <div class="dialog-body qe-body"><section class="qe-section"><h3>01 · Основное</h3><div class="qe-two"><label>Тема<select id="editTopic"><option value="">Без темы</option></select></label><label id="editMechanicLabel"><span id="editMechanicTitle">Тип задания</span><select id="editKind"></select></label></div><p class="small-help">Выберите тему и тип задания. Форма адаптируется к механике.</p></section>
+ <section class="qe-section"><div class="qe-section-head"><h3>02 · Содержание</h3><output id="qePromptCount" for="editPrompt">0 / 3000</output></div><div class="qe-text-tools" role="group" aria-label="Инструменты текста"><button type="button" data-qe-text="bullet" title="Маркированный список">• Список</button><button type="button" data-qe-text="number" title="Нумерованный список">1. Список</button><button type="button" data-qe-text="clean" title="Убрать лишние пробелы">Очистить пробелы</button><button type="button" data-qe-text="quote" title="Выделить цитату">« Цитата »</button></div><label>Текст вопроса<textarea id="editPrompt" rows="4" maxlength="3000" required></textarea></label></section>
+ <label>Иллюстрация к вопросу (необязательно)<input id="editIllustration" type="url" placeholder="https://…"><span class="small-help">Прямая общедоступная HTTPS-ссылка на изображение.</span></label><div id="answerEditor"></div><section class="qe-section" id="qeUniversalTools"><div class="qe-section-head"><h3>03 · Проверка материалов</h3></div><p class="small-help">Проверка всех изображений, видео и аудио в текущем вопросе. Без сохранения и запуска комнаты.</p><button type="button" id="qeCheckAllMedia" class="secondary-button">Проверить все медиа</button><div id="qeAllMedia" class="qe-all-media" hidden></div></section><label>Пояснение после ответа<textarea id="editExplanation" rows="2" maxlength="3000" placeholder="Необязательно"></textarea></label>
+ <label>Сложность<select id="editDifficulty"><option value="1">1 · Лёгкая</option><option value="2" selected>2 · Обычная</option><option value="3">3 · Средняя</option><option value="4">4 · Сложная</option><option value="5">5 · Экспертная</option></select></label><label class="check-row" id="editPublishRow" hidden><input id="editPublish" type="checkbox" disabled>Опубликовать после сохранения</label></div>
+ <div class="dialog-footer qe-footer"><button type="button" class="secondary-button" id="qeDraftPreview">Предпросмотр</button><span id="questionSaveMessage" class="message" role="status"></span><button type="button" class="secondary-button" data-close="questionDialog">Отмена</button><button type="submit" class="primary-button" id="questionSubmit">Сохранить</button></div></form></dialog>
+<dialog class="edit-dialog qe-preview-dialog" id="qePreviewDialog" aria-labelledby="qePreviewTitle"><div class="dialog-head"><div><span class="eyebrow">БЕЗ СОХРАНЕНИЯ</span><h2 id="qePreviewTitle">Предпросмотр вопроса</h2></div><button type="button" class="icon-btn" id="qePreviewClose" aria-label="Закрыть предпросмотр">×</button></div><div class="dialog-body"><div class="qe-preview-controls" role="group" aria-label="Размер предпросмотра"><button type="button" data-qe-device="phone" aria-pressed="false">Телефон</button><button type="button" data-qe-device="tablet" aria-pressed="false">Планшет</button><button type="button" data-qe-device="screen" aria-pressed="true">Экран</button><label class="check-row"><input type="checkbox" id="qeReveal"> Показать правильный ответ</label></div><p class="small-help">Макет содержания и ответов. Не имитирует серверный таймер или начисление баллов.</p><div id="qePreviewCanvas" class="qe-preview-canvas" data-device="screen"></div></div></dialog>
+<dialog class="edit-dialog" id="cardDialog"><form id="cardForm" method="dialog"><div class="dialog-head"><div><span class="eyebrow">РЕДАКТОР РАУНДА</span><h2>Настройка карточки</h2></div><button type="button" class="icon-btn" aria-label="Закрыть окно" data-close="cardDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"></path></svg></button></div>
+ <div class="dialog-body"><label>Название карточки<input id="cardTitle" maxlength="120" required></label>
+ <label>Иконка раунда<select id="cardIcon">
+ <option value="▦">Вопросы</option><option value="◉">Начало</option><option value="♫">Музыка</option>
+ <option value="▥">Статистика</option><option value="♙">Игроки</option><option value="✦">Бонус</option>
+ <option value="⇄">Дуэль</option><option value="arcade_blitz">Рулетка</option><option value="arcade_noise">Шум и гам</option><option value="arcade_tug">Тапалка</option><option value="arcade_captain">Memory</option><option value="★">Финал</option><option value="⚑">Флаги</option>
+ <option value="⌖">География</option><option value="☷">Порядок</option><option value="◆">Логика</option>
+ </select></label><div id="cardRoundSettings"><label>Тема<select id="cardTopic"><option value="">Без темы</option></select></label>
+ <details id="cardModesDetails" class="card-mode-details" open><summary><strong class="card-modes-title">Механики внутри темы</strong><span id="cardModesInfo" class="small-help">Все доступные</span><svg class="card-modes-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><p class="small-help">Выберите, какие вопросы попадут в раунд. Отбор выполняется на сервере при запуске игры.</p><div id="cardFlagModes" class="card-mode-grid"></div><div id="cardGeoQuestionModes" class="card-mode-grid" hidden><label class="check-row"><input type="checkbox" data-geo-question-mode value="capital"><span>Административный центр</span></label><label class="check-row"><input type="checkbox" data-geo-question-mode value="district"><span>Федеральный округ</span></label><p class="small-help">Это механики обычных вопросов. Найти субъект, силуэт и другие задания на карте настраиваются отдельно в карточке «Карта России».</p></div><label id="cardCinemaModeWrap" hidden>Формат кинораунда<select id="cardCinemaMode"><option value="">Все форматы</option><option value="frames">Стоп-кадры</option><option value="clips">10-секундные отрывки</option></select></label><p id="cardOtherTopicNote" class="small-help card-topic-note" hidden>Для этой темы используются обычные вопросы из банка. Механики флагов и карты России доступны только в соответствующих темах.</p><div id="cardGeoSettings" class="geo-settings" hidden><h3>Карта России · индивидуальные задания</h3><p class="small-help">Случайная последовательность без повторов у каждого студента. Результаты сохраняются на сервере. На проекторе показываются тема и общая статистика.</p><div class="two-inputs"><label>Субъектов каждому игроку<input id="cardGeoCount" type="number" min="1" max="89" value="15"></label><p class="small-help">Длительность каждого вопроса и показа ответа задаётся выше, в общих настройках раунда. <input id="cardGeoSeconds" type="hidden" value="30"></p></div><div class="geo-modes-grid" id="cardGeoModes"><label><input type="checkbox" value="locate" checked><span>Найти субъект</span></label><label><input type="checkbox" value="identify" checked><span>Угадать название</span></label><label><input type="checkbox" value="capital" checked><span>Административный центр</span></label><label><input type="checkbox" value="flag" checked><span>Узнать по флагу</span></label><label><input type="checkbox" value="silhouette" checked><span>Угадать по силуэту</span></label><label><input type="checkbox" value="neighbour" checked><span>Соседние субъекты</span></label><label><input type="checkbox" value="detective" checked><span>Географический детектив</span></label><label><input type="checkbox" value="district" checked><span>Определи федеральный округ</span></label></div></div></details>
+ <div class="two-inputs"><label>Вопросов<input id="cardCount" type="number" min="1" max="100" value="5"></label><label>Время на вопрос (сек.)<input id="cardSeconds" type="number" min="10" max="120" value="30"></label></div>
+ <p class="small-help card-order-explainer">Вопросы выбираются случайно из всей темы с учётом выбранных механик и формата. Внутри одного раунда повторов нет.</p>
+ <div class="two-inputs"><label>Лимит команд<input id="cardTeamCap" type="number" min="1" max="15" placeholder="Без ограничения"></label><label>Лимит игроков<input id="cardPlayerCap" type="number" min="1" placeholder="Без ограничения"></label></div>
+ <label>Время показа ответа (сек.)<input id="cardAnswerSeconds" type="number" min="5" max="30" value="10" required><span class="small-help">От 5 до 30 секунд. После ответа игра продолжится автоматически.</span></label></div><div id="cardArcadeSettings" class="arcade-settings" hidden><h3>Параметры испытания</h3><p class="small-help">Время игры, баллы и допуск меняются во вкладке «Бонусы и штрафы».</p><p class="small-help" id="cardArcadeHelp"></p><div id="cardNoiseSettings" hidden><label>Режим зачёта<select id="cardNoiseMode"><option value="hall">В аудитории · один микрофон</option><option value="devices">По микрофонам игроков · среднее команды</option></select></label><label>Время замера (сек.)<input id="cardNoiseDuration" type="number" min="5" max="120" value="20" disabled></label><p class="small-help">10 с правил → 7 с подготовки → 3 с калибровки → замер → 2 с проверки → 8 с итогов. В аудитории команды проходят замер по очереди с паузой 2 с; в режиме устройств — одновременно. Для зачёта по устройствам требуется не менее 80% состава команды. Звуки отключены.</p></div><div id="cardSecretCodeSettings" hidden><label>Испытание «Секретного кода»<select id="cardSecretChallenge"><option value="0">Случайное из 30 испытаний</option><option value="1">1. Красный сигнал · уровень 1</option><option value="2">2. Четыре цвета · уровень 1</option><option value="3">3. Первый повтор · уровень 1</option><option value="4">4. Двойной сигнал · уровень 1</option><option value="5">5. Перемена порядка · уровень 1</option><option value="6">6. Цветовая комбинация · уровень 1</option><option value="7">7. Европейская комбинация · уровень 2</option><option value="8">8. Азиатский маршрут · уровень 2</option><option value="9">9. Пять государств · уровень 2</option><option value="10">10. Похожие триколоры · уровень 2</option><option value="11">11. Возвращение флага · уровень 2</option><option value="12">12. Международный код · уровень 2</option><option value="13">13. Геральдический ряд · уровень 3</option><option value="14">14. Короны и щиты · уровень 3</option><option value="15">15. Повтор звезды · уровень 3</option><option value="16">16. Государственные знаки · уровень 3</option><option value="17">17. Запутанная последовательность · уровень 3</option><option value="18">18. Дипломатический шифр · уровень 3</option><option value="19">19. Код делегации · уровень 4</option><option value="20">20. Сигнал посольства · уровень 4</option><option value="21">21. Повторяющийся шифр · уровень 4</option><option value="22">22. Протокол саммита · уровень 4</option><option value="23">23. Смешанная последовательность · уровень 4</option><option value="24">24. Последнее сообщение · уровень 4</option><option value="25">25. Восьмёрка · уровень 5</option><option value="26">26. Обманчивые повторы · уровень 5</option><option value="27">27. Символы трёх стран · уровень 5</option><option value="28">28. Двойной шифр · уровень 5</option><option value="29">29. Последняя комбинация · уровень 5</option><option value="30">30. Финальный мастер-код · уровень 5</option></select></label><p class="small-help">Каждый участник отвечает самостоятельно, команда сравнивается по среднему баллу. Уровни 1–5, до 10 очков.</p></div><p class="small-help">Жетоны за достижения можно обменять на улучшения в игре. Сервер ограничивает скорость нажатий и контролирует результаты.</p></div><div id="cardFinalePreview" class="finale-preview" hidden><strong>Вся игра в одном финале</strong><p>Рейтинг всех команд и участников, три самых лёгких и три самых сложных вопроса, результаты каждого вопроса.</p></div><label>Звук запуска<select id="cardSound"><option value="fanfare">Фанфары</option><option value="synth">Синтезатор</option><option value="funny">Комический акцент</option><option value="victory">Триумф</option><option value="sparkle">Искры</option><option value="arcade">Аркада</option><option value="mystery">Тайна</option><option value="cosmic">Космос</option><option value="retro">Ретро-игра</option><option value="triumphant">Победный марш</option><option value="heartbeat">Пульс</option><option value="bells">Колокольчики</option><option value="sprint">Спринт</option><option value="sunrise">Рассвет</option><option value="jazz">Джаз</option><option value="suspense">Напряжение</option><option value="none">Без звука</option></select></label>
+ <button type="button" class="small-button" id="cardSoundPreview">♫ Послушать звук</button><p class="small-help">Звук по умолчанию включён. Браузер начнёт воспроизведение после первого нажатия или клавиши; настройка сохраняется на этом устройстве.</p>
+ </div><div class="dialog-footer"><button type="button" class="secondary-button" data-close="cardDialog">Отмена</button><button type="submit" class="primary-button">Применить</button></div></form></dialog>
+<dialog id="cardPlayDialog" class="card-play-dialog" aria-labelledby="cardPlayTitle" aria-describedby="cardPlaySafety">
+ <div class="card-play-shell">
+  <header class="card-play-header">
+   <div class="card-play-headline"><div class="card-play-label"><div class="card-play-live-dot" aria-hidden="true"></div> Предпросмотр</div><h2 id="cardPlayTitle">Проверка карточки</h2><p id="cardPlayMeta">Локальный тестовый режим</p></div>
+   <div class="card-play-header-actions">
+    <button type="button" data-card-restart class="card-play-restart" aria-label="Заново" title="Заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10a7 7 0 1 1 0 4M5 5v5h5"/></svg></button>
+    <button type="button" data-card-close class="card-play-close" aria-label="Закрыть тест игры" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+   </div>
+  </header>
+  <div id="cardPlaySafety" class="card-play-safety" role="status">Тест без комнаты и баллов</div>
+  <div class="card-preview-layout">
+   <aside class="card-preview-controls" aria-label="Настройки предпросмотра">
+  <nav id="cardPlayNavigation" class="card-preview-navigation" aria-label="Навигация предпросмотра" hidden>
+   <div id="cardPlaySequence" class="card-preview-nav-group card-preview-nav-cards" role="group" aria-label="Карточки сборки" title="Колесо вниз: первая задача следующей карточки. Вверх: последняя задача предыдущей." hidden>
+    <button type="button" id="cardPlayPreviousCard" class="card-preview-nav-button" aria-label="Предыдущая карточка" title="Предыдущая карточка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+    <span id="cardPlaySequenceCount" class="card-preview-card-count" aria-live="polite"></span>
+    <button type="button" id="cardPlayNextCard" class="card-preview-nav-button" aria-label="Следующая карточка" title="Следующая карточка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+   </div>
+   <div id="cardPlayStageNavigation" class="card-preview-nav-group card-preview-nav-stages" role="group" aria-label="Этапы карточки" title="Прокрутите колесо для смены этапа" hidden>
+    <button type="button" id="cardPlayPrev" class="card-preview-nav-button" aria-label="Предыдущий этап" title="Предыдущий этап"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/><path class="card-preview-boundary-icon" d="m20 6-6 6 6 6m-7-12-6 6 6 6"/></svg></button>
+    <label class="card-preview-step-picker">
+     <span id="cardPlayStageCount"></span>
+     <select id="cardPlaySteps" aria-label="Этап карточки"></select>
+    </label>
+    <button type="button" id="cardPlayNext" class="card-preview-nav-button" aria-label="Следующий этап" title="Следующий этап"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/><path class="card-preview-boundary-icon" d="m4 6 6 6-6 6m7-12 6 6-6 6"/></svg></button>
+   </div>
+  </nav>
+    <div class="card-preview-device-picker">
+     <div class="card-preview-heading">Устройство</div>
+     <div class="card-play-views" role="group" aria-label="Устройство предпросмотра">
+      <button type="button" data-card-view="player" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M10 5h4"/></svg><span>iPhone</span></button>
+      <button type="button" data-card-view="tablet" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M10 19h4"/></svg><span>iPad</span></button>
+      <button type="button" data-card-view="desktop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg><span>Компьютер</span></button>
+      <button type="button" data-card-view="audience" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="m6 21 2-4m10 4-2-4"/></svg><span>ТВ в аудитории</span></button>
+     </div>
+    </div>
+   </aside>
+   <figure class="card-preview-stage" data-device="player">
+    <div class="card-play-screen-frame" id="cardPreviewFit">
+     <div class="card-preview-device" id="cardPreviewDevice">
+      <div class="card-preview-glass">
+       <iframe id="cardStudentFrame" title="Игровой экран участника" hidden></iframe>
+       <iframe id="cardAudienceFrame" title="Экран аудитории" hidden></iframe>
+       <div id="cardPlayScreen" class="card-play-screen is-player" aria-live="off"></div>
+      </div>
+     </div>
+    </div>
+    <figcaption id="cardPreviewCaption">iPhone · 390 × 844</figcaption>
+   </figure>
+  </div>
+ </div>
+</dialog>
+<footer class="footer">КВИЗ-ПРИЗ · Студия · Библиотека · Проведение · Аналитика</footer>
+<dialog id="hostRanksDialog" class="edit-dialog host-ranks-dialog" aria-labelledby="hostRanksTitle">
+ <div class="host-ranks-content">
+  <header><div><h2 id="hostRanksTitle">Рейтинг комнаты</h2><p class="small-help" id="hostRanksCaption"></p></div>
+   <button class="small-button" type="button" data-close="hostRanksDialog">Закрыть</button></header>
+  <label>Поиск по имени или команде<input id="hostRankSearch" type="search" placeholder="Начните вводить…" autocomplete="off" maxlength="120"></label>
+  <div class="host-rank-pair">
+   <section aria-label="Команды"><h3>Команды</h3><div id="liveRanking"></div></section>
+   <section aria-label="Личный рейтинг"><h3>Личный рейтинг</h3><div id="liveRoster"></div></section>
+  </div>
+ </div>
+</dialog>
+<dialog id="cinemaBankPreview" class="cinema-bank-preview" aria-label="Предпросмотр кинофрагмента"></dialog>
+<div id="buildSaveToast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body></html>
