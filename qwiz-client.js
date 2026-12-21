@@ -53,7 +53,38 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'same-origin',
    signal:init.signal??AbortSignal.timeout(6000)
  });
- let pagesProof;
+ // This reporting is entirely local. Never retain the server's response, browser
+ // error text, account details, or proof material in a diagnostic.
+ const teacherStep=path=>path==='/owner/login'?'login':
+   path==='/rest/v1/rpc/org_quiz_is_admin_check'?'rights':null;
+ const timedOut=(error,signal)=>error?.name==='TimeoutError'||signal?.reason?.name==='TimeoutError';
+ class PagesTeacherFailure extends Error{
+   constructor(kind,status){super('teacher_transport_failed');this.kind=kind;this.status=status;}
+ }
+ function teacherFailure(step,status=0,error){
+   const kind=error instanceof PagesTeacherFailure?error.kind:timedOut(error)?'timeout':
+     status===429?'busy':status>=500?'backend':status===401||status===403?'refused':'response';
+   const message=kind==='late'
+     ?'Сервер ответил с задержкой. Попробуйте войти ещё раз.'
+     :kind==='browser'
+     ?'Браузер не смог открыть защищённый вход. Откройте игру в обычной вкладке обновлённого Chrome или Safari.'
+     :kind==='timeout'
+     ?(step==='login'?'Сервер входа ещё не ответил. Если он запускается, подождите около минуты и попробуйте войти снова.':'Сервер не успел подтвердить права преподавателя. Попробуйте войти ещё раз.')
+     :kind==='network'
+     ?(step==='login'?'Не удалось связаться с сервером входа. Проверьте подключение и повторите попытку.':'Не удалось связаться с сервером для проверки прав преподавателя. Попробуйте войти ещё раз.')
+     :kind==='busy'
+     ?'Слишком много попыток. Подождите немного, затем попробуйте войти снова.'
+     :step==='rights'
+     ?'Не удалось подтвердить права преподавателя. Попробуйте войти ещё раз.'
+     :kind==='backend'
+     ?'Сервер входа временно недоступен. Попробуйте войти позже.'
+     :kind==='refused'
+     ?'Не удалось подтвердить вход преподавателя. Проверьте данные для входа и повторите попытку.'
+     :'Сервер не подтвердил вход преподавателя. Попробуйте войти ещё раз.';
+   return {data:null,error:{status:error instanceof PagesTeacherFailure&&error.status?error.status:status,
+     code:'teacher_'+step+'_'+kind,message}};
+ }
+ let pagesProof,firstPagesLogin=true;
  const proofClient=()=>pagesProof??=import(mount+'pages-proof-client.js').then(({pagesProofClient})=>
    pagesProofClient({frontend:pages.publisher,origin:pages.authority,scope:mount}));
  const pagesRequest=async(path,body,init={})=>{
@@ -61,14 +92,36 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    const ticket=hdr.get('x-qwiz-projector-ticket'),old=hdr.get('authorization');
    if(old&&!old.startsWith('Bearer '))return new Response(null,{status:401});
    const member=old?.slice(7),role=ticket?'projector':'member';
-   const client=await proofClient();
-   const dpop=await client.proof(role,method,path,{access:member??ticket??undefined,create:!!ticket||path==='/owner/login'||path==='/owner/guest'});
-   if(!dpop)return new Response(null,{status:401});
+   const step=teacherStep(path);
+   let client,dpop;
+   try{
+     client=await proofClient();
+     dpop=await client.proof(role,method,path,{access:member??ticket??undefined,create:!!ticket||step==='login'||path==='/owner/guest'});
+   }catch(error){if(step)throw new PagesTeacherFailure('browser');throw error;}
+   if(!dpop){
+     if(step==='login')throw new PagesTeacherFailure('browser');
+     return new Response(null,{status:401});
+   }
    hdr.set('DPoP',dpop);if(member)hdr.set('Authorization','DPoP '+member);
    if(body!==undefined)hdr.set('Content-Type','application/json');
-   const r=await root.fetch(pages.authority+path,{method,headers:hdr,credentials:'omit',cache:'no-store',redirect:'error',
-     referrerPolicy:'no-referrer',signal:init.signal??AbortSignal.timeout(6000),...(body===undefined?{}:{body:JSON.stringify(body)})});
-   client.nonce(role,r.headers.get('DPoP-Nonce'));return r;
+   const cold=step==='login'&&firstPagesLogin;
+   if(step&&!init.signal&&(typeof AbortSignal==='undefined'||typeof AbortSignal.timeout!=='function'))
+     throw new PagesTeacherFailure('browser');
+   const signal=init.signal??AbortSignal.timeout(cold?75000:6000);
+   if(cold)firstPagesLogin=false;
+   const started=cold?root.performance.now():0;
+   let r;
+   try{
+     r=await root.fetch(pages.authority+path,{method,headers:hdr,credentials:'omit',cache:'no-store',redirect:'error',
+       referrerPolicy:'no-referrer',signal,...(body===undefined?{}:{body:JSON.stringify(body)})});
+   }catch(error){if(step)throw new PagesTeacherFailure(timedOut(error,signal)?'timeout':'network');throw error;}
+   // A delayed HTTP refusal can be an already expired proof on wake-up, not a bad password.
+   // Do not retry; only the person's next click can mint a fresh proof and send a new POST.
+   if(cold&&(r.status===401||r.status===403)&&root.performance.now()-started>=30000)
+     throw new PagesTeacherFailure('late',r.status);
+   try{client.nonce(role,r.headers.get('DPoP-Nonce'));}
+   catch(error){if(step)throw new PagesTeacherFailure('browser');throw error;}
+   return r;
  };
  const sendRequest=pages?pagesRequest:request;
  const pagesWsProtocols=async({url,room,auth})=>{
@@ -138,10 +191,11 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    change=(async()=>{
      try{
        const r=await sendRequest('/owner/login',{email:value.email,password:value.password});
-       if(!r.ok)return fail(r.status);
-       const auth=decode(await r.json(),['host']);if(!auth)return fail(401);
+       if(!r.ok)return pages?teacherFailure('login',r.status):fail(r.status);
+       const auth=decode(await r.json(),['host']);
+       if(!auth)return pages?teacherFailure('login'):fail(401);
        stash('host',auth);stash('entry',auth);return ok({session:auth.session,user:auth.session.user});
-     }catch{return fail();}
+     }catch(error){return pages?teacherFailure('login',0,error):fail();}
    })().finally(()=>{change=null;});
    return change;
  }
@@ -304,17 +358,22 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        return ok(moderatorDeck(args.p_code));
      }
     }
+    const teacherRights=pages&&method==='org_quiz_is_admin_check';
     try{
      const headers={authorization:'Bearer '+auth.session.access_token};
      if(LOCAL_DURABLE_PARTY)headers['x-qwiz-preview-role']=auth.role;
      const geoState=geography(method,args,auth,headers);
      if(geoState===false)return fail(428);
      const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers,signal});
-     if(!r.ok){if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}return fail(r.status);}
+     if(!r.ok){
+       if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
+       return teacherRights?teacherFailure('rights',r.status):fail(r.status);
+     }
      if(geoState&&geo===geoState){
        const tag=r.headers.get('etag');geoState.tag=typeof tag==='string'&&tag.startsWith('"qg:'+geoState.room+':')?tag:null;geoState.operation=null;
      }
      const v=displayCuratedPortrait(method,await r.json());
+     if(teacherRights&&typeof v!=='boolean')return teacherFailure('rights');
      if(auth.role==='host'&&['qwiz_prepare_room','qwiz_prepare_room_mode'].includes(method)&&v?._pilot_editor_deck){
        const deck=v._pilot_editor_deck;
        if(Array.isArray(deck.timeline)&&Array.isArray(deck.questions))prepared=deck;
@@ -332,7 +391,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        hostState=v;
      }
      return ok(v);
-    }catch{return fail();}
+    }catch(error){return teacherRights?teacherFailure('rights',0,error):fail();}
    })();
    return Object.freeze({then:(resolve,reject)=>start().then(resolve,reject),abortSignal:signal=>start(signal)});
  }
