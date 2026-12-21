@@ -76,7 +76,16 @@ const state={db:null,accountId:null,topics:[],builds:[],questions:[],questionTot
 function msg(id,text='',isError=false){const el=$(id);if(!el)return;el.textContent=text;el.classList.toggle('error',!!isError)}
 function disable(id,value){const el=$(id);if(el)el.disabled=value}
 function fmt(x){return Math.round(Number(x)||0).toLocaleString('ru-RU',{maximumFractionDigits:0})}
-async function rpc(method,args={}){const {data,error}=await state.db.rpc(method,args);if(error)throw new Error(error.message||'Ошибка базы данных');return data}
+async function rpc(method,args={}){
+ const {data,error}=await state.db.rpc(method,args);
+ if(error){
+  const failure=new Error(error.message||'Ошибка базы данных');
+  failure.status=Number.isInteger(error.status)?error.status:null;
+  failure.code=typeof error.code==='string'?error.code:'';
+  throw failure;
+ }
+ return data;
+}
 async function studio(action,p_input={}){return rpc('qwiz_studio',{p_action:action,p_input})}
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const runningMotion=new Map();
@@ -417,6 +426,24 @@ function updateBankHeading(){
     :topic==='Достопримечательности России'?'300 фотозаданий: 200 по России и 100 по другим странам. Узнавайте храмы, города, памятники и природные места.'
     :isCinemaName(topic)?'Узнайте фильм или мультфильм по кадру, короткому фрагменту или подсказке.':'Все темы и игровые задания в одной библиотеке. Выберите тему для фильтрации.';
 }
+function confirmedCount(value){
+ if(typeof value!=='number'&&(typeof value!=='string'||!/^\d+$/.test(value)))return null;
+ const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function showBankCount(total=null,{globalRequest=false,pending=false}={}){
+ const nav=$('navQuestionCount'),amount=$('questionsTotal');
+ const known=confirmedCount(total);
+ if(globalRequest&&known!==null)state.bankGlobalTotal=known;
+ const globalTotal=confirmedCount(state.bankGlobalTotal);
+ nav.textContent=globalTotal!==null?fmt(globalTotal):pending&&globalRequest?'…':'—';
+ nav.title=globalTotal!==null?'Последнее подтверждённое число вопросов во всей библиотеке: '+fmt(globalTotal):pending&&globalRequest?'Общее число вопросов загружается':'Общее число вопросов ещё не подтверждено';
+ amount.textContent=known!==null?'('+fmt(known)+')':'';
+}
+function bankQuestionTotal(data){
+ const count=confirmedCount(data?.total);
+ if(!Array.isArray(data?.items)||count===null)throw Error('В ответе сервера не подтверждено число вопросов.');
+ return count;
+}
 async function loadQuestions(){
  clearTimeout(state.bankTimer);state.bankTimer=null;
  state.bankLoading=true;state.bankLoaded=false;disableBankPaging();
@@ -424,6 +451,8 @@ async function loadQuestions(){
  const topic=$('bankTopic').value,mode=$('bankMode').value;
  const search=$('bankSearch').value.trim().slice(0,90),sort=$('bankSort').value;
  const offset=state.bankOffset,limit=state.bankPageSize;
+ const globalRequest=!topic&&!search;
+ showBankCount(null,{globalRequest,pending:true});
  const geo=isGeoTopic(topic),flags=isFlagTopic(topic);
  updateBankHeading();renderTopics();msg('bankMessage','');
  try{
@@ -431,19 +460,18 @@ async function loadQuestions(){
    :{search,topic_id:topic,kind:flags?'flag':'',mode:flags?mode:'',cinema_mode:isCinemaTopic(topic)?mode:undefined,sort,offset,limit};
   const data=geo?await rpc('qwiz_geo_questions',args):await studio('questions',args);
   if(request!==state.bankRequest)return;
-  state.questions=data.items||[];state.questionTotal=Number(data.total)||0;
+  state.questionTotal=bankQuestionTotal(data);state.questions=data.items;
   state.bankView={geo,args,offset,limit};
-  $('navQuestionCount').textContent=fmt(state.questionTotal);
-  $('questionsTotal').textContent='('+fmt(state.questionTotal)+')';
+  showBankCount(state.questionTotal,{globalRequest});
   const totalPages=Math.max(1,Math.ceil(state.questionTotal/limit));
   $('bankPageInfo').textContent='Страница '+(Math.floor(offset/limit)+1)+' из '+totalPages;
   $('bankPrevious').disabled=offset===0;$('bankNext').disabled=offset+limit>=state.questionTotal;
   renderQuestions();state.bankLoaded=true;savePosition();
  }catch(e){
   if(request!==state.bankRequest)return;
-  state.questions=[];state.questionTotal=0;
+  state.questions=[];state.questionTotal=0;showBankCount();
   $('bankItems').innerHTML='<div class="empty">Не удалось загрузить вопросы. Обновите раздел.</div>';
-  msg('bankMessage',e.message,true);
+  msg('bankMessage',e?.code==='preview_not_migrated'?'Этот раздел банка пока не подключён к опубликованной версии.':e?.status===401||e?.status===403?'Не удалось подтвердить доступ к банку вопросов.':'Сервер не подтвердил загрузку списка. Повторите попытку.',true);
  }finally{if(request===state.bankRequest)state.bankLoading=false;}
 }
 function disableBankPaging(){$('bankPrevious').disabled=true;$('bankNext').disabled=true;}
@@ -1585,7 +1613,7 @@ function readHostRoomList(fresh=false){
  }
  return hostRoomListRead;
 }
-function loadRooms(fresh=false){
+function loadRooms(fresh=false,confirmedLaunchCode=null){
  if(hostDirectoryRead&&!fresh)return hostDirectoryRead;
  const revision=++roomsLoadRevision;
  const read=(async()=>{
@@ -1603,7 +1631,13 @@ function loadRooms(fresh=false){
    const archiveCount=raw!==null&&Number.isInteger(Number(raw))?Math.max(0,Number(raw)):null;
    state.hostRooms=list;state.roomsDirectoryLoaded=true;
    $('hostRoomList').innerHTML=roomsListMarkup(list,archiveCount);
-  }catch(e){if(revision===roomsLoadRevision)msg('launchMessage',e.message,true)}
+   return true;
+  }catch(e){
+   if(revision===roomsLoadRevision)msg('launchMessage',confirmedLaunchCode
+    ?'Комната '+confirmedLaunchCode+' подтверждена, но список комнат не обновился. Открываем комнату по коду.'
+    :e.message,true);
+   return false;
+  }
  })().finally(()=>{if(hostDirectoryRead===read)hostDirectoryRead=null;});
  hostDirectoryRead=read;
  return read;
@@ -1677,15 +1711,43 @@ async function previewLaunchBuild(){
  }
 }
 let launchRequestBusy=false;
-async function launch(forceNew=false){if(launchRequestBusy)return;launchRequestBusy=true;disable('launchButton',true);disable('restartLaunchButton',true);msg('launchMessage','');
- try{if(!$('launchBuild').value)throw Error('Выберите сборку.');
- if(state.buildId===$('launchBuild').value&&buildSignature()!==state.savedBuildSignature)throw Error('Сначала сохраните изменённые настройки сборки.');
- const args={p_build:$('launchBuild').value,p_title:$('launchTitle').value.trim()||null,p_teams:1};
- const created=forceNew?await rpc('qwiz_prepare_room_mode',{...args,p_force_new:true}):await rpc('qwiz_prepare_room',args);
- if(!created?.code)throw Error('Сервер не подтвердил создание комнаты. Повторите попытку.');
- msg('launchMessage','Комната '+created.code+(created.reused?' уже подготовлена — открываем существующую, без дубликата.':' создана.')+' Вопросов: '+created.total_questions+'. Пригласите участников и затем начните игру.');
- await loadRooms(true);await selectRoom(created.code);if(audienceWindow&&!audienceWindow.closed){const url=new URL('./presenter.html',location.href);url.searchParams.set('room',created.code);audienceWindow.location.href=url.toString();bindAudienceRealtime()}}
- catch(e){msg('launchMessage',e.message,true)}finally{launchRequestBusy=false;disable('launchButton',false);disable('restartLaunchButton',false)}}
+const unconfirmedRoom='Сервер не подтвердил создание комнаты. Если ответ задержался, комната могла сохраниться. Проверьте список «Комнаты», прежде чем повторять.';
+function prepareFailureText(error){
+ const status=error?.status;
+ if(status===401||status===403)return 'Сервер не подтвердил право преподавателя создать комнату. Проверьте вход в кабинет.';
+ if(status===429)return 'Слишком много попыток создать комнату. Подождите немного, затем проверьте список «Комнаты».';
+ if(status===409)return 'Сервер не подтвердил запуск этой сборки. Проверьте список «Комнаты» и сохранённые настройки сборки.';
+ if(status===400||status===422)return 'Сервер не принял настройки запуска. Проверьте сохранённую сборку.';
+ return unconfirmedRoom;
+}
+async function launch(forceNew=false){
+ if(launchRequestBusy)return;
+ launchRequestBusy=true;disable('launchButton',true);disable('restartLaunchButton',true);msg('launchMessage','');
+ let preparedCode=null;
+ try{
+  if(!$('launchBuild').value)throw Error('Выберите сборку.');
+  if(state.buildId===$('launchBuild').value&&buildSignature()!==state.savedBuildSignature)throw Error('Сначала сохраните изменённые настройки сборки.');
+  const args={p_build:$('launchBuild').value,p_title:$('launchTitle').value.trim()||null,p_teams:1};
+  let created;
+  try{created=forceNew?await rpc('qwiz_prepare_room_mode',{...args,p_force_new:true}):await rpc('qwiz_prepare_room',args)}
+  catch(e){throw Error(prepareFailureText(e))}
+  if(!validHostRoom(created?.code))throw Error(unconfirmedRoom);
+  preparedCode=created.code;
+  msg('launchMessage','Комната '+preparedCode+(created.reused?' уже подготовлена — открываем существующую, без дубликата.':' создана.')+' Вопросов: '+created.total_questions+'. Пригласите участников и затем начните игру.');
+  const listUpdated=await loadRooms(true,preparedCode);
+  const opened=await selectRoom(preparedCode);
+  if(state.roomCode===preparedCode&&!$('liveMessage').textContent){
+   if(!opened)msg('liveMessage','Код комнаты подтверждён: '+preparedCode+'. Данные лобби пока не обновились.',true);
+   else if(listUpdated===false)msg('liveMessage','Комната открыта. Список комнат не обновился; код этой комнаты: '+preparedCode+'.');
+  }
+  if(audienceWindow&&!audienceWindow.closed){const url=new URL('./presenter.html',location.href);url.searchParams.set('room',preparedCode);audienceWindow.location.href=url.toString();bindAudienceRealtime()}
+ }catch(e){
+  if(preparedCode){
+   const message='Код комнаты подтверждён: '+preparedCode+'. Не удалось открыть кабинет этой комнаты.';
+   msg(state.roomCode===preparedCode?'liveMessage':'launchMessage',message,true);
+  }else msg('launchMessage',e.message,true);
+ }finally{launchRequestBusy=false;disable('launchButton',false);disable('restartLaunchButton',false)}
+}
 let roomEventTimer=null;
 function refreshHostDeadline(s){
   if(!s||s.paused||!s.ends_at||document.hidden||!navigator.onLine)return;
@@ -2516,14 +2578,39 @@ function setInsightTab(id){
  }
  if(id==='insightHistory')void loadInsightHistory();
 }
+function insightFailureText(error,hasSavedView){
+ const status=error?.status,code=error?.code;
+ const text=code==='preview_not_migrated'
+  ?'Общая аналитика не подключена в этой версии. Итоги завершённых игр можно посмотреть во вкладке «Прошлые игры».'
+  :status===401||status===403
+  ?'Не удалось подтвердить доступ к результатам преподавателя.'
+  :status===0||error?.name==='AbortError'||error?.name==='TimeoutError'
+  ?'Не удалось связаться с сервером результатов. Попробуйте ещё раз.'
+  :status===429
+  ?'Слишком много запросов к результатам. Попробуйте немного позже.'
+  :status===413
+  ?'Сервер не смог обработать этот объём результатов. Итоги отдельных игр доступны во вкладке «Прошлые игры».'
+  :'Не удалось получить результаты с сервера. Попробуйте ещё раз.';
+ return text+(hasSavedView?' Показаны данные последней успешной загрузки.':'');
+}
+function verifiedTeacherStats(data){
+ const overview=data?.overview,rooms=confirmedCount(overview?.rooms),done=confirmedCount(overview?.completed);
+ if(overview?.source!=='rust_store'||rooms===null||done===null||done>rooms||!Array.isArray(data.students)||
+  ['groups','by_topic','by_question'].some(key=>data[key]!==undefined&&!Array.isArray(data[key])))throw Error('stats response incomplete');
+ if(overview.source==='rust_store'&&(confirmedCount(overview.students)===null||confirmedCount(overview.answers)===null||
+  typeof overview.room_limit_reached!=='boolean'||typeof overview.detail_limit_reached!=='boolean'||overview.students<data.students.length||
+  ['groups','by_topic','by_question'].some(key=>!Array.isArray(data[key]))))throw Error('stats response incomplete');
+ return data;
+}
 function loadInsights(){
  if(insightRequest)return insightRequest;
  const reload=$('reloadInsights'),notice=$('insightDataNotice');
  reload.disabled=true;
  notice.hidden=false;notice.textContent='Загружаются результаты…';notice.classList.remove('error');
  insightRequest=(async()=>{
-  try{state.insights=await rpc('qwiz_teacher_stats');renderInsights()}
-  catch(e){notice.hidden=false;notice.textContent='Не удалось обновить результаты: '+(e?.message||'попробуйте ещё раз');notice.classList.add('error')}
+  const previous=state.insights;
+  try{state.insights=verifiedTeacherStats(await rpc('qwiz_teacher_stats'));renderInsights()}
+  catch(e){state.insights=previous;notice.hidden=false;notice.textContent=insightFailureText(e,!!previous);notice.classList.add('error')}
   finally{reload.disabled=false;insightRequest=null}
  })();
  return insightRequest;
@@ -2545,11 +2632,18 @@ function insightBar(label,value,percent,caption=''){
 }
 function renderInsights(){
  const d=state.insights||{},overview=d.overview||{},students=d.students||[];
- const savedAnswers=students.reduce((n,x)=>n+Number(x.answers||0),0);
- const missingResults=students.length>0&&savedAnswers===0, notice=$('insightDataNotice');
- notice.hidden=!missingResults;notice.classList.remove('error');
- notice.textContent=missingResults?'Участники зарегистрированы, но ни одного ответа не сохранено. Локальные тесты не записываются в статистику.':'';
- $('insightMetrics').innerHTML=[['Комнат',overview.rooms||0],['Завершено',overview.completed||0],['Студентов',students.length],['Ответов',savedAnswers]]
+ const native=overview.source==='rust_store';
+ const studentTotal=native?confirmedCount(overview.students):students.length;
+ const savedAnswers=native?confirmedCount(overview.answers):students.reduce((n,x)=>n+Number(x.answers||0),0);
+ const facts=[],notice=$('insightDataNotice');
+ if(native){
+  facts.push(overview.room_limit_reached?'Сводка охватывает не более 30 комнат Rust-версии.':'Показаны результаты этой версии.');
+  facts.push('История из прежней игры сюда не переносилась.');
+  if(overview.detail_limit_reached)facts.push('В списках показана часть строк; общие числа рассчитаны по всем учтённым результатам.');
+ }
+ if(studentTotal>0&&savedAnswers===0)facts.push('Ни одного ответа не сохранено. Вход в комнату без ответа не считается результатом.');
+ notice.hidden=!facts.length;notice.classList.remove('error');notice.textContent=facts.join(' ');
+ $('insightMetrics').innerHTML=[['Комнат',overview.rooms||0],['Завершено',overview.completed||0],['Студентов',studentTotal],['Ответов',savedAnswers]]
   .map(([label,value])=>'<div><span>'+label+'</span><strong>'+fmt(value)+'</strong></div>').join('');
  renderStudentRanking();
  const best=students.filter(s=>Number(s.answers)>0).sort((a,b)=>Number(b.correct||0)-Number(a.correct||0)).slice(0,10);

@@ -38,7 +38,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    for(const name of ['qwiz_noise_claim','qwiz_noise_submit'])ownerParty.add(name);
    for(const name of ['qwiz_secret_code_submit','qwiz_arcade_play','qwiz_noise_submit','qwiz_geo_read','qwiz_geo_play'])playerParty.add(name);
    ownerParty.add('qwiz_geo_projection');projectorParty.add('qwiz_geo_projection');projectorParty.add('qwiz_cinema_ready');
-   ownerParty.add('qwiz_geo_catalog');ownerParty.add('qwiz_geo_questions');
+   ownerParty.add('qwiz_geo_catalog');ownerParty.add('qwiz_geo_questions');ownerParty.add('qwiz_teacher_stats');
  }
  const codeRe=/^[A-F0-9]{8}$/;
  const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
