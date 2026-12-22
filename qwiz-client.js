@@ -24,7 +24,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  const ownerOnly=new Set(['org_quiz_is_admin_check','qwiz_studio','qwiz_prepare_room']);
  const ownerParty=new Set([...ownerOnly,'qwiz_prepare_room_mode','qwiz_host_rooms','qwiz_clear_finished_rooms',
   'qwiz_host_slide_deck','qwiz_party_state_read','qwiz_party_control_checked','qwiz_lobby_action',
-  'qwiz_room_projector_ticket','qwiz_projector_settings']);
+  'qwiz_room_projector_ticket']);
  if(CLASSROOM_REPEAT)ownerParty.add('qwiz_repeat_finished_room');
  const playerParty=new Set(['org_next_join','qwiz_join_team','qwiz_party_state_read','qwiz_lobby_action',
   'qwiz_submit_answer','qwiz_my_question_result','qwiz_student_identity']);
@@ -39,6 +39,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    for(const name of ['qwiz_secret_code_submit','qwiz_arcade_play','qwiz_noise_submit','qwiz_geo_read','qwiz_geo_play'])playerParty.add(name);
    ownerParty.add('qwiz_geo_projection');projectorParty.add('qwiz_geo_projection');projectorParty.add('qwiz_cinema_ready');
    ownerParty.add('qwiz_geo_catalog');ownerParty.add('qwiz_geo_questions');ownerParty.add('qwiz_teacher_stats');ownerParty.add('qwiz_team_admin');
+   ownerParty.add('qwiz_projector_settings');ownerParty.add('qwiz_projector_music');
  }
  const codeRe=/^[A-F0-9]{8}$/;
  const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -48,6 +49,15 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    && v.p_action==='settings'&& typeof v.p_room==='string' && id.test(v.p_room)
    && Object.keys(input).sort().join(',')==='count,mode'&&input.mode==='random'
    && Number.isInteger(input.count)&&input.count>=1&&input.count<=15;
+ }
+ function exactStockProjectorAudio(method,args){
+  if(typeof args.p_room!=='string'||!id.test(args.p_room))return null;
+  const shape=Object.keys(args).sort().join(',');
+  if(method==='qwiz_projector_music')return shape==='p_enable,p_room'&&typeof args.p_enable==='boolean'?'write':null;
+  if(shape==='p_room')return 'read';
+  if(shape==='p_enabled,p_room'&&typeof args.p_enabled==='boolean')return 'write';
+  if(shape==='p_room,p_volume'&&Number.isInteger(args.p_volume)&&args.p_volume>=0&&args.p_volume<=100)return 'write';
+  return null;
  }
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
@@ -335,6 +345,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    const start=signal=>promise??=(async()=>{
     if(!args||typeof args!=='object'||Array.isArray(args))return off();
     if(method==='qwiz_team_admin'&&!exactStockRandomTeams(args))return off();
+    if((method==='qwiz_projector_settings'||method==='qwiz_projector_music')&&!exactStockProjectorAudio(method,args))return off();
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
     if(lane==='presenter'){
