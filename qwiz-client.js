@@ -201,13 +201,15 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    const ticket=hdr.get('x-qwiz-projector-ticket'),old=hdr.get('authorization');
    if(old&&!old.startsWith('Bearer '))return new Response(null,{status:401});
    const member=old?.slice(7),role=ticket?'projector':'member';
+   const picture=ticket?projectorTicketState(ticket):null;
+   if(ticket&&!picture)return new Response(null,{status:401});
    const ownerRoute=!member&&!ticket&&(method==='GET'&&path==='/owner/session'||method==='POST'&&path==='/owner/logout');
    const stable=ownerRoute?ownerResume():null,travelEpoch=memberTravelEpoch,requestOwnerEpoch=ownerEpoch;
    const step=teacherStep(path);
    let client,dpop;
    try{
      client=await proofClient();
-     dpop=await client.proof(role,method,path,{access:member??ticket??undefined,create:!!ticket||step==='login'||path==='/owner/guest',...(stable?{nonce:stable}:{})});
+     dpop=await client.proof(role,method,path,{access:member??ticket??undefined,create:!!ticket||step==='login'||path==='/owner/guest',...(picture?{nonce:picture.nonce??false}:stable?{nonce:stable}:{})});
    }catch(error){if(step)throw new PagesTeacherFailure('browser');throw error;}
    if(!dpop){
      if(step==='login')throw new PagesTeacherFailure('browser');
@@ -215,6 +217,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      if(workspace&&role==='member'&&(path==='/owner/session'||(member&&path.startsWith('/rest/v1/rpc/'))))workspaceMissingProofReplies.add(miss);
      return miss;
    }
+   if(picture&&projectorTicketState(ticket)!==picture)return new Response(null,{status:401});
    hdr.set('DPoP',dpop);if(member)hdr.set('Authorization','DPoP '+member);
    if(body!==undefined)hdr.set('Content-Type','application/json');
    const cold=step==='login'&&firstPagesLogin;
@@ -232,10 +235,11 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    // Do not retry; only the person's next click can mint a fresh proof and send a new POST.
    if(cold&&(r.status===401||r.status===403)&&root.performance.now()-started>=30000)
      throw new PagesTeacherFailure('late',r.status);
+   if(picture&&projectorTicketState(ticket)!==picture)return new Response(null,{status:401});
    try{
      const next=r.headers.get('DPoP-Nonce'),currentOwnerReply=!(ownerRoute||step==='login')||requestOwnerEpoch===ownerEpoch;
      const newOwnerTravel=currentOwnerReply&&r.ok&&(step==='login'||stable&&path==='/owner/session');
-     if(role==='projector'||currentOwnerReply&&(travelEpoch===memberTravelEpoch||newOwnerTravel)){
+     if(role==='member'&&currentOwnerReply&&(travelEpoch===memberTravelEpoch||newOwnerTravel)){
        client.nonce(role,next);
        if(newOwnerTravel&&challengeShape.test(next??''))memberTravelEpoch++;
      }
@@ -248,7 +252,17 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    if(url!==pages.realtime||!id.test(room??'')||!['member','projector'].includes(auth?.kind))return null;
    const projection=auth.kind==='projector',access=projection?auth.ticket:auth.token;
    if(typeof access!=='string')return null;
-   const dpop=await (await proofClient()).proof(projection?'projector':'member','GET','/stand/room-events/ws',{access});
+   const picture=projection?projectorTicketState(access):null;
+   if(projection){
+     if(!picture||picture.credential.room!==room)return null;
+     // The concurrent stock socket waits for its existing first HTTP read.
+     // No request/timer is added; the room channel owns the opening deadline.
+     if(picture.nonce===null)await picture.proved;
+     if(projectorTicketState(access)!==picture||picture.nonce===null)return null;
+   }
+   const dpop=await (await proofClient()).proof(projection?'projector':'member','GET','/stand/room-events/ws',
+     {access,...(picture?{nonce:picture.nonce}:{})});
+   if(picture&&projectorTicketState(access)!==picture)return null;
    return dpop?[projection?'qwiz-pages-projector-v1':'qwiz-pages-member-v1','qwiz-dpop.'+dpop]:null;
  };
  const decode=(v,allowed)=>{
@@ -404,8 +418,29 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  // The original workspace already offers a same-origin MessagePort to the
  // popup it opened. Use that single capability for HTTP and native WebSocket.
  // No teacher JWT is read here, nor is the ticket put in URLs or storage.
- let projection=null,port=null,ready=false,ask=null,serial=0;
+ let projection=null,projectorProofBinding=null,port=null,ready=false,ask=null,serial=0;
  const currentCode=()=>loc.searchParams.get('room')?.toUpperCase();
+ const projectorPhases=new Set(['lobby','countdown','question','result','intermission','finished']);
+ const projectorNonceShape=/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
+ function projectorTicketState(ticket){
+   const binding=projectorProofBinding;
+   return presenter&&binding?.credential===projection&&projection?.ticket===ticket&&
+     projection.code===currentCode()&&projection.expires_at>Date.now()/1000?binding:null;
+ }
+ function bindProjectorTicket(credential){
+   projectorProofBinding?.settle();
+   let settle;
+   const proved=new Promise(resolve=>{settle=resolve;});
+   projectorProofBinding={credential,nonce:null,proved,settle};
+ }
+ function learnProjectorChallenge(binding,result,nonce){
+   const {credential}=binding;
+   if(projectorTicketState(credential.ticket)!==binding||binding.nonce!==null||
+     !projectorNonceShape.test(nonce??'')||!result||typeof result!=='object'||Array.isArray(result)||
+     Object.hasOwn(result,'error')||result.code!==credential.code||!projectorPhases.has(result.phase))return;
+   binding.nonce=nonce;
+   binding.settle();
+ }
  function failProjector(){
    if(port)port.close();
    port=null;ready=false;
@@ -431,6 +466,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     }
     const accepted=ask;ask=null;clearTimeout(accepted.timer);
     projection=Object.freeze({code:currentCode(),room:value.room,ticket:value.ticket,expires_at:value.expires_at});
+    if(pages)bindProjectorTicket(projection);
     accepted.resolve(projection);
    };
    p.start();
@@ -504,9 +540,16 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      let ticket;
      try{ticket=await projectorCredential({code:args.p_code});}catch{return fail(401);}
      try{
+      const binding=pages?projectorTicketState(ticket.ticket):null;
+      if(pages&&!binding)return fail(401);
       const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers:{'x-qwiz-projector-ticket':ticket.ticket},signal});
       if(!r.ok)return fail(r.status);
-      return ok(displayCuratedPortrait(method,await r.json()));
+      const value=await r.json();
+      if(binding){
+        if(projectorTicketState(ticket.ticket)!==binding)return fail(401);
+        if(method==='qwiz_party_projection_read'&&r.status===200)learnProjectorChallenge(binding,value,r.headers.get('DPoP-Nonce'));
+      }
+      return ok(displayCuratedPortrait(method,value));
      }catch{return fail();}
     }
     if(!(LOCAL_DURABLE_PARTY?ownerParty.has(method)||playerParty.has(method):ownerOnly.has(method)))return off();

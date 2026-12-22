@@ -2898,6 +2898,13 @@ function initTeamLab(){
  });
 }
 function workspaceReady(){document.documentElement.classList.remove('studio-starting');$('workspaceLoading').hidden=true}
+function cabinetBootFailureText(){
+ if(state.teacherAuthLost)return cabinetAuthText(state.teacherAuthReason);
+ if(state.activePage==='bank')return 'Не удалось загрузить банк вопросов.';
+ if(state.activePage==='rooms')return state.roomCode?'Не удалось открыть выбранную комнату.':'Не удалось загрузить список комнат.';
+ if(state.activePage==='insights')return 'Не удалось загрузить результаты игр.';
+ return 'Не удалось обновить кабинет';
+}
 async function init(){
  // Read before wiring listeners or awaiting Supabase. The previous code overwrote
  // sessionStorage with the default 'bank' state during initial scroll/layout.
@@ -2917,7 +2924,7 @@ async function init(){
  }
  state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  window.addEventListener('qwiz-teacher-session-lost',event=>clearVerifiedCabinet(event.detail));
- try{if(!await bootWorkspace(initialWorkspacePosition))connection('error','Не удалось обновить кабинет');}
+ try{if(!await bootWorkspace(initialWorkspacePosition))connection('error',cabinetBootFailureText());}
  catch(e){
   restoringView=false;connection('error',e.message);
   if(!state.buildsReady)window.QwizTeamLab?.loadError(e.message);
