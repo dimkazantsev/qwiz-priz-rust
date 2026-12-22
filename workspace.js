@@ -2689,7 +2689,17 @@ function renderInsights(){
  $('topicChart').innerHTML=bar(d.by_topic||[],'topic','Без темы');
  $('questionChart').innerHTML=bar(d.by_question||[],'prompt','Без названия');
 }
-async function signOut(){stopAudienceRealtime?.();stopAudienceRealtime=null;await state.db.auth.signOut();location.replace('./')}
+let signingOut=false,signOutEpoch=0;
+async function signOut(){
+ if(signingOut||!state.db)return;
+ signingOut=true;++signOutEpoch;$('signOut').disabled=true;
+ try{
+  const r=await state.db.auth.signOut();
+  if(!r||r.error)throw Error('logout not confirmed');
+  restoringView=true;clearVerifiedCabinet();location.replace('./');
+ }catch{connection('error','Не удалось подтвердить выход. Повторите попытку.');}
+ finally{signingOut=false;$('signOut').disabled=false;}
+}
 function wire(){
  for(const b of all('#cardPalette [data-card],#arcadePalette [data-card]')){
   // Keep the entire visible title: stripping its first word hid "Карта", "Перетягивание" and "Дуэль".
@@ -2710,7 +2720,7 @@ function wire(){
    }
   }else await section(target);
  };
- $('signOut').onclick=()=>{sessionStorage.removeItem(resumeKey);signOut()};
+ $('signOut').onclick=signOut;
  window.addEventListener('scroll',()=>{if(!restoreScrollQueued){restoreScrollQueued=true;requestAnimationFrame(()=>{restoreScrollQueued=false;savePosition()})}},{passive:true});
  window.addEventListener('pagehide',savePosition);
  $('refreshAll').onclick=refreshWorkspace;
@@ -2945,12 +2955,15 @@ function clearVerifiedCabinet(kind){
 }
 async function authoriseWorkspace(recheckRejected=false,verifyRights=false){
  if(!state.db)throw Error('Не удалось подключиться к кабинету.');
+ const epoch=signOutEpoch;
  const result=await state.db.auth.getSession({recheckRejected});
+ if(signingOut||epoch!==signOutEpoch)throw Error('Не удалось проверить сеанс преподавателя.');
  if(result?.error)throw Error('Не удалось проверить сеанс преподавателя. Повторите попытку.');
  const id=result?.data?.session?.user?.id;
  if(!id){clearVerifiedCabinet(result?.sessionStatus);throw Object.assign(Error(cabinetAuthText(state.teacherAuthReason)),{sessionProblem:true});}
  if(state.accountId&&id!==state.accountId)clearVerifiedCabinet();
  if((verifyRights||id!==state.accountId)&&!await rpc('org_quiz_is_admin_check'))throw Error('У вас нет прав преподавателя.');
+ if(signingOut||epoch!==signOutEpoch)throw Error('Не удалось проверить сеанс преподавателя.');
  const prior=state.teacherAuthReason;
  if(prior&&$('launchMessage').textContent===cabinetAuthText(prior))msg('launchMessage','');
  state.accountId=id;state.teacherAuthLost=false;state.teacherAuthReason=null;
