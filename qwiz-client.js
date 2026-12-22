@@ -43,12 +43,17 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  }
  const codeRe=/^[A-F0-9]{8}$/;
  const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
- function exactStockRandomTeams(v){
+ function exactStockTeamAdmin(v){
   const input=v?.p_input;
-  return !!input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(v).sort().join(',')==='p_action,p_input,p_room'
-   && v.p_action==='settings'&& typeof v.p_room==='string' && id.test(v.p_room)
-   && Object.keys(input).sort().join(',')==='count,mode'&&input.mode==='random'
-   && Number.isInteger(input.count)&&input.count>=1&&input.count<=15;
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
+    ||typeof v.p_room!=='string'||!id.test(v.p_room))return null;
+  const keys=Object.keys(input).sort().join(',');
+  if(v.p_action==='settings'&&keys==='count,mode'&&input.mode==='random'
+    &&Number.isInteger(input.count)&&input.count>=1&&input.count<=15)return 'settings';
+  if(v.p_action==='shuffle'&&keys==='')return 'shuffle';
+  if(v.p_action==='move'&&keys==='player_id,team_id'&&typeof input.player_id==='string'&&id.test(input.player_id)
+    &&(input.team_id===null||(typeof input.team_id==='string'&&id.test(input.team_id))))return 'move';
+  return null;
  }
  function exactStockProjectorAudio(method,args){
   if(typeof args.p_room!=='string'||!id.test(args.p_room))return null;
@@ -62,11 +67,13 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
  const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:'Не удалось подтвердить доступ к локальной игре.'}});
- async function stockTeamFailure(response){
+ async function stockTeamFailure(response,action){
   let reason;try{const body=await response.json();if(Object.keys(body??{}).length===1)reason=body?.error}catch{}
-  const messages=reason==='team_lobby_locked'
-   ?'Число команд можно изменить только в пустой комнате до её запуска и подтверждения команд.'
-   :reason==='team_window_limit'?'Для этого числа команд не хватает отведённого времени. Укажите меньше команд.':null;
+  const messages=action==='settings'
+   ?(reason==='team_lobby_locked'
+     ?'Число команд можно изменить только в пустой комнате до её запуска и подтверждения команд.'
+     :reason==='team_window_limit'?'Для этого числа команд не хватает отведённого времени. Укажите меньше команд.':null)
+   :reason==='team_roster_locked'?'Составы можно менять только в текущем лобби со случайным распределением, до подтверждения команд.':null;
   return messages?{data:null,error:{status:409,code:reason,message:messages}}:null;
  }
  const ok=data=>({data,error:null});
@@ -344,7 +351,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    let promise;
    const start=signal=>promise??=(async()=>{
     if(!args||typeof args!=='object'||Array.isArray(args))return off();
-    if(method==='qwiz_team_admin'&&!exactStockRandomTeams(args))return off();
+    const teamAction=method==='qwiz_team_admin'?exactStockTeamAdmin(args):null;
+    if(method==='qwiz_team_admin'&&!teamAction)return off();
     if((method==='qwiz_projector_settings'||method==='qwiz_projector_music')&&!exactStockProjectorAudio(method,args))return off();
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
@@ -391,7 +399,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const geoState=geography(method,args,auth,headers);
      if(geoState===false)return fail(428);
      const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers,signal});
-     if(method==='qwiz_team_admin'&&r.status===409){const denied=await stockTeamFailure(r);if(denied)return denied;}
+     if(teamAction&&r.status===409){const denied=await stockTeamFailure(r,teamAction);if(denied)return denied;}
      if(!r.ok){
        if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
        return teacherRights?teacherFailure('rights',r.status):fail(r.status);
