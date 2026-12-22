@@ -103,6 +103,10 @@ motionPreference.addEventListener?.('change',event=>{if(event.matches)for(const 
 function animatePage(element){animateView(element,[{opacity:.25,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}])}
 function connection(status,text){const el=$('connText');el.dataset.state=status;el.textContent=text;el.title=text;el.setAttribute('aria-label',text)}
 let refreshFeedbackTimer,workspaceBooted=false,initialWorkspacePosition,cabinetEpoch=0;
+function cabinetAuthText(kind){
+ return kind==='local_proof_missing'?'В этой вкладке нет подтверждения входа.':
+  kind==='server_session_unconfirmed'?'Сервер не подтвердил сеанс преподавателя.':'Войдите как преподаватель на главной.';
+}
 function markBuildsUnknown(text){if(!state.buildsReady)$('savedBuilds').innerHTML='<div class="empty" role="status">'+esc(text)+'</div>';}
 async function refreshWorkspace(){
  const button=$('refreshAll');if(button.disabled)return;
@@ -120,7 +124,7 @@ async function refreshWorkspace(){
    if(active!==state.activePage)updated=false;
   }
   if(updated!==true){
-   if(state.teacherAuthLost)throw Object.assign(Error('Войдите как преподаватель на главной.'),{sessionProblem:true});
+   if(state.teacherAuthLost)throw Object.assign(Error(cabinetAuthText(state.teacherAuthReason)),{sessionProblem:true});
    throw Error('Не удалось обновить открытый раздел. Повторите попытку.');
   }
   button.dataset.state='done';$('refreshLabel').textContent='Готово';connection('ready','Кабинет подключён');
@@ -2902,7 +2906,7 @@ async function init(){
   workspaceReady();return;
  }
  state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- window.addEventListener('qwiz-teacher-session-lost',clearVerifiedCabinet);
+ window.addEventListener('qwiz-teacher-session-lost',event=>clearVerifiedCabinet(event.detail));
  try{if(!await bootWorkspace(initialWorkspacePosition))connection('error','Не удалось обновить кабинет');}
  catch(e){
   restoringView=false;connection('error',e.message);
@@ -2912,7 +2916,12 @@ async function init(){
  }
  finally{workspaceReady()}
 }
-function clearVerifiedCabinet(){
+function clearVerifiedCabinet(kind){
+ if(kind!=='local_proof_missing'&&kind!=='server_session_unconfirmed')kind=null;
+ state.teacherAuthReason=kind;initialWorkspacePosition=null;
+ $('bankSearch').value='';
+ try{sessionStorage.removeItem(resumeKey)}catch{}
+ if(kind)msg('launchMessage',cabinetAuthText(kind),true);
  if(!state.accountId&&!state.buildsReady)return;
  ++cabinetEpoch;state.teacherAuthLost=true;state.accountId=null;state.buildsReady=false;state.topics=[];state.builds=[];
  state.bankRequest++;state.bankLoaded=false;state.bankLoading=false;clearTimeout(state.bankTimer);state.bankTimer=null;
@@ -2925,24 +2934,26 @@ function clearVerifiedCabinet(){
  stopAudienceRealtime?.();stopAudienceRealtime=null;setHostRoomView(false);resetHostRoomSettings();
  state.insights=null;insightRoomReads.clear();++insightHistorySerial;
  for(const id of ['bankItems','roundCards','hostRoomList','insightMetrics','studentRows','studentChart','groupChart','topicChart','questionChart','insightRoom','insightRoomResults'])$(id).replaceChildren();
- $('bankItems').innerHTML='<div class="empty">Войдите как преподаватель на главной. <a href="./">Вернуться ко входу</a></div>';
+ $('bankItems').innerHTML='<div class="empty">'+esc(cabinetAuthText(kind))+' <a href="./">Вернуться ко входу</a></div>';
  $('insightRoomPicker').hidden=true;
  const notice=$('insightDataNotice');
  notice.hidden=false;notice.classList.add('error');notice.textContent='Войдите как преподаватель, чтобы открыть результаты.';
  insightRoomStatus('Войдите как преподаватель, чтобы открыть архив.',true);
  for(const dialog of all('dialog[open]'))dialog.close();
  markBuildsUnknown('Войдите как преподаватель, чтобы открыть сохранённые сборки.');
- connection('error','Войдите как преподаватель на главной.');
+ connection('error',cabinetAuthText(kind));
 }
 async function authoriseWorkspace(recheckRejected=false,verifyRights=false){
  if(!state.db)throw Error('Не удалось подключиться к кабинету.');
  const result=await state.db.auth.getSession({recheckRejected});
  if(result?.error)throw Error('Не удалось проверить сеанс преподавателя. Повторите попытку.');
  const id=result?.data?.session?.user?.id;
- if(!id){clearVerifiedCabinet();throw Object.assign(Error('Войдите как преподаватель на главной.'),{sessionProblem:true});}
+ if(!id){clearVerifiedCabinet(result?.sessionStatus);throw Object.assign(Error(cabinetAuthText(state.teacherAuthReason)),{sessionProblem:true});}
  if(state.accountId&&id!==state.accountId)clearVerifiedCabinet();
  if((verifyRights||id!==state.accountId)&&!await rpc('org_quiz_is_admin_check'))throw Error('У вас нет прав преподавателя.');
- state.accountId=id;state.teacherAuthLost=false;
+ const prior=state.teacherAuthReason;
+ if(prior&&$('launchMessage').textContent===cabinetAuthText(prior))msg('launchMessage','');
+ state.accountId=id;state.teacherAuthLost=false;state.teacherAuthReason=null;
 }
 async function bootWorkspace(savedBeforeBoot,recheckRejected=false){
   await authoriseWorkspace(recheckRejected,true);
