@@ -48,21 +48,41 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
     ||typeof v.p_room!=='string'||!id.test(v.p_room))return null;
   const keys=Object.keys(input).sort().join(',');
-  if(v.p_action==='settings'&&keys==='count,mode'&&(input.mode==='random'||input.mode==='election')
+  if(v.p_action==='settings'&&keys==='count,mode'&&(input.mode==='random'||input.mode==='election'||input.mode==='captain')
     &&Number.isInteger(input.count)&&input.count>=1&&input.count<=15)return 'settings';
   if(v.p_action==='shuffle'&&keys==='')return 'shuffle';
   if(v.p_action==='move'&&keys==='player_id,team_id'&&typeof input.player_id==='string'&&id.test(input.player_id)
     &&(input.team_id===null||(typeof input.team_id==='string'&&id.test(input.team_id))))return 'move';
   return null;
  }
- function exactStockElectionLobby(v){
+ function exactStockLobbyAction(v){
   const input=v?.p_input;
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
     ||typeof v.p_room!=='string'||!id.test(v.p_room))return null;
   const keys=Object.keys(input).sort().join(',');
   if((v.p_action==='confirm'||v.p_action==='restart_election')&&keys==='')return 'host';
+  if(v.p_action==='claim'&&keys==='')return 'player';
+  if(v.p_action==='rename'&&keys==='name'&&typeof input.name==='string'&&!/[\u0000-\u001f\u007f-\u009f]/.test(input.name)){
+   const n=Array.from(input.name.replace(/^ +| +$/g,'')).length;
+   return n>=3&&n<=40?'player':null;
+  }
   if(v.p_action==='elect'&&keys==='player_id'&&typeof input.player_id==='string'&&id.test(input.player_id))return 'player';
   return null;
+ }
+ const captainUuid=v=>typeof v==='string'&&v!=='00000000-0000-0000-0000-000000000000'&&id.test(v);
+ function stockCaptainQr(code){
+  const qr=new URL(root.location.href).searchParams;
+  if(qr.get('room')?.toUpperCase()!==code||!qr.has('via'))return null;
+  const team=qr.get('team'),inviter=qr.get('via');
+  if(['room','team','via'].some(key=>qr.getAll(key).length!==1)||!captainUuid(team)||!captainUuid(inviter))return false;
+  return {team,inviter};
+ }
+ function exactStockCaptainInvite(v){
+  return Object.keys(v).sort().join(',')==='p_code,p_group,p_inviter,p_name,p_team'
+   &&typeof v.p_code==='string'&&codeRe.test(v.p_code)
+   &&captainUuid(v.p_team)&&captainUuid(v.p_inviter)
+   &&typeof v.p_name==='string'&&v.p_name===v.p_name.trim()&&Array.from(v.p_name).length>=2&&Array.from(v.p_name).length<=100
+   &&typeof v.p_group==='string'&&v.p_group===v.p_group.trim()&&Array.from(v.p_group).length<=50;
  }
  function exactStockProjectorAudio(method,args){
   if(typeof args.p_room!=='string'||!id.test(args.p_room))return null;
@@ -261,13 +281,15 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    if(!LOCAL_DURABLE_PARTY||!entry||!['entry','player'].includes(lane))return off();
    if(!codeRe.test(code??'')||typeof name!=='string'||Array.from(name).length<2||Array.from(name).length>100)
      return Promise.resolve(fail(400));
+   const captain=CLASSROOM_CATALOG?stockCaptainQr(code):null;
+   if(captain===false)return Promise.resolve(fail(400));
    if(guestChange)return guestChange;
    guestChange=(async()=>{
     try{
      const memo=caches.get(lane);
      const existing=memo&&Date.now()<memo.until?(await memo.promise).data:null;
      if(existing?.role==='player'&&existing.code===code)return ok(existing);
-     const r=await sendRequest('/owner/guest',{code,name});
+     const r=await sendRequest('/owner/guest',{code,name,...(captain??{})});
      if(!r.ok)return fail(r.status,r.status===429?'over_request_rate_limit':'preview_guest_denied');
      const auth=decode(await r.json(),['player']);
      if(!auth||auth.code!==code)return fail(401);
@@ -363,8 +385,13 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     const teamAction=method==='qwiz_team_admin'?exactStockTeamAdmin(args):null;
     if(method==='qwiz_team_admin'&&!teamAction)return off();
     const scopedLobby=CLASSROOM_CATALOG&&method==='qwiz_lobby_action';
-    const lobbyRole=scopedLobby?exactStockElectionLobby(args):null;
+    const lobbyRole=scopedLobby?exactStockLobbyAction(args):null;
     if(scopedLobby&&!lobbyRole)return off();
+    const captainInvite=CLASSROOM_CATALOG&&method==='qwiz_join_team'&&args.p_inviter!=null;
+    if(captainInvite){
+     const qr=stockCaptainQr(args.p_code);
+     if(!exactStockCaptainInvite(args)||qr?.team!==args.p_team||qr?.inviter!==args.p_inviter)return off();
+    }
     if((method==='qwiz_projector_settings'||method==='qwiz_projector_music')&&!exactStockProjectorAudio(method,args))return off();
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
@@ -383,7 +410,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     if(result.error)return result;
     let auth=result.data;
     if(!auth)return method==='org_quiz_is_admin_check'?ok(false):fail(401);
-    if(lobbyRole&&auth.role!==lobbyRole)return fail(403);
+    if((lobbyRole&&auth.role!==lobbyRole)||(captainInvite&&auth.role!=='player'))return fail(403);
     if(auth.role==='player'){
      if(method==='org_quiz_is_admin_check')return ok(false);
      if(!playerParty.has(method))return off();
