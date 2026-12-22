@@ -175,6 +175,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  let pagesProof,firstPagesLogin=true;
  const proofClient=()=>pagesProof??=import(mount+'pages-proof-client.js').then(({pagesProofClient})=>
    pagesProofClient({frontend:pages.publisher,origin:pages.authority,scope:mount}));
+ const workspaceDeniedReplies=new WeakSet();
+ const workspaceHost=lane=>!!pages&&workspace&&lane==='host';
  const pagesRequest=async(path,body,init={})=>{
    const method=body===undefined?'GET':'POST',hdr=new Headers(init.headers);
    const ticket=hdr.get('x-qwiz-projector-ticket'),old=hdr.get('authorization');
@@ -209,6 +211,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      throw new PagesTeacherFailure('late',r.status);
    try{client.nonce(role,r.headers.get('DPoP-Nonce'));}
    catch(error){if(step)throw new PagesTeacherFailure('browser');throw error;}
+   if(workspace&&r.status===401)workspaceDeniedReplies.add(r);
    return r;
  };
  const sendRequest=pages?pagesRequest:request;
@@ -248,29 +251,47 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    return state;
  }
  const caches=new Map();
- function stash(lane,auth){caches.set(lane,{until:Date.now()+120000,promise:Promise.resolve(ok(auth))});}
- function read(lane){
-   if(change&&lane!=='player')return change.then(()=>read(lane));
-   if(guestChange&&lane!=='host')return guestChange.then(()=>read(lane));
+ function stash(lane,auth){caches.set(lane,{auth,until:Date.now()+120000,promise:Promise.resolve(ok(auth))});}
+ function rejectHost(lane,auth){
+   if(!workspaceHost(lane)||caches.get(lane)?.auth!==auth)return false;
+   caches.set(lane,{rejected:true,promise:Promise.resolve(ok(null))});
+   return true;
+ }
+ function hostSessionRequired(){return {data:null,error:{status:401,code:'teacher_session_required',
+   message:'Сеанс преподавателя не подтверждён. Войдите снова на главной.'}};}
+ function read(lane,recheckRejected=false){
+   if(change&&lane!=='player')return change.then(()=>read(lane,recheckRejected));
+   if(guestChange&&lane!=='host')return guestChange.then(()=>read(lane,recheckRejected));
    const previous=caches.get(lane);
-   if(previous&&Date.now()<previous.until)return previous.promise;
+   if(previous?.rejected){
+     // Only the existing deliberate cabinet Refresh can recheck a refusal.
+     // Background room reads must not turn a rejected session into a poll.
+     if(!workspaceHost(lane)||!recheckRejected)return previous.promise;
+   }else if(previous&&Date.now()<previous.until)return previous.promise;
    const memo={until:Date.now()+120000,promise:null};
    memo.promise=(async()=>{
     try{
      const path=lane==='player'?'/owner/guest-session':lane==='entry'&&LOCAL_DURABLE_PARTY?'/owner/entry-session':'/owner/session';
      const r=await sendRequest(path);
-     if(r.status===401)return ok(null);
+     if(r.status===401){
+       if(workspaceHost(lane)){
+         memo.rejected=true;
+         if(caches.get(lane)===memo&&workspaceDeniedReplies.has(r))root.dispatchEvent(new Event('qwiz-teacher-session-lost'));
+       }
+       return ok(null);
+     }
      if(!r.ok){memo.until=0;return fail(r.status);}
      const auth=decode(await r.json(),lane==='entry'?['host','player']:lane==='player'?['player']:['host']);
-     if(!auth){memo.until=0;return fail(401);}
+     if(!auth){memo.until=0;return fail(workspaceHost(lane)?502:401);}
+     memo.auth=auth;
      return ok(auth);
     }catch{memo.until=0;return fail();}
    })();
    caches.set(lane,memo);
    return memo.promise;
  }
- async function getSession(lane){
-   const ready=await read(lane);
+ async function getSession(lane,options){
+   const ready=await read(lane,options?.recheckRejected===true);
    return ready.error?ready:ok({session:ready.data?.session??null});
  }
  async function signInWithPassword(value){
@@ -440,7 +461,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     let result=await read(lane);
     if(result.error)return audioWrite?projectorWriteFailure(result.error.status):result;
     let auth=result.data;
-    if(!auth)return audioWrite?projectorWriteFailure(401):method==='org_quiz_is_admin_check'?ok(false):fail(401);
+    if(!auth)return audioWrite?projectorWriteFailure(401):method==='org_quiz_is_admin_check'?ok(false):workspaceHost(lane)?hostSessionRequired():fail(401);
     if((lobbyRole&&auth.role!==lobbyRole)||(captainInvite&&auth.role!=='player'))return fail(403);
     if(auth.role==='player'){
      if(method==='org_quiz_is_admin_check')return ok(false);
@@ -470,7 +491,10 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const geoState=geography(method,args,auth,headers);
      if(geoState===false)return fail(428);
      const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers,signal});
+     const rejected=auth.role==='host'&&workspaceHost(lane)&&workspaceDeniedReplies.has(r);
+     if(rejected&&rejectHost(lane,auth))root.dispatchEvent(new Event('qwiz-teacher-session-lost'));
      if(audioWrite&&!r.ok)return projectorWriteRefusal(r);
+     if(rejected&&method!=='org_quiz_is_admin_check')return hostSessionRequired();
      if(teamAction&&r.status===409){const denied=await stockTeamFailure(r,teamAction);if(denied)return denied;}
      if(!r.ok){
        if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
@@ -510,7 +534,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  const deniedRpc=()=>off();
  const make=lane=>Object.freeze({rpc:(method,args)=>rpc(lane,method,args),
    auth:Object.freeze({
-     getSession:lane==='presenter'?noSession:()=>getSession(lane),
+     getSession:lane==='presenter'?noSession:options=>getSession(lane,options),
      signInWithPassword:lane==='entry'?signInWithPassword:off,
      signOut:lane==='host'||lane==='entry'?signOut:off,
      signInAnonymously:LOCAL_DURABLE_PARTY&&entry?async()=>{

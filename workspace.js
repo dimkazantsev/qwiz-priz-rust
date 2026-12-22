@@ -77,6 +77,7 @@ function msg(id,text='',isError=false){const el=$(id);if(!el)return;el.textConte
 function disable(id,value){const el=$(id);if(el)el.disabled=value}
 function fmt(x){return Math.round(Number(x)||0).toLocaleString('ru-RU',{maximumFractionDigits:0})}
 async function rpc(method,args={}){
+ const epoch=cabinetEpoch;
  const {data,error}=await state.db.rpc(method,args);
  if(error){
   const failure=new Error(error.message||'Ошибка базы данных');
@@ -84,6 +85,7 @@ async function rpc(method,args={}){
   failure.code=typeof error.code==='string'?error.code:'';
   throw failure;
  }
+ if(epoch!==cabinetEpoch)throw Object.assign(Error('Сеанс преподавателя не подтверждён.'),{status:401,code:'teacher_session_required'});
  return data;
 }
 async function studio(action,p_input={}){return rpc('qwiz_studio',{p_action:action,p_input})}
@@ -100,14 +102,30 @@ function animateView(element,frames,options={}){
 motionPreference.addEventListener?.('change',event=>{if(event.matches)for(const animation of runningMotion.values())animation.cancel()});
 function animatePage(element){animateView(element,[{opacity:.25,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}])}
 function connection(status,text){const el=$('connText');el.dataset.state=status;el.textContent=text;el.title=text;el.setAttribute('aria-label',text)}
-let refreshFeedbackTimer;
+let refreshFeedbackTimer,workspaceBooted=false,initialWorkspacePosition,cabinetEpoch=0;
+function markBuildsUnknown(text){if(!state.buildsReady)$('savedBuilds').innerHTML='<div class="empty" role="status">'+esc(text)+'</div>';}
 async function refreshWorkspace(){
  const button=$('refreshAll');if(button.disabled)return;
  clearTimeout(refreshFeedbackTimer);button.disabled=true;button.setAttribute('aria-busy','true');button.dataset.state='loading';$('refreshLabel').textContent='Обновляем';
- try{await overview();await loadRooms();if(state.roomCode)await refreshLive();
+ try{
+  markBuildsUnknown('Загружаем сохранённые сборки…');
+  let updated;
+  if(!workspaceBooted)updated=await bootWorkspace(initialWorkspacePosition,true);
+  else{
+   await authoriseWorkspace(true);
+   const active=state.activePage;
+   updated=await overview();
+   if(active===state.activePage&&active==='rooms')updated=state.roomCode?!!await refreshLive():await loadRooms();
+   if(active===state.activePage&&active==='insights')updated=$('insightHistory').hidden?await loadInsights():await loadInsightHistory(true);
+   if(active!==state.activePage)updated=false;
+  }
+  if(updated!==true){
+   if(state.teacherAuthLost)throw Object.assign(Error('Войдите как преподаватель на главной.'),{sessionProblem:true});
+   throw Error('Не удалось обновить открытый раздел. Повторите попытку.');
+  }
   button.dataset.state='done';$('refreshLabel').textContent='Готово';connection('ready','Кабинет подключён');
   refreshFeedbackTimer=setTimeout(()=>{delete button.dataset.state;$('refreshLabel').textContent='Обновить'},1600);
- }catch(error){button.dataset.state='error';$('refreshLabel').textContent='Повторить';msg('bankMessage',error.message,true);connection('error','Не удалось обновить кабинет')}
+ }catch(error){markBuildsUnknown(error.sessionProblem?'Войдите как преподаватель, чтобы открыть сохранённые сборки.':'Не удалось загрузить сохранённые сборки. Нажмите «Повторить».');button.dataset.state='error';$('refreshLabel').textContent='Повторить';msg('bankMessage',error.message,true);connection('error',error.sessionProblem?error.message:'Не удалось обновить кабинет')}
  finally{button.disabled=false;button.setAttribute('aria-busy','false')}
 }
 const resumeKey="qwiz-pages:dimkazantsev:qwiz-priz-rust:qwiz-studio-position-v3";
@@ -194,8 +212,9 @@ async function restorePosition(last=readPosition()){
   configureBankModes();
   if(typeof last.mode==='string'&&[...$('bankMode').options].some(o=>o.value===last.mode))$('bankMode').value=last.mode;
   state.bankOffset=Math.max(0,Math.floor(Number(last.bankOffset)||0));
-  if(last.section==='bank')await loadQuestions();
-  if(last.section==='builder'){
+  let read;
+  if(last.section==='bank')read=await section('bank');
+  else if(last.section==='builder'){
    const id=last.buildId&&state.builds.some(b=>b.id===last.buildId)?last.buildId:lastAvailableBuild();
    if(!id)section('builder');
    else if(!await loadBuild(id)){
@@ -204,12 +223,13 @@ async function restorePosition(last=readPosition()){
     section('builder');
    }
   }else if(last.section==='rooms')await enterHostRooms(last);
-  else await section(last.section);
+  else read=await section(last.section);
   const target=Math.max(0,Number(last.scrollY)||0);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   window.scrollTo({top:target,behavior:'instant'});
   // Restore a second time after layout, fonts and asynchronous cards have settled.
   requestAnimationFrame(()=>window.scrollTo({top:target,behavior:'instant'}));
+  return read;
  }finally{restoringView=false;savePosition()}
 }
 function section(section,{loadDirectory=true}={}){
@@ -217,17 +237,20 @@ function section(section,{loadDirectory=true}={}){
  state.activePage=section;for(const id of ['bank','builder','rooms','insights'])$(id+'Page').hidden=id!==section;
  for(const n of all('[data-section]')){const selected=n.dataset.section===section;n.classList.toggle('selected',selected);if(selected)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')}
  animatePage($(section+'Page'));
- if(section==='bank'&&state.buildsReady&&!state.bankLoaded&&!state.bankLoading&&!state.bankTimer)void loadQuestions();
- const roomsRead=section==='rooms'&&loadDirectory?loadRooms():null;if(section==='insights'){if($('insightHistory').hidden)loadInsights();else loadInsightHistory();}if(section==='builder')void ensureLastBuildOpen();
- window.scrollTo({top:0,behavior:'instant'});if(!restoringView)history.replaceState(null,'','#'+section);savePosition();return roomsRead}
+ const read=section==='bank'&&state.buildsReady&&!state.bankLoaded&&!state.bankLoading&&!state.bankTimer?loadQuestions():
+  section==='rooms'&&loadDirectory?loadRooms():section==='insights'?($('insightHistory').hidden?loadInsights():loadInsightHistory()):null;
+ if(section==='builder')void ensureLastBuildOpen();
+ window.scrollTo({top:0,behavior:'instant'});if(!restoringView)history.replaceState(null,'','#'+section);savePosition();return read}
 function createOption(value,label){const n=document.createElement('option');n.value=value;n.textContent=label;return n}
 function fillSelect(select,options,placeholder,selected=''){select.replaceChildren();if(placeholder!==null)select.add(createOption('',placeholder));for(const [value,title]of options)select.add(createOption(value,title));select.value=selected}
 function nameTopic(id){return state.topics.find(t=>t.id===id)?.name||'Все темы'}
 async function overview({loadBank=true}={}){
- const d=await studio('overview');state.topics=d.topics||[];state.builds=d.builds||[];state.buildsReady=true;window.QwizTeamLab?.refreshBuilds();
+ const d=await studio('overview');
+ if(!Array.isArray(d?.topics)||!Array.isArray(d?.builds))throw Error('Сервер не подтвердил список тем и сборок.');
+ state.topics=d.topics;state.builds=d.builds;state.buildsReady=true;window.QwizTeamLab?.refreshBuilds();
  updateSelectors();configureBankModes();renderTopics();renderBuilds();
  state.bankLoaded=false;
- if(loadBank&&state.activePage==='bank')await loadQuestions();
+ return loadBank&&state.activePage==='bank'?loadQuestions():true;
 }
 function updateSelectors(){
  const items=state.topics.map(t=>[t.id,t.name]);
@@ -466,12 +489,13 @@ async function loadQuestions(){
   const totalPages=Math.max(1,Math.ceil(state.questionTotal/limit));
   $('bankPageInfo').textContent='Страница '+(Math.floor(offset/limit)+1)+' из '+totalPages;
   $('bankPrevious').disabled=offset===0;$('bankNext').disabled=offset+limit>=state.questionTotal;
-  renderQuestions();state.bankLoaded=true;savePosition();
+  renderQuestions();state.bankLoaded=true;savePosition();return true;
  }catch(e){
   if(request!==state.bankRequest)return;
   state.questions=[];state.questionTotal=0;showBankCount();
   $('bankItems').innerHTML='<div class="empty">Не удалось загрузить вопросы. Обновите раздел.</div>';
   msg('bankMessage',e?.code==='preview_not_migrated'?'Этот раздел банка пока не подключён к опубликованной версии.':e?.status===401||e?.status===403?'Не удалось подтвердить доступ к банку вопросов.':'Сервер не подтвердил загрузку списка. Повторите попытку.',true);
+  return false;
  }finally{if(request===state.bankRequest)state.bankLoading=false;}
 }
 function disableBankPaging(){$('bankPrevious').disabled=true;$('bankNext').disabled=true;}
@@ -1605,9 +1629,9 @@ let roomsLoadRevision=0, hostRoomListRead=null, hostDirectoryRead=null;
 function readHostRoomList(fresh=false){
  if(!hostRoomListRead||fresh){
   const read=rpc('qwiz_host_rooms').then(rooms=>{
-   const list=Array.isArray(rooms)?rooms:[];
-   if(hostRoomListRead===read)state.hostRooms=list;
-   return list;
+   if(!Array.isArray(rooms))throw Error('Сервер не подтвердил список комнат.');
+   if(hostRoomListRead===read)state.hostRooms=rooms;
+   return rooms;
   }).finally(()=>{if(hostRoomListRead===read)hostRoomListRead=null;});
   hostRoomListRead=read;
  }
@@ -1888,7 +1912,7 @@ async function refreshLive(afterChange=false,automatic=false){
 async function boundedRoomRpc(method,args,timeoutMessage,roomRead=false){
  const controller=new AbortController();
  if(roomRead)state.hostSnapshotController=controller;
- const db=state.db,epoch=state.connectionEpoch,generation=state.roomChannelGeneration;
+ const db=state.db,epoch=state.connectionEpoch,generation=state.roomChannelGeneration,authEpoch=cabinetEpoch;
  const current=()=>state.db===db&&state.connectionEpoch===epoch&&state.roomChannelGeneration===generation&&state.roomCode===args.p_code&&!controller.signal.aborted;
  const call=(name,params,signal=controller.signal)=>{const query=db.rpc(name,params);return typeof query?.abortSignal==='function'?query.abortSignal(signal):query;};
  const request=roomRead&&globalThis.QwizRoomRead
@@ -1908,6 +1932,7 @@ async function boundedRoomRpc(method,args,timeoutMessage,roomRead=false){
    },10000);
   })]);
   if(result?.error)throw Error(result.error.message);
+  if(authEpoch!==cabinetEpoch)throw Error('Сеанс преподавателя не подтверждён.');
   return result?.data;
  }finally{
   clearTimeout(timer);
@@ -2534,8 +2559,8 @@ function insightRoomSnapshot(code,force){
 }
 async function renderInsightRoom(code,force=false){
  const serial=++insightHistorySerial, target=$('insightRoomResults');
- target.replaceChildren();
- if(!code){insightRoomStatus('Завершённых игр в недавнем архиве нет.');return;}
+ if(target.dataset.loadedCode!==code)target.replaceChildren();
+ if(!code){delete target.dataset.loadedCode;target.replaceChildren();insightRoomStatus('Завершённых игр в недавнем архиве нет.');return true;}
  insightRoomStatus('Загружаются итоги игры…');
  try{
   const s=await insightRoomSnapshot(code,force);
@@ -2549,7 +2574,8 @@ async function renderInsightRoom(code,force=false){
   target.innerHTML='<section aria-label="Командный рейтинг"><h3>Команды</h3>'+hostRankRows(teams,'teams')+'</section>'+
    '<section aria-label="Личный рейтинг"><h3>Участники</h3>'+
    (players.length?hostRankRows(players,'players'):'<p class="host-rank-empty">Нет сохранённых личных итогов.</p>')+'</section>';
- }catch(e){if(serial===insightHistorySerial)insightRoomStatus('Не удалось открыть итоги: '+e.message,true)}
+  target.dataset.loadedCode=code;return true;
+ }catch(e){if(serial===insightHistorySerial)insightRoomStatus('Не удалось открыть итоги: '+e.message,true);return false;}
 }
 function loadInsightHistory(force=false){
  if(insightHistoryRead)return insightHistoryRead;
@@ -2564,8 +2590,8 @@ function loadInsightHistory(force=false){
    picker.replaceChildren(...rooms.map(r=>new Option((r.title||'Игра')+' · '+r.code,r.code)));
    $('insightRoomPicker').hidden=!rooms.length;
    if(rooms.some(r=>r.code===choice))picker.value=choice;
-   await renderInsightRoom(picker.value,force);
-  }catch(e){insightRoomStatus('Не удалось загрузить архив: '+e.message,true)}
+   return await renderInsightRoom(picker.value,force);
+  }catch(e){insightRoomStatus('Не удалось загрузить архив: '+e.message,true);return false;}
   finally{reload.disabled=false;insightHistoryRead=null;}
  })();
  return insightHistoryRead;
@@ -2608,15 +2634,16 @@ function loadInsights(){
  reload.disabled=true;
  notice.hidden=false;notice.textContent='Загружаются результаты…';notice.classList.remove('error');
  insightRequest=(async()=>{
-  const previous=state.insights;
-  try{state.insights=verifiedTeacherStats(await rpc('qwiz_teacher_stats'));renderInsights()}
-  catch(e){state.insights=previous;notice.hidden=false;notice.textContent=insightFailureText(e,!!previous);notice.classList.add('error')}
+  const previous=state.insights,epoch=cabinetEpoch;
+  try{state.insights=verifiedTeacherStats(await rpc('qwiz_teacher_stats'));renderInsights();return true;}
+  catch(e){if(epoch===cabinetEpoch)state.insights=previous;notice.hidden=false;notice.textContent=insightFailureText(e,epoch===cabinetEpoch&&!!previous);notice.classList.add('error');return false;}
   finally{reload.disabled=false;insightRequest=null}
  })();
  return insightRequest;
 }
 function renderStudentRanking(){
- const students=state.insights?.students||[], key=$('studentSort').value;
+ if(!state.insights){$('studentRows').replaceChildren();return;}
+ const students=state.insights.students||[], key=$('studentSort').value;
  const rows=students.slice().sort((a,b)=>Number(b[key]||0)-Number(a[key]||0));
  const cell=(label,value)=>'<td role="cell"><span class="insight-cell-label" aria-hidden="true">'+label+'</span><strong>'+value+'</strong></td>';
  const hasAnswers=students.some(x=>Number(x.answers||0)>0);
@@ -2860,7 +2887,7 @@ function workspaceReady(){document.documentElement.classList.remove('studio-star
 async function init(){
  // Read before wiring listeners or awaiting Supabase. The previous code overwrote
  // sessionStorage with the default 'bank' state during initial scroll/layout.
- const savedBeforeBoot=readPosition();
+ initialWorkspacePosition=readPosition();
  restoringView=true;
  initTeamLab();
  wire();
@@ -2870,13 +2897,56 @@ async function init(){
 
  if(!window.supabase?.createClient){
   connection('error','Не удалось подключиться');
-  window.QwizTeamLab?.loadError('Не загрузилась библиотека подключения к Supabase.');
+  markBuildsUnknown('Не удалось подключиться к сохранённым сборкам.');
+  window.QwizTeamLab?.loadError('Не загрузилась библиотека подключения.');
   workspaceReady();return;
  }
  state.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- try{const {data:{session}}=await state.db.auth.getSession();if(!session)throw Error('Войдите как преподаватель на главной.');
-  if(!await rpc('org_quiz_is_admin_check'))throw Error('У вас нет прав преподавателя.');
-  state.accountId=session.user?.id||null;
+ window.addEventListener('qwiz-teacher-session-lost',clearVerifiedCabinet);
+ try{if(!await bootWorkspace(initialWorkspacePosition))connection('error','Не удалось обновить кабинет');}
+ catch(e){
+  restoringView=false;connection('error',e.message);
+  if(!state.buildsReady)window.QwizTeamLab?.loadError(e.message);
+  markBuildsUnknown('Не удалось загрузить сохранённые сборки. Нажмите «Обновить».');
+  $('bankItems').innerHTML='<div class="empty">'+esc(e.message)+(e.sessionProblem?' <a href="./">Вернуться ко входу</a>':'')+'</div>';
+ }
+ finally{workspaceReady()}
+}
+function clearVerifiedCabinet(){
+ if(!state.accountId&&!state.buildsReady)return;
+ ++cabinetEpoch;state.teacherAuthLost=true;state.accountId=null;state.buildsReady=false;state.topics=[];state.builds=[];
+ state.bankRequest++;state.bankLoaded=false;state.bankLoading=false;clearTimeout(state.bankTimer);state.bankTimer=null;
+ state.questions=[];state.questionTotal=0;state.bankGlobalTotal=null;state.bankView=null;disableBankPaging();showBankCount();
+ state.cards=[];state.buildId=null;state.editingQuestion=null;state.editingCard=null;state.selectedCard=null;
+ $('buildTitle').value='';setBuilderView(false);updateSelectors();renderTopics();
+ state.hostRooms=null;state.roomsDirectoryLoaded=false;state.room=null;state.roomCode=null;
+ state.roomChannelGeneration=(state.roomChannelGeneration||0)+1;state.hostSnapshotController?.abort();
+ if(state.channel){(globalThis.QwizRoomEvents?QwizRoomEvents.remove(state.db,state.channel):state.db.removeChannel(state.channel));state.channel=null;}
+ stopAudienceRealtime?.();stopAudienceRealtime=null;setHostRoomView(false);resetHostRoomSettings();
+ state.insights=null;insightRoomReads.clear();++insightHistorySerial;
+ for(const id of ['bankItems','roundCards','hostRoomList','insightMetrics','studentRows','studentChart','groupChart','topicChart','questionChart','insightRoom','insightRoomResults'])$(id).replaceChildren();
+ $('bankItems').innerHTML='<div class="empty">Войдите как преподаватель на главной. <a href="./">Вернуться ко входу</a></div>';
+ $('insightRoomPicker').hidden=true;
+ const notice=$('insightDataNotice');
+ notice.hidden=false;notice.classList.add('error');notice.textContent='Войдите как преподаватель, чтобы открыть результаты.';
+ insightRoomStatus('Войдите как преподаватель, чтобы открыть архив.',true);
+ for(const dialog of all('dialog[open]'))dialog.close();
+ markBuildsUnknown('Войдите как преподаватель, чтобы открыть сохранённые сборки.');
+ connection('error','Войдите как преподаватель на главной.');
+}
+async function authoriseWorkspace(recheckRejected=false,verifyRights=false){
+ if(!state.db)throw Error('Не удалось подключиться к кабинету.');
+ const result=await state.db.auth.getSession({recheckRejected});
+ if(result?.error)throw Error('Не удалось проверить сеанс преподавателя. Повторите попытку.');
+ const id=result?.data?.session?.user?.id;
+ if(!id){clearVerifiedCabinet();throw Object.assign(Error('Войдите как преподаватель на главной.'),{sessionProblem:true});}
+ if(state.accountId&&id!==state.accountId)clearVerifiedCabinet();
+ if((verifyRights||id!==state.accountId)&&!await rpc('org_quiz_is_admin_check'))throw Error('У вас нет прав преподавателя.');
+ state.accountId=id;state.teacherAuthLost=false;
+}
+async function bootWorkspace(savedBeforeBoot,recheckRejected=false){
+  await authoriseWorkspace(recheckRejected,true);
+  restoringView=true;
   connection('ready','Кабинет подключён');
   // Local timeout changes the UI only, and never polls the API.
   const buildsLoadingTimeout=setTimeout(()=>{
@@ -2887,15 +2957,16 @@ async function init(){
   const requested=new URLSearchParams(location.search).get('room')?.toUpperCase();
   // A direct room link or an explicit different section overrides the
   // previous screen. In Rooms, remember the last successful teacher room.
+  let activeRead;
   if(validHostRoom(requested)){
    await enterHostRooms(null,requested);
   }else if(workspaceSections.includes(hash)&&hash!==savedBeforeBoot?.section){
-   if(hash==='rooms')await enterHostRooms();else await section(hash);
+   if(hash==='rooms')await enterHostRooms();else activeRead=await section(hash);
   }else if(savedBeforeBoot){
-   await restorePosition(savedBeforeBoot);
+   activeRead=await restorePosition(savedBeforeBoot);
   }else if(storedHostRoom()||previousHostRoomCode()){
    await enterHostRooms();
-  }else await loadQuestions();
+  }else activeRead=await loadQuestions();
   restoringView=false;savePosition();
   const hostPoll=()=>{
    const cadence=6500+Math.floor(Math.random()*700);
@@ -2933,11 +3004,8 @@ async function init(){
   document.addEventListener('visibilitychange',resumeHostRead);
   window.addEventListener('offline',()=>{state.connectionEpoch=(state.connectionEpoch||0)+1;state.hostRoomVerifiedAt=null;state.hostSnapshotController?.abort();if(roomEventTimer)clearTimeout(roomEventTimer);roomEventTimer=null;});
   window.addEventListener('online',resumeHostRead);
-  }catch(e){
-  restoringView=false;connection('error',e.message);
-  if(!state.buildsReady)window.QwizTeamLab?.loadError(e.message);
-  $('bankItems').innerHTML='<div class="empty">'+esc(e.message)+' <a href="./">Вернуться ко входу</a></div>'
- }
- finally{workspaceReady()}
+  workspaceBooted=true;
+  return state.activePage==='bank'?state.bankLoaded:state.activePage==='rooms'?
+   (state.roomCode?!!state.room&&!state.hostRoomError:!!state.roomsDirectoryLoaded):activeRead!==false;
 }
 window.addEventListener('DOMContentLoaded',init);

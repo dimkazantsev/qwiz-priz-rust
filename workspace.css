@@ -314,6 +314,9 @@ label{font-weight:650;font-size:12px;display:grid;gap:7px;min-width:0}
 .studio-polish .connection[data-state="ready"]::before{background:#639677;box-shadow:0 0 0 4px #63967713}
 .studio-polish .connection[data-state="error"]{color:var(--danger)}
 .studio-polish .connection[data-state="error"]::before{background:var(--danger)}
+@media(min-width:801px){
+ .studio-polish .top-tools .connection[data-state="error"]{min-width:0;max-width:260px;white-space:normal;overflow-wrap:anywhere}
+}
 .studio-polish .top-tools{gap:8px}
 .studio-polish .top-tools .small-button{gap:8px;border-radius:12px;border-color:#e6e0ef;background:#fff;box-shadow:0 2px 3px #26213703}
 .studio-polish .top-tools .ui-icon{width:18px;height:18px;stroke-width:1.7}
@@ -467,6 +470,8 @@ body.studio-polish :is(.page,#hostRoomDirectory)>.page-head{position:relative;is
  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));
  grid-auto-rows:80px;gap:10px;
 }
+#savedBuilds:has(>.empty:only-child){grid-auto-rows:auto}
+#savedBuilds>.empty:only-child{grid-column:1/-1}
 .saved-builds>.saved-build-wrap{
  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;
  align-items:center;gap:2px;min-width:0;padding:0 6px 0 0;
