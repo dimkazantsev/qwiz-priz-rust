@@ -34,6 +34,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
   for(const name of ['qwiz_party_arcade_read','qwiz_roulette_pick','qwiz_arcade_tap_once','qwiz_vote_boost'])playerParty.add(name);
  }
  if(CLASSROOM_CATALOG){
+    ownerParty.add('qwiz_preview_round_sample');
+    ownerParty.add('qwiz_remove_room');
    for(const name of ['qwiz_secret_code_state','qwiz_noise_snapshot']){ownerParty.add(name);playerParty.add(name);projectorParty.add(name);}
    for(const name of ['qwiz_noise_claim','qwiz_noise_submit'])ownerParty.add(name);
    for(const name of ['qwiz_secret_code_submit','qwiz_arcade_play','qwiz_noise_submit','qwiz_geo_read','qwiz_geo_play'])playerParty.add(name);
@@ -43,6 +45,72 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  }
  const codeRe=/^[A-F0-9]{8}$/;
  const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+ const roundSampleRpc='qwiz_preview_round_sample';
+ const stockSampleModes=new Set(['country','picker','colors','symbols','fragments','errors','similar','assemble','multiple','geo','history',
+   'locate','identify','capital','flag','silhouette','neighbour','detective','district']);
+ function exactStockRoundSample(v){
+  return Object.keys(v).sort().join(',')==='p_cinema,p_count,p_modes,p_topic'&&
+   typeof v.p_topic==='string'&&id.test(v.p_topic)&&Number.isInteger(v.p_count)&&v.p_count>=1&&v.p_count<=100&&
+   ['','frames','clips'].includes(v.p_cinema)&&Array.isArray(v.p_modes)&&v.p_modes.length<=stockSampleModes.size&&
+   new Set(v.p_modes).size===v.p_modes.length&&[...v.p_modes].every(mode=>stockSampleModes.has(mode));
+ }
+ function roundSampleFailure(status=0){
+  const message=status===400?'Не удалось проверить настройки раунда для предпросмотра.':
+   status===404?'Предпросмотр из банка пока недоступен на сервере.':
+   'Не удалось получить вопросы для предпросмотра.';
+  return {data:null,error:{status,code:'preview_sample_unavailable',message}};
+ }
+ const removeRoomRpc='qwiz_remove_room',clearArchiveRpc='qwiz_clear_finished_rooms';
+ const witnessPattern=/^[a-f0-9]{64}$/;
+ function exactRoomManagement(method,args){
+  const keys=Object.keys(args).sort().join(',');
+  if(method===removeRoomRpc)return keys==='p_room'&&typeof args.p_room==='string'&&id.test(args.p_room)?'room-remove':null;
+  if(args.p_confirm===false){
+   if(keys==='p_confirm')return 'archive-count';
+   if(keys==='p_confirm,p_prepare'&&args.p_prepare===true)return 'archive-prepare';
+  }else if(args.p_confirm===true&&keys==='p_confirm,p_witness'&&typeof args.p_witness==='string'&&witnessPattern.test(args.p_witness))return 'archive-remove';
+  return null;
+ }
+ function exactRoomManagementResult(operation,value){
+  if(!value||typeof value!=='object'||Array.isArray(value))return false;
+  const keys=Object.keys(value).sort().join(',');
+  if(operation==='room-remove')return keys==='archived,removed'&&value.removed===true&&value.archived===false;
+  if(!Number.isSafeInteger(value.count)||value.count<0)return false;
+  if(operation==='archive-prepare')return keys==='count,deleted,witness'&&value.deleted===false&&
+   typeof value.witness==='string'&&witnessPattern.test(value.witness);
+  return keys==='count,deleted'&&value.deleted===(operation==='archive-remove');
+ }
+ function roomManagementConflict(operation,reason){
+  return (operation==='room-remove'&&reason==='room_active')||
+   (operation==='archive-remove'&&reason==='archive_changed')||
+   (['room-remove','archive-prepare','archive-remove'].includes(operation)&&reason==='room_management_busy');
+ }
+
+ function roomManagementFailure(operation,status=0,reason=null){
+  const message=status===409&&roomManagementConflict(operation,reason)?({
+   room_active:'Комната ещё активна. Дождитесь её закрытия перед удалением.',
+   archive_changed:'Архив изменился. Если хотите очистить его, начните заново и проверьте число игр.',
+   room_management_busy:'Комнаты сейчас меняются. Запустите действие заново, когда они обновятся.'
+  })[reason]:status===404?'Это действие пока недоступно на сервере.':
+   operation==='room-remove'?'Сервер не подтвердил удаление комнаты.':
+   operation==='archive-remove'?'Сервер не подтвердил очистку архива.':
+   'Не удалось получить сведения об архиве с сервера.';
+  return {data:null,error:{status,code:reason&&roomManagementConflict(operation,reason)?reason:'room_management_unavailable',message}};
+ }
+ function exactSavedBuildDelete(value){
+  const input=value?.p_input;
+  return Object.keys(value).sort().join(',')==='p_action,p_input'&&input&&typeof input==='object'&&!Array.isArray(input)&&
+   Object.keys(input).join(',')==='id'&&typeof input.id==='string'&&id.test(input.id);
+ }
+ function confirmedSavedBuildDelete(value,id){
+  return value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).sort().join(',')==='deleted,id'&&
+   value.deleted===true&&value.id===id;
+ }
+ function savedBuildDeleteFailure(status=0){
+  const message=status===409?'Сервер не подтвердил удаление сборки. Если она используется в комнате, сначала завершите игру.':
+   'Сервер не подтвердил удаление сборки.';
+  return {data:null,error:{status,code:'build_delete_unconfirmed',message}};
+ }
  function exactStockTeamAdmin(v){
   const input=v?.p_input;
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
@@ -123,7 +191,11 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  }
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
- const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:'Не удалось подтвердить доступ к локальной игре.'}});
+ const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:!pages?'Не удалось подтвердить доступ к локальной игре.':
+  code==='projector_ticket_unavailable'?'Не удалось подтвердить подключение экрана проектора.':
+  status===401?'Доступ к действию не подтверждён.':status===403?'Нет доступа к этому действию.':
+  status===404?'Это действие пока недоступно в рабочей версии игры.':
+  status===400?'Не удалось проверить параметры действия.':'Не удалось выполнить действие в игре.'}});
  async function stockTeamFailure(response,action){
   let reason;try{const body=await response.json();if(Object.keys(body??{}).length===1)reason=body?.error}catch{}
   const messages=action==='settings'
@@ -519,6 +591,16 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    let promise;
    const start=signal=>promise??=(async()=>{
     if(!args||typeof args!=='object'||Array.isArray(args))return off();
+    const sample=method===roundSampleRpc;
+    if(sample&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
+    if(sample&&!exactStockRoundSample(args))return roundSampleFailure(400);
+    const deletingBuild=method==='qwiz_studio'&&args.p_action==='build_delete';
+    if(deletingBuild&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
+    if(deletingBuild&&!exactSavedBuildDelete(args))return savedBuildDeleteFailure(400);
+    const management=method===removeRoomRpc||method===clearArchiveRpc;
+    if(management&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
+    const managementOperation=management?exactRoomManagement(method,args):null;
+    if(management&&!managementOperation)return roomManagementFailure(method===removeRoomRpc?'room-remove':args.p_confirm===true?'archive-remove':'archive-count',400);
     const teamAction=method==='qwiz_team_admin'?exactStockTeamAdmin(args):null;
     if(method==='qwiz_team_admin'&&!teamAction)return off();
     const scopedLobby=CLASSROOM_CATALOG&&method==='qwiz_lobby_action';
@@ -538,7 +620,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     if(lane==='presenter'){
      if(!projectorParty.has(method)||!codeRe.test(args.p_code??''))return off();
      let ticket;
-     try{ticket=await projectorCredential({code:args.p_code});}catch{return fail(401);}
+     try{ticket=await projectorCredential({code:args.p_code});}catch{return pages?fail(401,'projector_ticket_unavailable'):fail(401);}
      try{
       const binding=pages?projectorTicketState(ticket.ticket):null;
       if(pages&&!binding)return fail(401);
@@ -554,7 +636,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     }
     if(!(LOCAL_DURABLE_PARTY?ownerParty.has(method)||playerParty.has(method):ownerOnly.has(method)))return off();
     let result=await read(lane);
-    if(result.error)return audioWrite?projectorWriteFailure(result.error.status):result;
+    if(result.error)return audioWrite?projectorWriteFailure(result.error.status):
+      managementOperation&&result.error.code==='owner_access_unavailable'?roomManagementFailure(managementOperation,result.error.status):result;
     let auth=result.data;
     if(!auth)return audioWrite?projectorWriteFailure(401):method==='org_quiz_is_admin_check'?ok(false):workspaceHost(lane)?hostSessionRequired(result.sessionStatus):fail(401);
     if((lobbyRole&&auth.role!==lobbyRole)||(captainInvite&&auth.role!=='player'))return fail(403);
@@ -591,14 +674,22 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      if(audioWrite&&!r.ok)return projectorWriteRefusal(r);
      if(rejected&&method!=='org_quiz_is_admin_check')return hostSessionRequired(rejected);
      if(teamAction&&r.status===409){const denied=await stockTeamFailure(r,teamAction);if(denied)return denied;}
+     if(managementOperation&&!r.ok){
+       let reason=null;if(r.status===409){try{reason=(await r.json())?.error}catch{}}
+       return roomManagementFailure(managementOperation,r.status,reason);
+     }
      if(!r.ok){
        if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
-       return teacherRights?teacherFailure('rights',r.status):fail(r.status);
+       return teacherRights?teacherFailure('rights',r.status):sample?roundSampleFailure(r.status):deletingBuild?savedBuildDeleteFailure(r.status):fail(r.status);
      }
      if(geoState&&geo===geoState){
        const tag=r.headers.get('etag');geoState.tag=typeof tag==='string'&&tag.startsWith('"qg:'+geoState.room+':')?tag:null;geoState.operation=null;
      }
      const v=displayCuratedPortrait(method,await r.json());
+     if(deletingBuild&&!confirmedSavedBuildDelete(v,args.p_input.id))return savedBuildDeleteFailure(502);
+     if(managementOperation&&!exactRoomManagementResult(managementOperation,v))return roomManagementFailure(managementOperation,502);
+     if(sample&&(!v||Object.keys(v).join(',')!=='items'||!Array.isArray(v.items)||v.items.length>args.p_count))
+      return roundSampleFailure(502);
      if(audioWrite&&(method==='qwiz_projector_music'?
        !(v&&typeof v.music_enabled==='boolean'&&Object.keys(v).join(',')==='music_enabled'):
        !exactProjectorPreferences(v)))return projectorWriteFailure(502);
@@ -620,7 +711,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        hostState=v;
      }
      return ok(v);
-    }catch(error){return audioWrite?projectorWriteFailure(error?.name==='SyntaxError'?502:0):teacherRights?teacherFailure('rights',0,error):fail();}
+    }catch(error){return audioWrite?projectorWriteFailure(error?.name==='SyntaxError'?502:0):teacherRights?teacherFailure('rights',0,error):sample?roundSampleFailure():managementOperation?roomManagementFailure(managementOperation,error?.name==='SyntaxError'?502:0):deletingBuild?savedBuildDeleteFailure(error?.name==='SyntaxError'?502:0):fail();}
    })();
    return Object.freeze({then:(resolve,reject)=>start().then(resolve,reject),abortSignal:signal=>start(signal)});
  }
@@ -645,6 +736,6 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    createClient(_unusedUrl,_unusedKey,options){return options?.auth?.storageKey?isolated:primary;}
  })});
  if(LOCAL_DURABLE_PARTY)Object.defineProperty(root,'QwizRustRealtime',{value:Object.freeze({
-   enabled:true,nativeRpc:true,endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols}:{}),...(presenter?{projectorCredential}:{})
+   enabled:true,nativeRpc:true,...(CLASSROOM_CATALOG?{archiveConfirmation:true}:{}),endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols}:{}),...(presenter?{projectorCredential}:{})
  })});
 })(globalThis);

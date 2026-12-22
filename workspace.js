@@ -1455,47 +1455,57 @@ async function deleteBuild(id){
 }
 async function deleteRoom(id){
  const room=state.hostRooms?.find(x=>x.id===id);if(!room)return;
+ const account=state.accountId,strict=window.QwizRustRealtime?.archiveConfirmation===true;
  if(!confirm('Безвозвратно удалить комнату «'+room.title+'»? Все ответы, результаты и история этой игры будут удалены. Сборка останется.'))return;
  try{
   const result=await rpc('qwiz_remove_room',{p_room:id});
+  if(state.accountId!==account)return;
+  if(strict&&(result?.removed!==true||result.archived!==false))throw Error('Сервер не подтвердил удаление комнаты.');
   forgetHostRoom(room.code);
   if(state.roomCode===room.code){showRoomDirectory()}
   await loadRooms(true);
-  msg('launchMessage','Комната и все её игровые данные удалены.');
- }catch(error){msg('launchMessage',error.message,true)}
+  if(state.accountId===account)msg('launchMessage','Комната и все её игровые данные удалены.');
+ }catch(error){if(state.accountId===account)msg('launchMessage',error.message,true)}
 }
 let clearingFinishedArchive=false;
 async function clearFinishedArchive(){
  if(clearingFinishedArchive)return;
  clearingFinishedArchive=true;
+ const account=state.accountId,strict=window.QwizRustRealtime?.archiveConfirmation===true;
  const trigger=$('clearFinishedArchive');
  if(trigger){trigger.disabled=true;trigger.setAttribute('aria-busy','true')}
  try{
   // Preview from the server also includes completed rooms previously hidden
   // via qwiz_remove_room. Never rely only on the visible (limit 30) room list.
-  const preview=await rpc('qwiz_clear_finished_rooms',{p_confirm:false});
-  const count=Number(preview?.count)||0;
+  const preview=await rpc('qwiz_clear_finished_rooms',strict?{p_confirm:false,p_prepare:true}:{p_confirm:false});
+  if(state.accountId!==account)return;
+  if(strict&&(!Number.isSafeInteger(preview?.count)||preview.count<0||preview.deleted!==false||
+    typeof preview.witness!=='string'||!/^[a-f0-9]{64}$/.test(preview.witness)))throw Error('Сервер не подтвердил состав архива.');
+  const count=strict?preview.count:Number(preview?.count)||0;
   if(count===0){
-   await loadRooms();
-   msg('launchMessage','Архив уже пуст.');
+   if(!strict)await loadRooms();
+   if(state.accountId===account)msg('launchMessage','Архив уже пуст.');
    return;
   }
   const noun=QwizStage.countLabel(count,{one:'завершённую игру',few:'завершённые игры',many:'завершённых игр',other:'завершённых игр'});
-  const confirmed=window.confirm(
+  const confirmed=window.confirm(strict?
+   'Очистить архив?\n\nБудут безвозвратно удалены завершённые игры и оставшиеся записи истории, включая скрытые ранее сессии, их ответы и результаты. Всего: '+count+'.\n\nДействующие игры, сборки и данные профиля останутся.\n\nОтменить удаление после подтверждения невозможно.':
    'Очистить архив?\n\nБудут безвозвратно удалены '+noun+', включая скрытые ранее сессии, их ответы и результаты.\n\nДействующие игры, сборки и данные профиля останутся.\n\nОтменить удаление после подтверждения невозможно.'
   );
-  if(!confirmed)return;
-  const result=await rpc('qwiz_clear_finished_rooms',{p_confirm:true});
-  const deleted=Number(result?.count)||0;
+  if(!confirmed||state.accountId!==account)return;
+  const result=await rpc('qwiz_clear_finished_rooms',strict?{p_confirm:true,p_witness:preview.witness}:{p_confirm:true});
+  if(state.accountId!==account)return;
+  if(strict&&(result?.deleted!==true||result.count!==count))throw Error('Сервер не подтвердил очистку архива.');
+  const deleted=strict?result.count:Number(result?.count)||0;
   for(const room of state.hostRooms||[])if(room.phase==='finished')forgetHostRoom(room.code);
   if(state.room?.phase==='finished'){
    forgetHostRoom(state.roomCode);
    showRoomDirectory();
   }
   await loadRooms(true);
-  msg('launchMessage','Архив очищен: '+QwizStage.countLabel(deleted,{one:'игра удалена',few:'игры удалены',many:'игр удалено',other:'игр удалено'})+'.');
+  if(state.accountId===account)msg('launchMessage',strict?'Архив очищен. Удалено игр и записей истории: '+deleted+'.':'Архив очищен: '+QwizStage.countLabel(deleted,{one:'игра удалена',few:'игры удалены',many:'игр удалено',other:'игр удалено'})+'.');
  }catch(error){
-  msg('launchMessage',error.message||'Не удалось очистить архив.',true);
+  if(state.accountId===account)msg('launchMessage',error.message||'Не удалось очистить архив.',true);
  }finally{
   clearingFinishedArchive=false;
   const button=$('clearFinishedArchive');
@@ -1628,7 +1638,7 @@ function roomsListMarkup(rooms,archiveCount=null){
  const history=rooms.filter(room=>room.phase==='finished');
  const countKnown=Number.isInteger(archiveCount)&&archiveCount>=0;
  const total=countKnown?archiveCount:history.length;
- const archiveEmpty=countKnown&&total===0;
+ const archiveEmpty=window.QwizRustRealtime?.archiveConfirmation!==true&&countKnown&&total===0;
  const archiveBusy=clearingFinishedArchive;
  const summary=history.length?history.map(roomRowMarkup).join(''):
   '<p class="empty rooms-history-empty">'+(total>0

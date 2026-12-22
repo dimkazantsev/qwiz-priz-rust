@@ -42,12 +42,13 @@ function openJoinQr(code=''){
  if(!dialog.open)dialog.showModal();
 }
 function setup({manualRecovery=false}={}){
+ const nativePages=window.QwizRustRealtime?.pagesTransport===true;
  $('projectionRoom').textContent='';
  $('projectionJoinQr').hidden=true;
  const root=$('projectionMain');
  root.innerHTML='<section class="projection-setup"><div class="projection-eyebrow">КВИЗ-ПРИЗ / ЭКРАН АУДИТОРИИ</div>'+
- '<h1>Присоединяйтесь к игре!</h1><p>'+(manualRecovery?'Укажите другой код комнаты, чтобы вернуться к игре.':'Наведите камеру телефона на QR-код. Код комнаты появится автоматически, когда преподаватель создаст игру.')+'</p>'+
- '<div class="projection-setup-grid"><section class="projection-setup-form" aria-labelledby="projectionActiveTitle">'+
+ '<h1>Присоединяйтесь к игре!</h1><p>'+(nativePages?'Игроки могут открыть страницу входа по QR-коду.':manualRecovery?'Укажите другой код комнаты, чтобы вернуться к игре.':'Наведите камеру телефона на QR-код. Код комнаты появится автоматически, когда преподаватель создаст игру.')+'</p>'+
+ '<div class="projection-setup-grid"><section class="projection-setup-form" aria-labelledby="projectionActiveTitle">'+(nativePages?'<span id="projectionActiveTitle" class="projection-active-label">ЭКРАН ПРОЕКТОРА</span><p id="projectionAutoStatus" class="projection-auto-status" role="status">Откройте экран проектора из кабинета преподавателя: кнопка «Экран аудитории».</p></section>':
  '<div class="projection-current-room"><span id="projectionActiveTitle" class="projection-active-label">ТЕКУЩАЯ ИГРА</span>'+
  '<strong id="projectionActiveCode" class="projection-active-code" aria-live="polite">— — — — — — — —</strong>'+
  '<span id="projectionActiveName" class="projection-active-name">Комната ещё не создана</span></div>'+
@@ -56,14 +57,21 @@ function setup({manualRecovery=false}={}){
  '<details class="projection-manual-choice"><summary>Выбрать другую комнату вручную</summary><form id="projectionJoin" class="projection-switch-form"><label for="projectionCode">Код другой комнаты</label>'+
  '<div class="projection-switch-row"><input id="projectionCode" maxlength="8" pattern="[A-Fa-f0-9]{8}" placeholder="Код комнаты" autocomplete="off" spellcheck="false" inputmode="text">'+
  '<button type="submit">Переключиться</button></div>'+
- '<span id="projectionInputStatus" role="status" aria-live="polite">Вводить код для QR не требуется.</span></form></details></section>'+
+ '<span id="projectionInputStatus" role="status" aria-live="polite">Вводить код для QR не требуется.</span></form></details></section>')+
  '<aside class="projection-quick-qr" aria-labelledby="projectionSetupQrTitle"><span class="projection-quick-qr-eyebrow">БЫСТРЫЙ ВХОД</span>'+
  '<h2 id="projectionSetupQrTitle">Подключиться с телефона</h2>'+
  '<button type="button" id="projectionSetupQrOpen" class="projection-quick-qr-button" aria-label="Увеличить QR-код входа в игру">'+
  '<span id="projectionSetupQrImage" class="projection-quick-qr-image"></span>'+
  '<span id="projectionSetupQrZoomLabel" class="projection-quick-qr-action">Увеличить QR ↗</span></button>'+
- '<p id="projectionSetupQrHint" class="projection-quick-qr-hint">QR открыт сразу. Когда появится игра, ссылка обновится автоматически.</p>'+
+ '<p id="projectionSetupQrHint" class="projection-quick-qr-hint">'+(nativePages?'QR ведёт на страницу входа участника.':'QR открыт сразу. Когда появится игра, ссылка обновится автоматически.')+'</p>'+
  '<a id="projectionSetupQrLink" class="projection-quick-qr-link" target="_blank" rel="noopener">Открыть ссылку игрока ↗</a></aside></div></section>';
+ if(nativePages){
+  const href=joinHref();
+  qr($('projectionSetupQrImage'),href);
+  $('projectionSetupQrLink').href=href;
+  $('projectionSetupQrOpen').onclick=()=>openJoinQr();
+  return;
+ }
  const input=$('projectionCode'),status=$('projectionInputStatus'),hint=$('projectionSetupQrHint');
  let selectedCode='',manualPinned=false,checking=false,manualRequest=0,autoRequest=0;
  let renderedHref='';
@@ -690,6 +698,7 @@ const projectionPollMs=6500;
 function roomFailure(result){
  const status=Number(result?.status??result?.error?.status),error=result?.error;
  if(!error||status>=500)return '';
+ if(error.code==='projector_ticket_unavailable'&&window.QwizRustRealtime?.pagesTransport)return 'Не удалось подключить экран проектора.';
  if(status===401||status===403||error.code==='42501')return 'Доступ к комнате закрыт.';
  if(error.code!=='P0001')return '';
  const message=String(error.message||'').trim().replace(/[.!]$/,'');
@@ -721,7 +730,7 @@ function leaveUnavailableProjection(code,message){
  const next=new URL(location.href);next.searchParams.delete('room');next.hash='';
  history.replaceState(history.state,'',next.href);
  setup({manualRecovery:true});
- showError(message+' Введите код действующей игры.');
+ showError(window.QwizRustRealtime?.pagesTransport?message:message+' Введите код действующей игры.');
 }
 async function refresh({queueIfChecking=true}={}){
  if(!ctx.client||!room||!navigator.onLine||(ctx.retryAt||0)>Date.now())return;
