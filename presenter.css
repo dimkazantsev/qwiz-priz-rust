@@ -1977,3 +1977,42 @@ body:fullscreen .projection-shell{height:100dvh}
 
 /* Shared thematic cover; keep full title and countdown inside the projection. */
 #projectionMain .projection-intro-card h1{max-width:100%;text-wrap:balance;overflow-wrap:anywhere;min-width:0;font-size:clamp(28px,min(5.5vw,8dvh),105px)}
+
+/* Cinema only: fit media into the actual body after reserving the full answers.
+   The unclipped natural tracks do not let an image cross into a choice row. */
+@media(min-width:701px){
+ #projectionMain .projection-question-only .projection-question-viewport:has(>.projection-question-flow[data-cinema-fit]){
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ }
+ #projectionMain .projection-question-only .projection-question-viewport>.projection-question-flow[data-cinema-fit],
+ #projectionMain .projection-question-only.is-cinema-still.is-result .projection-question-flow[data-cinema-fit]{
+  height:auto;grid-template-rows:auto auto max-content;
+ }
+ #projectionMain .projection-question-only .projection-question-flow[data-cinema-fit] .projection-question-outcome{
+  height:auto;
+ }
+ #projectionMain .projection-question-only .projection-question-flow[data-cinema-fit] .projection-public-options{
+  height:auto;grid-auto-rows:minmax(min-content,1fr);
+ }
+ #projectionMain .projection-question-only .projection-question-flow[data-cinema-fit] .projection-public-options .projection-option{
+  height:auto;
+ }
+ #projectionMain .projection-question-only .projection-question-flow[data-cinema-fit]>.qwiz-rutube.projection-video{
+  --rutube-height-limit:min(38dvh,520px,var(--projection-cinema-media-limit,520px));
+ }
+ #projectionMain .projection-question-only .projection-question-flow[data-cinema-fit]>.qwiz-cinema-fallback.projection-video{
+  width:min(100%,680px,calc(min(32dvh,var(--projection-cinema-media-limit,520px)) * 16 / 9));max-height:none;
+ }
+ #projectionMain .projection-question-only.is-cinema-still.is-result .projection-question-flow[data-cinema-fit]>.question-frame,
+ #projectionMain .projection-question-only.is-cinema-still.is-result .projection-question-flow[data-cinema-fit]>.question-frame .question-picture{
+  height:auto!important;max-height:none!important;flex:none;
+ }
+ #projectionMain .projection-question-only.is-cinema-still.is-result .projection-question-flow[data-cinema-fit]>.question-frame .question-picture>img{
+  max-height:min(22dvh,var(--projection-cinema-media-limit,520px))!important;
+ }
+ #projectionMain .projection-question-only.is-result .projection-question-flow[data-cinema-compact] .projection-answer-reveal{
+  padding:clamp(10px,2dvh,17px);gap:clamp(7px,1.3dvh,12px);
+ }
+ #projectionMain .projection-question-only.is-result .projection-question-flow[data-cinema-compact] .projection-answer-single{min-height:0}
+ #projectionMain .projection-question-only.is-result .projection-question-flow[data-cinema-compact] .projection-answer-explanation{max-width:100%}
+}

@@ -270,7 +270,9 @@ function questionScene(state){
  // Real media, assembly and masked flags retain their full question art.
  const hasVisual=Boolean(q.media_url||q.illustration_url||q.flag_visual?.type||q.flag_assembly)&&!QwizStage.rutubeSegment(q.media_url);
  const frame=media||selectingFlag||hideFiller||q.flag_assembly||!hasVisual?'':QwizStage.illustration(q,state.phase==='result'?state.answer:null);
- const cinemaStill=q.kind==='single'&&Boolean(frame)&&[q.topic,q.round_title].some(t=>/^(?:Стоп-кадр:\s*)?Кино и мультфильмы$/iu.test(String(t||'').trim()));
+ // Native projector snapshots may omit the round title for a curated still.
+ const cinemaSource=state.phase==='result'&&/^https:\/\/dimkazantsev\.github\.io\/ORG\/next\/media\/cinema\/[a-z0-9][a-z0-9.-]*\.(?:jpg|png|webp)$/.test(q.illustration_url||'');
+ const cinemaStill=q.kind==='single'&&Boolean(frame)&&(cinemaSource||[q.topic,q.round_title].some(t=>/^(?:Стоп-кадр:\s*)?Кино и мультфильмы$/iu.test(String(t||'').trim())));
  const assemblyColors=''; // Swatches are the actual answer choices; no duplicate text palette.
  const top='<div class="projection-topline"><div><span class="projection-count">'+escapeText(q.round_title||q.topic||'Раунд вопросов')+
   '</span><p class="question-step">Вопрос '+(state.index+1)+' <span>/ '+state.total+'</span></p></div>'+
@@ -395,19 +397,39 @@ function questionScene(state){
    const flow=scene.querySelector('.projection-question-flow');
    if(viewport&&flow){
     flow.style.zoom='1';
-    const w=Math.max(100,viewport.clientWidth-8),h=Math.max(100,viewport.clientHeight-8);
-    const measure=()=>({w:Math.max(flow.scrollWidth,flow.getBoundingClientRect().width),
-       h:Math.max(flow.scrollHeight,flow.getBoundingClientRect().height)});
-    const m=measure();
-    let zoom=Math.min(1,w/Math.max(1,m.w),h/Math.max(1,m.h));
-    zoom=Math.max(.08,zoom);
-    flow.style.zoom=String(zoom);
-    for(let i=0;i<4;i++){
-     const rect=flow.getBoundingClientRect();
-     const next=Math.min(1,w/Math.max(1,rect.width),h/Math.max(1,rect.height));
-     if(next>=.995)break;
-     zoom=Math.max(.08,zoom*next*.985);
+    const cinema=flow.querySelector(':scope > .qwiz-rutube,:scope > .qwiz-cinema-fallback')||
+      (scene.matches('.is-cinema-still.is-result')?flow.querySelector(':scope > .question-frame'):null);
+    let zoom=1;
+    if(cinema){
+     // Give the title and complete answers their natural tracks first.
+     // On very shallow screens only the question body may scroll.
+     flow.dataset.cinemaFit='';
+     const gap=parseFloat(getComputedStyle(flow).rowGap)||0;
+     const reveal=cinema.matches('.question-frame'),minimum=reveal?72:96;
+     const available=()=>viewport.clientHeight-flow.firstElementChild.offsetHeight-flow.lastElementChild.offsetHeight-2*gap-2;
+     flow.removeAttribute('data-cinema-compact');
+     if(reveal&&available()<minimum)flow.dataset.cinemaCompact='';
+     const space=available();
+     const visual=cinema.querySelector('.rutube-screen,.question-picture img')||cinema;
+     for(let i=0;i<2;i++){
+      const decoration=cinema.offsetHeight-visual.offsetHeight;
+      flow.style.setProperty('--projection-cinema-media-limit',Math.max(minimum,space-decoration)+'px');
+     }
+    }else{
+     const w=Math.max(100,viewport.clientWidth-8),h=Math.max(100,viewport.clientHeight-8);
+     const measure=()=>({w:Math.max(flow.scrollWidth,flow.getBoundingClientRect().width),
+        h:Math.max(flow.scrollHeight,flow.getBoundingClientRect().height)});
+     const m=measure();
+     zoom=Math.min(1,w/Math.max(1,m.w),h/Math.max(1,m.h));
+     zoom=Math.max(.08,zoom);
      flow.style.zoom=String(zoom);
+     for(let i=0;i<4;i++){
+      const rect=flow.getBoundingClientRect();
+      const next=Math.min(1,w/Math.max(1,rect.width),h/Math.max(1,rect.height));
+      if(next>=.995)break;
+      zoom=Math.max(.08,zoom*next*.985);
+      flow.style.zoom=String(zoom);
+     }
     }
     scene.dataset.fittedZoom=zoom.toFixed(3);
     // Commit the finished geometry before revealing the new question/answer.
