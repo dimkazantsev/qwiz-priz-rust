@@ -511,14 +511,15 @@ window.addEventListener('pagehide',()=>{questionAudioNode?.pause();questionAudio
 function applyProjectionSettings(settings){
  const state=questionAudioState;
  if(!settings)return;
- const sound=Boolean(settings.sound_enabled),volume=Number(settings.volume);
- const theme=!window.QwizNoiseRound?.isNoise(state)&&sound&&Boolean(settings.music_enabled)&&!(state?.phase==='question'&&state.question?.kind==='audio');
- if(theme){QwizStage.audio.startTheme()}else if(QwizStage.audio.themeWanted){QwizStage.audio.stopTheme()}
- if(Number.isFinite(volume))QwizStage.audio.setVolume(Math.max(0,Math.min(1,volume/100)));
- if(QwizStage.audio.enabled!==sound){
-   if(!sound)QwizStage.audio.stopMusic();
-   QwizStage.audio.enabled=sound;
+ const audio=QwizStage.audio;
+ const sound=!cardPreview&&query.get('embedded')!=='1'&&Boolean(settings.sound_enabled),volume=Number(settings.volume);
+ if(Number.isFinite(volume))audio.setVolume(Math.max(0,Math.min(1,volume/100)));
+ if(audio.enabled!==sound){
+   audio.enabled=sound;
+   if(!sound)audio.stop();
  }
+ const theme=sound&&Boolean(settings.music_enabled)&&!window.QwizNoiseRound?.isNoise(state)&&!(state?.phase==='question'&&state.question?.kind==='audio');
+ if(theme){audio.startTheme()}else if(audio.themeWanted){audio.stopTheme()}
 }
 let latestCinemaProjectionState=null;
 let cinemaReadyPending=null;

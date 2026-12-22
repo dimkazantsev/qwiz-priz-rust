@@ -94,6 +94,33 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
   if(shape==='p_room,p_volume'&&Number.isInteger(args.p_volume)&&args.p_volume>=0&&args.p_volume<=100)return 'write';
   return null;
  }
+ function exactProjectorPreferences(v){
+  return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')==='music_enabled,sound_enabled,volume'
+    &&typeof v.sound_enabled==='boolean'&&typeof v.music_enabled==='boolean'
+    &&Number.isInteger(v.volume)&&v.volume>=0&&v.volume<=100;
+ }
+ function projectorWriteFailure(status=0,reason=null){
+  const stale=status===409&&reason==='projector_room_not_current';
+  const denied=stale?'projector_room_not_current':status===401?'projector_auth_required':
+    status===0?'projector_network_failed':status===409?'projector_write_conflict':
+    status===502?'projector_bad_response':'projector_write_denied';
+  const messages={
+    projector_room_not_current:'Настройки звука можно менять только в текущей активной комнате. Откройте её или создайте новую.',
+    projector_auth_required:'Не удалось подтвердить сессию преподавателя. Войдите снова и повторите изменение.',
+    projector_network_failed:'Не удалось связаться с сервером игры. Проверьте подключение и повторите изменение.',
+    projector_write_conflict:'Настройки звука не сохранены. Обновите открытую комнату и повторите изменение.',
+    projector_bad_response:'Сервер игры не подтвердил изменение настроек звука. Попробуйте позже.',
+    projector_write_denied:'Не удалось сохранить настройки звука в этой комнате.',
+  };
+  return {data:null,error:{status,code:denied,message:messages[denied]}};
+ }
+ async function projectorWriteRefusal(response){
+  let reason=null;
+  if(response.status===409){
+   try{const body=await response.json();if(Object.keys(body??{}).join(',')==='error'&&body?.error==='projector_room_not_current')reason=body.error;}catch{}
+  }
+  return projectorWriteFailure(response.status,reason);
+ }
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
  const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:'Не удалось подтвердить доступ к локальной игре.'}});
@@ -393,7 +420,10 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const qr=stockCaptainQr(args.p_code);
      if(!exactStockCaptainInvite(args)||qr?.team!==args.p_team||qr?.inviter!==args.p_inviter)return off();
     }
-    if((method==='qwiz_projector_settings'||method==='qwiz_projector_music')&&!exactStockProjectorAudio(method,args))return off();
+    const audioRpc=method==='qwiz_projector_settings'||method==='qwiz_projector_music';
+    const audioOperation=audioRpc?exactStockProjectorAudio(method,args):null;
+    if(audioRpc&&!audioOperation)return off();
+    const audioWrite=audioOperation==='write';
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
     if(lane==='presenter'){
@@ -408,9 +438,9 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     }
     if(!(LOCAL_DURABLE_PARTY?ownerParty.has(method)||playerParty.has(method):ownerOnly.has(method)))return off();
     let result=await read(lane);
-    if(result.error)return result;
+    if(result.error)return audioWrite?projectorWriteFailure(result.error.status):result;
     let auth=result.data;
-    if(!auth)return method==='org_quiz_is_admin_check'?ok(false):fail(401);
+    if(!auth)return audioWrite?projectorWriteFailure(401):method==='org_quiz_is_admin_check'?ok(false):fail(401);
     if((lobbyRole&&auth.role!==lobbyRole)||(captainInvite&&auth.role!=='player'))return fail(403);
     if(auth.role==='player'){
      if(method==='org_quiz_is_admin_check')return ok(false);
@@ -440,6 +470,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const geoState=geography(method,args,auth,headers);
      if(geoState===false)return fail(428);
      const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers,signal});
+     if(audioWrite&&!r.ok)return projectorWriteRefusal(r);
      if(teamAction&&r.status===409){const denied=await stockTeamFailure(r,teamAction);if(denied)return denied;}
      if(!r.ok){
        if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
@@ -449,6 +480,9 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        const tag=r.headers.get('etag');geoState.tag=typeof tag==='string'&&tag.startsWith('"qg:'+geoState.room+':')?tag:null;geoState.operation=null;
      }
      const v=displayCuratedPortrait(method,await r.json());
+     if(audioWrite&&(method==='qwiz_projector_music'?
+       !(v&&typeof v.music_enabled==='boolean'&&Object.keys(v).join(',')==='music_enabled'):
+       !exactProjectorPreferences(v)))return projectorWriteFailure(502);
      if(teacherRights&&typeof v!=='boolean')return teacherFailure('rights');
      if(auth.role==='host'&&['qwiz_prepare_room','qwiz_prepare_room_mode'].includes(method)&&v?._pilot_editor_deck){
        const deck=v._pilot_editor_deck;
@@ -467,7 +501,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        hostState=v;
      }
      return ok(v);
-    }catch(error){return teacherRights?teacherFailure('rights',0,error):fail();}
+    }catch(error){return audioWrite?projectorWriteFailure(error?.name==='SyntaxError'?502:0):teacherRights?teacherFailure('rights',0,error):fail();}
    })();
    return Object.freeze({then:(resolve,reject)=>start().then(resolve,reject),abortSignal:signal=>start(signal)});
  }
