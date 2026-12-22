@@ -66,6 +66,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    const n=Array.from(input.name.replace(/^ +| +$/g,'')).length;
    return n>=3&&n<=40?'player':null;
   }
+  if(v.p_action==='transfer'&&keys==='player_id'&&captainUuid(input.player_id))return 'player';
   if(v.p_action==='elect'&&keys==='player_id'&&typeof input.player_id==='string'&&id.test(input.player_id))return 'player';
   return null;
  }
