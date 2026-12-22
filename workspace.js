@@ -1605,8 +1605,23 @@ async function saveBuild(){
   buildSaveNotice(e?.message||'Не удалось сохранить сборку.',true);
  }finally{$('composer').inert=false;disable('saveBuild',false);updateBuildToolbar()}
 }
+function ownerRoomPhaseLabel(room,fallback=QwizStage.phaseLabel(room.phase)){
+ const entry=room.availability;
+ if(room.phase==='finished'||!entry||Array.isArray(entry))return fallback;
+ if(entry.runtime==='expired'&&entry.admission==='closed')return 'Срок комнаты истёк';
+ if(room.phase==='lobby'&&entry.runtime==='open'&&entry.admission==='closed')return 'Лобби · вход закрыт';
+ if(room.phase==='lobby'&&entry.runtime==='unknown'&&entry.admission==='unknown')return 'Статус входа неизвестен';
+ return fallback;
+}
+function ownerRoomAvailabilityNotice(room){
+ const text=ownerRoomPhaseLabel(room,null);
+ if(!text)return '';
+ return room.availability.runtime==='expired'
+  ?text+'. Чтобы пригласить участников, создайте новую комнату из сборки.'
+  :text+'.';
+}
 function roomRowMarkup(room){
- return '<article class="room-row"><div><div class="question-meta"><span class="chip">'+esc(QwizStage.phaseLabel(room.phase))+'</span><span class="chip lilac">'+esc(room.code)+'</span></div><h3>'+esc(QwizStage.capitalize(room.title))+'</h3><p>'+esc(QwizStage.countLabel(room.players,{one:'участник',few:'участника',many:'участников',other:'участника'}))+' · '+esc(QwizStage.countLabel(room.teams,{one:'команда',few:'команды',many:'команд',other:'команды'}))+'</p></div><div class="room-row-actions"><button class="primary-button" data-room="'+esc(room.code)+'">'+(room.phase==='finished'?'Итоги →':'Открыть →')+'</button><button type="button" class="card-trash" data-delete-room="'+esc(room.id)+'" title="Удалить комнату" aria-label="Удалить комнату '+esc(room.title)+'">'+trashSvg+'</button></div></article>';
+ return '<article class="room-row"><div><div class="question-meta"><span class="chip">'+esc(ownerRoomPhaseLabel(room))+'</span><span class="chip lilac">'+esc(room.code)+'</span></div><h3>'+esc(QwizStage.capitalize(room.title))+'</h3><p>'+esc(QwizStage.countLabel(room.players,{one:'участник',few:'участника',many:'участников',other:'участника'}))+' · '+esc(QwizStage.countLabel(room.teams,{one:'команда',few:'команды',many:'команд',other:'команды'}))+'</p></div><div class="room-row-actions"><button class="primary-button" data-room="'+esc(room.code)+'">'+(room.phase==='finished'?'Итоги →':'Открыть →')+'</button><button type="button" class="card-trash" data-delete-room="'+esc(room.id)+'" title="Удалить комнату" aria-label="Удалить комнату '+esc(room.title)+'">'+trashSvg+'</button></div></article>';
 }
 function roomsListMarkup(rooms,archiveCount=null){
  const current=rooms.filter(room=>room.phase!=='finished');
@@ -1953,7 +1968,7 @@ async function readLiveRoom(code){
   if(s.host===false)throw Error('Нет доступа к комнате');
   state.hostRoomError=null;state.hostRoomVerifiedAt=Date.now();
   if(s.server_now)state.clockOffset=Date.parse(s.server_now)-Date.now();
-  state.room=s;renderLive(s);msg('liveMessage','');
+  state.room=s;renderLive(s);msg('liveMessage',ownerRoomAvailabilityNotice(s));
   return s;
  }catch(e){
   if(current()){state.hostRoomError=e.message;msg('liveMessage',e.message,true);}
@@ -2074,7 +2089,7 @@ function renderLive(s){
  if(liveClockOn)QwizStage.updateClock(s,state.clockOffset,document,'liveTimer',false);
 $('activeRoomName').textContent=s.title;$('activeRoomCode').textContent=s.code;
  updateHostText('livePlayers',(s.players||[]).length);updateHostText('liveTeams',(s.teams||[]).length);
- updateHostText('livePhase',s.phase==='intermission'?(s.activity?.title||QwizStage.phaseLabel(s.phase)):QwizStage.phaseLabel(s.phase));
+ updateHostText('livePhase',ownerRoomPhaseLabel(s,s.phase==='intermission'?(s.activity?.title||QwizStage.phaseLabel(s.phase)):QwizStage.phaseLabel(s.phase)));
  updateHostText('liveAnswers',s.answers_count||0);
  $('liveStart').hidden=false;$('liveStart').disabled=!['lobby','finished'].includes(s.phase);
  QwizStage.iconLabel($('liveStart'),s.phase==='finished'?'Повторить игру':'Начать',s.phase==='finished'?'refresh':'play');
