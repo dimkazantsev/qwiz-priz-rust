@@ -48,11 +48,20 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
     ||typeof v.p_room!=='string'||!id.test(v.p_room))return null;
   const keys=Object.keys(input).sort().join(',');
-  if(v.p_action==='settings'&&keys==='count,mode'&&input.mode==='random'
+  if(v.p_action==='settings'&&keys==='count,mode'&&(input.mode==='random'||input.mode==='election')
     &&Number.isInteger(input.count)&&input.count>=1&&input.count<=15)return 'settings';
   if(v.p_action==='shuffle'&&keys==='')return 'shuffle';
   if(v.p_action==='move'&&keys==='player_id,team_id'&&typeof input.player_id==='string'&&id.test(input.player_id)
     &&(input.team_id===null||(typeof input.team_id==='string'&&id.test(input.team_id))))return 'move';
+  return null;
+ }
+ function exactStockElectionLobby(v){
+  const input=v?.p_input;
+  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(v).sort().join(',')!=='p_action,p_input,p_room'
+    ||typeof v.p_room!=='string'||!id.test(v.p_room))return null;
+  const keys=Object.keys(input).sort().join(',');
+  if((v.p_action==='confirm'||v.p_action==='restart_election')&&keys==='')return 'host';
+  if(v.p_action==='elect'&&keys==='player_id'&&typeof input.player_id==='string'&&id.test(input.player_id))return 'player';
   return null;
  }
  function exactStockProjectorAudio(method,args){
@@ -73,7 +82,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    ?(reason==='team_lobby_locked'
      ?'Число команд можно изменить только в пустой комнате до её запуска и подтверждения команд.'
      :reason==='team_window_limit'?'Для этого числа команд не хватает отведённого времени. Укажите меньше команд.':null)
-   :reason==='team_roster_locked'?'Составы можно менять только в текущем лобби со случайным распределением, до подтверждения команд.':null;
+   :reason==='team_roster_locked'?'Составы можно менять только в текущем лобби до подтверждения команд.':null;
   return messages?{data:null,error:{status:409,code:reason,message:messages}}:null;
  }
  const ok=data=>({data,error:null});
@@ -353,6 +362,9 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     if(!args||typeof args!=='object'||Array.isArray(args))return off();
     const teamAction=method==='qwiz_team_admin'?exactStockTeamAdmin(args):null;
     if(method==='qwiz_team_admin'&&!teamAction)return off();
+    const scopedLobby=CLASSROOM_CATALOG&&method==='qwiz_lobby_action';
+    const lobbyRole=scopedLobby?exactStockElectionLobby(args):null;
+    if(scopedLobby&&!lobbyRole)return off();
     if((method==='qwiz_projector_settings'||method==='qwiz_projector_music')&&!exactStockProjectorAudio(method,args))return off();
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
@@ -371,6 +383,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     if(result.error)return result;
     let auth=result.data;
     if(!auth)return method==='org_quiz_is_admin_check'?ok(false):fail(401);
+    if(lobbyRole&&auth.role!==lobbyRole)return fail(403);
     if(auth.role==='player'){
      if(method==='org_quiz_is_admin_check')return ok(false);
      if(!playerParty.has(method))return off();
