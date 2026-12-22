@@ -38,13 +38,27 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    for(const name of ['qwiz_noise_claim','qwiz_noise_submit'])ownerParty.add(name);
    for(const name of ['qwiz_secret_code_submit','qwiz_arcade_play','qwiz_noise_submit','qwiz_geo_read','qwiz_geo_play'])playerParty.add(name);
    ownerParty.add('qwiz_geo_projection');projectorParty.add('qwiz_geo_projection');projectorParty.add('qwiz_cinema_ready');
-   ownerParty.add('qwiz_geo_catalog');ownerParty.add('qwiz_geo_questions');ownerParty.add('qwiz_teacher_stats');
+   ownerParty.add('qwiz_geo_catalog');ownerParty.add('qwiz_geo_questions');ownerParty.add('qwiz_teacher_stats');ownerParty.add('qwiz_team_admin');
  }
  const codeRe=/^[A-F0-9]{8}$/;
  const id=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+ function exactStockRandomTeams(v){
+  const input=v?.p_input;
+  return !!input&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(v).sort().join(',')==='p_action,p_input,p_room'
+   && v.p_action==='settings'&& typeof v.p_room==='string' && id.test(v.p_room)
+   && Object.keys(input).sort().join(',')==='count,mode'&&input.mode==='random'
+   && Number.isInteger(input.count)&&input.count>=1&&input.count<=15;
+ }
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
  const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:'Не удалось подтвердить доступ к локальной игре.'}});
+ async function stockTeamFailure(response){
+  let reason;try{const body=await response.json();if(Object.keys(body??{}).length===1)reason=body?.error}catch{}
+  const messages=reason==='team_lobby_locked'
+   ?'Число команд можно изменить только в пустой комнате до её запуска и подтверждения команд.'
+   :reason==='team_window_limit'?'Для этого числа команд не хватает отведённого времени. Укажите меньше команд.':null;
+  return messages?{data:null,error:{status:409,code:reason,message:messages}}:null;
+ }
  const ok=data=>({data,error:null});
  const off=async()=>fail(404,'preview_not_migrated');
  const request=(path,body,init={})=>root.fetch(new URL(path,loc.origin),{
@@ -320,6 +334,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    let promise;
    const start=signal=>promise??=(async()=>{
     if(!args||typeof args!=='object'||Array.isArray(args))return off();
+    if(method==='qwiz_team_admin'&&!exactStockRandomTeams(args))return off();
     if(method==='org_quiz_is_admin_check'&&Object.keys(args).length>0)return fail(400);
     if(signal?.aborted)return fail();
     if(lane==='presenter'){
@@ -365,6 +380,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const geoState=geography(method,args,auth,headers);
      if(geoState===false)return fail(428);
      const r=await sendRequest('/rest/v1/rpc/'+method,args,{headers,signal});
+     if(method==='qwiz_team_admin'&&r.status===409){const denied=await stockTeamFailure(r);if(denied)return denied;}
      if(!r.ok){
        if(geoState&&[409,428].includes(r.status)){geoState.tag=geoState.operation=null;}
        return teacherRights?teacherFailure('rights',r.status):fail(r.status);
