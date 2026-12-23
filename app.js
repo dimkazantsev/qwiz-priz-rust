@@ -407,7 +407,23 @@ async function enterStudio(){location.assign(new URL('./workspace.html',location
 /* Legacy studio kept for compatibility; the v4 workspace handles the teacher's tasks. */
 showScreen('studio');tab('library');await loadCatalog();
  const code=storage.get('host-room');if(code){ctx.roomCode=code;await refreshRoom(false);if(ctx.room)tab('room')}}
+function teacherExitLanding(pending){
+ teacherSession(null);showScreen('home');setRole('host');
+ notice('loginNotice',pending?'Кабинет закрыт в этой вкладке. Сервер не подтвердил выход. Можно повторить выход или войти заново.':'Вы вышли из кабинета преподавателя.',pending?'':'success');
+ if(pending){
+  const retry=document.createElement('button');retry.type='button';retry.className='session-switch';retry.id='retryTeacherExit';
+  retry.textContent='Повторить выход';retry.onclick=()=>{retry.disabled=true;void logout()};$('loginNotice').append(' ',retry);
+ }
+ $('loginEmail').focus();
+}
 async function logout(){if(!ctx.client)return;busy($('changeTeacherAccount'),true);
+ if(window.QwizRustRealtime?.pagesTransport===true){
+  ++startupGeneration;stopStartupRecovery();teacherSession(null);
+  try{const r=await ctx.teacherClient.auth.signOut();teacherExitLanding(!r||!!r.error);}
+  catch{teacherExitLanding(true);}
+  finally{busy($('changeTeacherAccount'),false);}
+  return;
+ }
  try{const {error}=await ctx.teacherClient.auth.signOut({scope:'local'});if(error)throw error;teacherSession(null);cleanupRoom();storage.del('host-room');showScreen('home');setRole('host');$('loginEmail').focus();notice('loginNotice','Можно войти в другой аккаунт.','success')}
  catch(error){notice('loginNotice',error.message,'error')}
  finally{busy($('changeTeacherAccount'),false)}
@@ -1369,6 +1385,15 @@ async function openPresenterWindow(){
 
 async function init(){attach();QwizStage.decorateControls();if(!window.supabase?.createClient){notice('joinNotice','Не удалось подключиться к игре. Проверьте подключение к интернету.','error');notice('loginNotice','Не удалось подключиться к игре.','error');return}
  ctx.teacherClient=window.supabase.createClient(URL_SUPABASE,KEY_SUPABASE);ctx.client=ctx.teacherClient;
+ if(window.QwizRustRealtime?.pagesTransport===true){
+  const tag=location.hash,here=tag==='#teacher-exit-pending'||tag==='#teacher-signed-out';
+  const requested=QwizTeams.intent();
+  if(here||(!requested.room&&!storedPlayerRoom()&&storage.get('entry-role')==='host'&&window.QwizRustRealtime.localTeacherExitPending?.())){
+   teacherExitLanding(here?tag==='#teacher-exit-pending':true);
+   if(here)history.replaceState(null,'',location.pathname+location.search);
+   return;
+  }
+ }
  await restore();
 }
 function initStudentPreview(){

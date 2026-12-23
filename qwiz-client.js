@@ -299,6 +299,13 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  const ownerResumeSlot='qwiz-pages-owner-resume-v1:'+mount, memberProofSlot='qwiz-pages-key-ref-member';
  const challengeShape=/^[A-Za-z0-9_-]{43}$/;
  let ownerEpoch=0,memberTravelEpoch=0,endingOwner=false,ownerLogoutUnconfirmed=false;
+ // A local intent bit is not a credential. Never send it or clear the player's state.
+ const exitSlot='qwiz-pages-owner-exit-pending:'+mount;
+ function blockOwnerResume(block){
+   ownerLogoutUnconfirmed=block;
+   try{if(block)root.sessionStorage.setItem(exitSlot,'1');else root.sessionStorage.removeItem(exitSlot);}catch{}
+ }
+ if(pages)try{ownerLogoutUnconfirmed=root.sessionStorage.getItem(exitSlot)==='1';}catch{}
  function ownerResume(value){
    try{
      const storage=root.sessionStorage,ref=storage.getItem(memberProofSlot);
@@ -420,7 +427,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    message:kind==='local_proof_missing'?'В этой вкладке нет подтверждения входа.':kind==='server_session_unconfirmed'?'Сервер не подтвердил сеанс преподавателя.':'Сеанс преподавателя не подтверждён.'}};}
  function read(lane,recheckRejected=false){
    const ownerRead=!!pages&&lane!=='player';
-   if(ownerRead&&(endingOwner||ownerLogoutUnconfirmed&&!recheckRejected))return Promise.resolve(fail(409));
+   if(ownerRead&&endingOwner)return Promise.resolve(fail(409));
+   if(ownerRead&&ownerLogoutUnconfirmed)return Promise.resolve({...ok(null),sessionStatus:'local_exit_pending'});
    if(change&&lane!=='player')return change.then(()=>read(lane,recheckRejected));
    if(guestChange&&lane!=='host')return guestChange.then(()=>read(lane,recheckRejected));
    const previous=caches.get(lane);
@@ -450,7 +458,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      const auth=decode(await r.json(),lane==='entry'?['host','player']:lane==='player'?['player']:['host']);
      if(ownerRead&&epoch!==ownerEpoch){memo.until=0;return fail(409);}
      if(!auth){memo.until=0;return fail(workspaceHost(lane)?502:401);}
-     if(ownerRead)ownerLogoutUnconfirmed=false;
+     // A read is not a new sign-in and must never undo a local sign-out.
      memo.auth=auth;
      return ok(auth);
     }catch{memo.until=0;return fail();}
@@ -472,7 +480,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        if(!r.ok)return pages?teacherFailure('login',r.status):fail(r.status);
        const auth=decode(await r.json(),['host']);
        if(!auth)return pages?teacherFailure('login'):fail(401);
-       if(pages){ownerResume(r.headers.get('Qwiz-Owner-Resume-Nonce'));ownerLogoutUnconfirmed=false;}
+       if(pages){ownerResume(r.headers.get('Qwiz-Owner-Resume-Nonce'));blockOwnerResume(false);}
        stash('host',auth);stash('entry',auth);return ok({session:auth.session,user:auth.session.user});
      }catch(error){return pages?teacherFailure('login',0,error):fail();}
    })().finally(()=>{change=null;});
@@ -481,14 +489,15 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  async function signOut(){
    if(change)return fail(409);
    if(pages){
-     ownerEpoch++;endingOwner=true;caches.delete('host');caches.delete('entry');
+     ownerEpoch++;endingOwner=true;blockOwnerResume(true);caches.delete('host');caches.delete('entry');
+     prepared=hostState=null;privateSlides.clear();
      change=(async()=>{
        try{
          const r=await sendRequest('/owner/logout',{});
-         if(r.status!==204){ownerLogoutUnconfirmed=true;return fail(r.status);}
-         ownerResume(null);ownerLogoutUnconfirmed=false;prepared=hostState=null;privateSlides.clear();
+         if(r.status!==204)return fail(r.status);
+         ownerResume(null);blockOwnerResume(false);
          stash('host',null);caches.delete('entry');return ok(null);
-       }catch{ownerLogoutUnconfirmed=true;return fail();}
+       }catch{return fail();}
      })().finally(()=>{endingOwner=false;change=null;});
      return change;
    }
@@ -789,6 +798,6 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    createClient(_unusedUrl,_unusedKey,options){return options?.auth?.storageKey?isolated:primary;}
  })});
  if(LOCAL_DURABLE_PARTY)Object.defineProperty(root,'QwizRustRealtime',{value:Object.freeze({
-   enabled:true,nativeRpc:true,...(CLASSROOM_CATALOG?{archiveConfirmation:true,authoredFlags:true}:{}),endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols}:{}),...(presenter?{projectorCredential}:{})
+   enabled:true,nativeRpc:true,...(CLASSROOM_CATALOG?{archiveConfirmation:true,authoredFlags:true}:{}),endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols,localTeacherExitPending:()=>ownerLogoutUnconfirmed}:{}),...(presenter?{projectorCredential}:{})
  })});
 })(globalThis);

@@ -2767,12 +2767,17 @@ let signingOut=false,signOutEpoch=0;
 async function signOut(){
  if(signingOut||!state.db)return;
  signingOut=true;++signOutEpoch;$('signOut').disabled=true;
+ const website=window.QwizRustRealtime?.pagesTransport===true;
+ if(website){restoringView=true;clearVerifiedCabinet();connection('busy','Закрываем кабинет…');}
  try{
   const r=await state.db.auth.signOut();
   if(!r||r.error)throw Error('logout not confirmed');
-  restoringView=true;clearVerifiedCabinet();location.replace('./');
- }catch{connection('error','Не удалось подтвердить выход. Повторите попытку.');}
- finally{signingOut=false;$('signOut').disabled=false;}
+  if(!website){restoringView=true;clearVerifiedCabinet();}
+  location.replace(website?'./#teacher-signed-out':'./');
+ }catch{
+  if(website)location.replace('./#teacher-exit-pending');
+  else connection('error','Не удалось подтвердить выход. Повторите попытку.');
+ }finally{signingOut=false;$('signOut').disabled=false;}
 }
 function wire(){
  for(const b of all('#cardPalette [data-card],#arcadePalette [data-card]')){
