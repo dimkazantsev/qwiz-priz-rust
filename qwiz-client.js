@@ -97,6 +97,50 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    'Не удалось получить сведения об архиве с сервера.';
   return {data:null,error:{status,code:reason&&roomManagementConflict(operation,reason)?reason:'room_management_unavailable',message}};
  }
+ const authoredFlagRevision=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+ const authoredFlagModes=new Set(['country','picker','colors','symbols','fragments','errors','similar','assemble','multiple','geo','history']);
+ const flagsSourceActions=new Set(['qwiz_prepare_room','qwiz_prepare_room_mode','qwiz_repeat_finished_room']);
+ function flagOperation(method,args){
+  if(method!=='qwiz_studio')return null;
+  if(args.p_action==='flag_publish')return 'publish';
+  return args.p_action==='question_save'&&args.p_input?.solution&&Object.hasOwn(args.p_input.solution,'flag_mode')?'save':null;
+ }
+ function exactAuthoredFlagInput(operation,args){
+  if(Object.keys(args).sort().join(',')!=='p_action,p_input')return false;
+  const v=args.p_input;if(!v||typeof v!=='object'||Array.isArray(v))return false;
+  const keys=Object.keys(v).sort().join(','),target=typeof v.id==='string'&&id.test(v.id)&&typeof v.revision==='string'&&authoredFlagRevision.test(v.revision);
+  if(operation==='publish')return keys==='id,revision'&&target;
+  if(keys!=='difficulty,explanation,kind,options,prompt,solution,topic_id'&&
+     !(keys==='difficulty,explanation,id,kind,options,prompt,revision,solution,topic_id'&&target))return false;
+  const mode=v.solution?.flag_mode,kind=mode==='assemble'?'order':mode==='multiple'?'multi':'flag';
+  return v.solution&&typeof v.solution==='object'&&!Array.isArray(v.solution)&&authoredFlagModes.has(mode)&&
+    v.kind===kind&&Array.isArray(v.options)&&v.options.length===(mode==='assemble'?3:4)&&
+    typeof v.topic_id==='string'&&id.test(v.topic_id)&&typeof v.prompt==='string'&&
+    typeof v.explanation==='string'&&Number.isInteger(v.difficulty)&&v.difficulty>=1&&v.difficulty<=5;
+ }
+ function exactAuthoredFlagResult(operation,answer,input){
+  if(!answer||typeof answer!=='object'||Array.isArray(answer)||typeof answer.id!=='string'||!id.test(answer.id)||
+     (input.id!==undefined&&answer.id!==input.id))return false;
+  const keys=Object.keys(answer).sort().join(',');
+  return operation==='publish'?keys==='id,published'&&answer.published===true:
+   keys==='id,revision'&&typeof answer.revision==='string'&&authoredFlagRevision.test(answer.revision)&&answer.revision!==input.revision;
+ }
+ function scopedFlagReason(operation,source,status,reason){
+  if(status===413&&reason==='flags_capacity')return !!(operation||source);
+  if(status!==409)return false;
+  return operation&&['flags_revision_changed','flags_read_only','flags_busy'].includes(reason)||source&&reason==='flags_empty';
+ }
+ function authoredFlagFailure(operation,status=0,reason=null){
+  const copy={flags_revision_changed:'Вопрос уже изменился. Откройте его заново, чтобы не потерять чужую правку.',
+   flags_read_only:'Встроенное задание нельзя изменить. Создайте свой вопрос.',
+   flags_busy:'Банк вопросов сейчас меняется. Проверьте состояние вопроса перед повтором.',
+   flags_capacity:'Достигнут лимит авторских заданий или допустимого объёма сборки.',
+   flags_empty:'Для выбранных режимов «Флаги мира» нет опубликованных заданий.'};
+  const message=reason&&Object.hasOwn(copy,reason)?copy[reason]:status===400?
+    'Проверьте поля и ссылки: для изображений флагов нужны SVG из каталога «Флаги мира».':
+    operation==='publish'?'Сервер не подтвердил публикацию вопроса.':'Сервер не подтвердил сохранение вопроса.';
+  return {data:null,error:{status,code:reason||'authored_flag_unconfirmed',message}};
+ }
  function exactSavedBuildDelete(value){
   const input=value?.p_input;
   return Object.keys(value).sort().join(',')==='p_action,p_input'&&input&&typeof input==='object'&&!Array.isArray(input)&&
@@ -594,6 +638,9 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     const sample=method===roundSampleRpc;
     if(sample&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
     if(sample&&!exactStockRoundSample(args))return roundSampleFailure(400);
+    const flagsOperation=flagOperation(method,args),flagsSource=CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'&&flagsSourceActions.has(method);
+    if(flagsOperation&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
+    if(flagsOperation&&!exactAuthoredFlagInput(flagsOperation,args))return authoredFlagFailure(flagsOperation,400);
     const deletingBuild=method==='qwiz_studio'&&args.p_action==='build_delete';
     if(deletingBuild&&!(CLASSROOM_CATALOG&&LOCAL_DURABLE_PARTY&&workspace&&lane==='host'))return off();
     if(deletingBuild&&!exactSavedBuildDelete(args))return savedBuildDeleteFailure(400);
@@ -674,6 +721,11 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
      if(audioWrite&&!r.ok)return projectorWriteRefusal(r);
      if(rejected&&method!=='org_quiz_is_admin_check')return hostSessionRequired(rejected);
      if(teamAction&&r.status===409){const denied=await stockTeamFailure(r,teamAction);if(denied)return denied;}
+     if((flagsOperation||flagsSource)&&!r.ok){
+       let reason;if(r.status===409||r.status===413){try{reason=(await r.json())?.error}catch{}}
+       if(scopedFlagReason(flagsOperation,flagsSource,r.status,reason))return authoredFlagFailure(flagsOperation,r.status,reason);
+       if(flagsOperation)return authoredFlagFailure(flagsOperation,r.status);
+     }
      if(managementOperation&&!r.ok){
        let reason=null;if(r.status===409){try{reason=(await r.json())?.error}catch{}}
        return roomManagementFailure(managementOperation,r.status,reason);
@@ -686,6 +738,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        const tag=r.headers.get('etag');geoState.tag=typeof tag==='string'&&tag.startsWith('"qg:'+geoState.room+':')?tag:null;geoState.operation=null;
      }
      const v=displayCuratedPortrait(method,await r.json());
+     if(flagsOperation&&!exactAuthoredFlagResult(flagsOperation,v,args.p_input))return authoredFlagFailure(flagsOperation,502);
      if(deletingBuild&&!confirmedSavedBuildDelete(v,args.p_input.id))return savedBuildDeleteFailure(502);
      if(managementOperation&&!exactRoomManagementResult(managementOperation,v))return roomManagementFailure(managementOperation,502);
      if(sample&&(!v||Object.keys(v).join(',')!=='items'||!Array.isArray(v.items)||v.items.length>args.p_count))
@@ -711,7 +764,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
        hostState=v;
      }
      return ok(v);
-    }catch(error){return audioWrite?projectorWriteFailure(error?.name==='SyntaxError'?502:0):teacherRights?teacherFailure('rights',0,error):sample?roundSampleFailure():managementOperation?roomManagementFailure(managementOperation,error?.name==='SyntaxError'?502:0):deletingBuild?savedBuildDeleteFailure(error?.name==='SyntaxError'?502:0):fail();}
+    }catch(error){return audioWrite?projectorWriteFailure(error?.name==='SyntaxError'?502:0):teacherRights?teacherFailure('rights',0,error):sample?roundSampleFailure():managementOperation?roomManagementFailure(managementOperation,error?.name==='SyntaxError'?502:0):deletingBuild?savedBuildDeleteFailure(error?.name==='SyntaxError'?502:0):flagsOperation?authoredFlagFailure(flagsOperation,error?.name==='SyntaxError'?502:0):fail();}
    })();
    return Object.freeze({then:(resolve,reject)=>start().then(resolve,reject),abortSignal:signal=>start(signal)});
  }
@@ -736,6 +789,6 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    createClient(_unusedUrl,_unusedKey,options){return options?.auth?.storageKey?isolated:primary;}
  })});
  if(LOCAL_DURABLE_PARTY)Object.defineProperty(root,'QwizRustRealtime',{value:Object.freeze({
-   enabled:true,nativeRpc:true,...(CLASSROOM_CATALOG?{archiveConfirmation:true}:{}),endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols}:{}),...(presenter?{projectorCredential}:{})
+   enabled:true,nativeRpc:true,...(CLASSROOM_CATALOG?{archiveConfirmation:true,authoredFlags:true}:{}),endpoint:pages?pages.realtime:'/stand/room-events/ws',...(pages?{pagesTransport:true,pagesWsProtocols}:{}),...(presenter?{projectorCredential}:{})
  })});
 })(globalThis);

@@ -668,9 +668,15 @@ function answerEditor(mode,question){
  (mode==='fragments'?'<label>Размер блоков, пикселей<input id="visualPixels" type="number" min="14" max="48" value="'+esc(sol.flag_visual?.pixels??24)+'"></label>':'')+'</div></div>':''):
  '<p class="small-help">На экране студент увидит изображения без названий стран. Названия нужны только для проверки и раскрытия ответа.</p>');
 }
-// Questions use one action pair, regardless of kind, theme or review tags.
+// Questions use the existing action pair. Only native authored rows carry a draft revision.
+const authoredFlagsStudio=()=>window.QwizRustRealtime?.authoredFlags===true;
+const authoredFlagId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const authoredFlagDraftRevision=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const authoredFlagAsset=/^https:\/\/dimkazantsev\.github\.io\/ORG\/next\/assets\/flags-world\/(?!af\.svg)[a-z]{2}\.svg$/;
+let authoredFlagEditorEpoch=0,authoredFlagSaveEpoch=null,authoredFlagEditRevision=null,authoredFlagReadOnly=false;
+const authoredFlagReadonlyText='Встроенное задание нельзя изменить. Создайте свой вопрос.';
 function syncQuestionPublishing(){
- const hide=!!editingBankRecord||!isFlagTopic($('editTopic').value)||!flagModes.some(([id])=>id===$('editKind').value);
+ const hide=!!editingBankRecord||!isFlagTopic($('editTopic').value)||!flagModes.some(([id])=>id===$('editKind').value)||authoredFlagReadOnly;
  $('editPublishRow').hidden=hide;
  $('editPublish').disabled=hide;
 }
@@ -767,7 +773,7 @@ function qeInit(){
  $('qeDraftPreview').onclick=()=>{$('qeReveal').checked=false;qeRenderDraft();$('qePreviewDialog').showModal()};
  $('qePreviewClose').onclick=()=>$('qePreviewDialog').close();
  $('qePreviewDialog').addEventListener('close',()=>$('qePreviewCanvas').replaceChildren());
- $('questionDialog').addEventListener('close',()=>{$('qeAllMedia').replaceChildren();$('qeAllMedia').hidden=true;qeDrafts.clear()});
+ $('questionDialog').addEventListener('close',()=>{if($('questionDialog').open)return;++authoredFlagEditorEpoch;authoredFlagEditRevision=null;authoredFlagReadOnly=false;$('qeAllMedia').replaceChildren();$('qeAllMedia').hidden=true;qeDrafts.clear()});
  $('qeReveal').onchange=qeRenderDraft;
  all('[data-qe-device]').forEach(b=>b.onclick=()=>{all('[data-qe-device]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('qePreviewCanvas').dataset.device=b.dataset.qeDevice});
 }
@@ -776,6 +782,10 @@ function editQuestion(id=null,previewed=null){
  const question=previewed?.id===id?previewed:(state.questions.find(q=>q.id===id)||null);
  if(id&&!question)return;
  const flagEditor=flagModes.some(([key,,ready])=>ready&&key===question?.solution?.flag_mode);
+ ++authoredFlagEditorEpoch;
+ authoredFlagEditRevision=authoredFlagsStudio()&&flagEditor&&typeof question?.authored_revision==='string'&&
+   authoredFlagDraftRevision.test(question.authored_revision)?question.authored_revision:null;
+ authoredFlagReadOnly=authoredFlagsStudio()&&!!question?.solution?.flag_mode&&!authoredFlagEditRevision;
  const cinema=isCinemaQuestion(question);
  const generic=question&&!cinema&&!flagEditor&&generalKinds.has(question.kind)&&!question.solution?.geo_mode&&!question.solution?.flag_mode&&
   (!generalChoice.has(question.kind)||((question.options||[]).length>=2&&(question.options||[]).every(x=>typeof x==='string')));
@@ -793,12 +803,13 @@ function editQuestion(id=null,previewed=null){
  $('editIllustration').value=question?.solution?.illustration_url||'';
  $('editExplanation').value=question?.explanation||'';
  $('editDifficulty').value=String(question?.difficulty||2);
- $('editPublish').checked=!!question?.tags?.includes('fw:published');
+ $('editPublish').checked=authoredFlagsStudio()&&flagEditor?false:!!question?.tags?.includes('fw:published');
  if(editingBankRecord)bankRecordEditor(question);
  else answerEditor($('editKind').value,question);
  qeDrafts.clear();qeActiveMode=$('editKind').value;qeCounter();
  syncQuestionPublishing();
- msg('questionSaveMessage','');$('questionDialog').showModal();
+ disable('questionSubmit',authoredFlagReadOnly);
+ msg('questionSaveMessage',authoredFlagReadOnly?authoredFlagReadonlyText:'',authoredFlagReadOnly);$('questionDialog').showModal();
 }
 function bankRecordEditor(question){
  const options=question.options||[], solution=question.solution||{};
@@ -844,6 +855,35 @@ async function saveBankRecord(question,isUrl){
  finally{disable('questionSubmit',false)}
 }
 async function saveFlagQuestion(payload){
+ if(authoredFlagsStudio()){
+  const {id,...draft}=payload;
+  if((id&&(!authoredFlagEditRevision||id!==state.editingQuestion))||authoredFlagReadOnly)throw Error(authoredFlagReadonlyText);
+  const urls=[draft.solution.media_url,draft.solution.illustration_url,...draft.options.map(x=>typeof x==='object'?x?.image_url:undefined)];
+  if(urls.some(x=>x!==undefined&&(!authoredFlagAsset.test(x))))
+   throw Error('Для изображения нужен оригинальный SVG из каталога «Флаги мира».');
+  const epoch=authoredFlagEditorEpoch,account=state.accountId;
+  const current=()=>epoch===authoredFlagEditorEpoch&&state.accountId===account&&$('questionDialog').open;
+  const publish=!$('editPublish').disabled&&$('editPublish').checked;
+  const input=id?{...draft,id,revision:authoredFlagEditRevision}:draft;
+  const saved=await studio('question_save',input);
+  if(!current())return false;
+  if(typeof saved?.id!=='string'||!authoredFlagId.test(saved.id)||(id&&saved.id!==id)||
+    typeof saved.revision!=='string'||!authoredFlagDraftRevision.test(saved.revision)||saved.revision===input.revision)
+   throw Error('Сервер не подтвердил сохранение вопроса.');
+  state.editingQuestion=saved.id;authoredFlagEditRevision=saved.revision;
+  $('editKind').disabled=true;$('editTopic').disabled=true;
+  if(!publish||$('editPublish').disabled||!$('editPublish').checked)return true;
+  try{
+   const published=await studio('flag_publish',{id:saved.id,revision:saved.revision});
+   if(!current())return false;
+   if(published?.published!==true||published.id!==saved.id)throw Error('Сервер не подтвердил публикацию.');
+  }catch(error){
+   if(!current())return false;
+   $('editPublish').checked=false;
+   throw Error('Вопрос сохранён. Публикация не подтверждена. '+error.message);
+  }
+  return true;
+ }
  const saved=await studio('question_save',payload);
  state.editingQuestion=saved?.id||payload.id||null;
  if(!$('editPublish').disabled&&$('editPublish').checked){
@@ -851,8 +891,24 @@ async function saveFlagQuestion(payload){
   catch(error){throw new Error('Вопрос сохранён как черновик. '+error.message)}
  }
 }
+async function submitFlagQuestion(payload){
+ const native=authoredFlagsStudio(),epoch=authoredFlagEditorEpoch,account=state.accountId;
+ const current=()=>!native||epoch===authoredFlagEditorEpoch&&state.accountId===account&&$('questionDialog').open;
+ if(!current()||native&&authoredFlagSaveEpoch===epoch)return;
+ if(native)authoredFlagSaveEpoch=epoch;
+ disable('questionSubmit',true);
+ try{
+  if(await saveFlagQuestion(payload)===false||!current())return;
+  $('questionDialog').close();await loadQuestions();
+ }catch(error){if(current())msg('questionSaveMessage',error.message,true)}
+ finally{
+  if(native&&authoredFlagSaveEpoch===epoch)authoredFlagSaveEpoch=null;
+  if(current())disable('questionSubmit',false);
+ }
+}
 async function saveQuestion(event){
  event.preventDefault();
+ if(authoredFlagReadOnly){msg('questionSaveMessage',authoredFlagReadonlyText,true);return}
  const mode=$('editKind').value;
  const isUrl=value=>/^https:\/\/[^/?#]+\/\S+$/i.test(value);
  if(editingBankRecord)return saveBankRecord(editingBankRecord,isUrl);
@@ -908,9 +964,7 @@ async function saveQuestion(event){
   }
   const illustration=$('editIllustration').value.trim();
   if(illustration&&mode!=='memory'){if(!isUrl(illustration)){msg('questionSaveMessage','Для иллюстрации нужна защищённая ссылка.',true);return}solution.illustration_url=illustration}
-  disable('questionSubmit',true);
-  try{await saveFlagQuestion({id:state.editingQuestion||undefined,kind,topic_id:$('editTopic').value||null,prompt:$('editPrompt').value.trim(),options,solution,difficulty:Number($('editDifficulty').value),explanation:$('editExplanation').value.trim()});$('questionDialog').close();await loadQuestions()}
-  catch(error){msg('questionSaveMessage',error.message,true)}finally{disable('questionSubmit',false)}return;
+  return submitFlagQuestion({id:state.editingQuestion||undefined,kind,topic_id:$('editTopic').value||null,prompt:$('editPrompt').value.trim(),options,solution,difficulty:Number($('editDifficulty').value),explanation:$('editExplanation').value.trim()});
  }
  const options=mode==='errors'?Array.from({length:4},(_,i)=>({
   image_url:$('answerEditor').querySelector('[data-error-image="'+i+'"]')?.value.trim()||'',
@@ -947,15 +1001,10 @@ async function saveQuestion(event){
  }
  const illustration=$('editIllustration').value.trim();
  if(illustration){if(!isUrl(illustration)){msg('questionSaveMessage','Для иллюстрации нужна защищённая ссылка.',true);return}solution.illustration_url=illustration}
- disable('questionSubmit',true);
- try{
-  await saveFlagQuestion({id:state.editingQuestion||undefined,kind:'flag',
+ return submitFlagQuestion({id:state.editingQuestion||undefined,kind:'flag',
    topic_id:$('editTopic').value||null,prompt:$('editPrompt').value.trim(),
    options,solution,difficulty:Number($('editDifficulty').value),
    explanation:$('editExplanation').value.trim()});
-  $('questionDialog').close();await loadQuestions();
- }catch(e){msg('questionSaveMessage',e.message,true)}
- finally{disable('questionSubmit',false)}
 }
 function topicIdByName(name){return state.topics.find(t=>t.name===name)?.id||null}
 function cardMechanicTopic(card){
