@@ -93,6 +93,31 @@ export function pagesProofClient({frontend,origin,scope='/ORG/rust/'}){
     const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},row.privateKey,enc.encode(signed));
     return signed+'.'+b64(signature);
   }
+  // A tab may have created its member key long before it joins this class.
+  // After the ordinary, signed enrollment response only, retain that SAME key
+  // until the original classroom deadline (at most the existing 24h ceiling).
+  // This is local garbage-collection metadata, NOT a renewed server grant.
+  async function retainSeatKey(untilSeconds){
+    const row=resident.get('member'),at=Date.now();
+    const until=Math.min(untilSeconds*1000,at+ttl);
+    if(!row||!Number.isSafeInteger(untilSeconds)||!Number.isSafeInteger(until)||until<=at)return false;
+    if(row.end>=until)return true; // usual case: no additional storage read/write
+    const slot='qwiz-pages-key-ref-member',ref=sessionStorage.getItem(slot);if(!id.test(ref??''))return false;
+    const db=await database();
+    try{
+      return await new Promise((ok,no)=>{
+        const tx=db.transaction('ephemeral','readwrite'),os=tx.objectStore('ephemeral'),r=os.get(ref);let changed=false;
+        tx.onabort=()=>no(tx.error??Error('member key window unavailable'));
+        tx.oncomplete=()=>{if(changed&&resident.get('member')===row)row.end=Math.max(row.end,until);ok(changed);};
+        r.onsuccess=()=>{
+          const hit=r.result;
+          if(sessionStorage.getItem(slot)!==ref||resident.get('member')!==row||hit?.role!=='member'||hit.privateKey?.extractable!==false||
+             hit.publicKey?.x!==row.publicKey.x||hit.publicKey?.y!==row.publicKey.y)return;
+          if(hit.end<until){hit.end=until;os.put(hit,ref);}changed=true;
+        };
+      });
+    }finally{db.close();}
+  }
   async function forget(role){
     if(!slots.has(role))return;
     const slot='qwiz-pages-key-ref-'+role;
@@ -101,5 +126,5 @@ export function pagesProofClient({frontend,origin,scope='/ORG/rust/'}){
     sessionStorage.removeItem(slot);sessionStorage.removeItem(nonceName(role));
     if(id.test(ref??''))await stored('remove',ref);
   }
-  return Object.freeze({proof,forget,nonce});
+  return Object.freeze({proof,forget,nonce,retainSeatKey});
 }
