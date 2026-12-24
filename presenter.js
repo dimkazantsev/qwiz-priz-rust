@@ -548,8 +548,10 @@ function applyProjectionSettings(settings){
    audio.enabled=sound;
    if(!sound)audio.stop();
  }
- const theme=sound&&Boolean(settings.music_enabled)&&!window.QwizNoiseRound?.isNoise(state)&&!(state?.phase==='question'&&state.question?.kind==='audio');
- if(theme){audio.startTheme()}else if(audio.themeWanted){audio.stopTheme()}
+ if(cardPreview||query.get('embedded')==='1'){QwizStage.roomSound.close();return}
+ $('projectionSound').title='Звук медиавопросов — на этом экране. Фон по умолчанию воспроизводит кабинет преподавателя.';
+ QwizStage.roomSound.set('screen',state,{sound_enabled:sound,volume:Math.max(0,Math.min(100,Number.isFinite(volume)?volume:0)),music_enabled:settings.music_enabled===true});
+
 }
 let latestCinemaProjectionState=null;
 let cinemaReadyPending=null;
@@ -647,7 +649,7 @@ function render(state){
  if(state.phase==='lobby'){
   $('projectionMain').innerHTML='<section class="projection-lobby has-team-entry"><div><div class="projection-eyebrow">КОМНАТА ОТКРЫТА</div><h1>Присоединяйтесь!</h1><p>Наведите камеру на QR-код или введите код комнаты на телефоне.</p><strong class="projection-code">'+escapeText(state.code)+'</strong></div><div class="projection-qr" id="projectionQr"></div></section><section class="projection-team-entry"><h2>Выберите свою команду</h2><p>Сканируйте QR под её иконкой. Нажмите на карточку, чтобы увеличить код.</p><div class="team-board" id="projectionTeamBoard"></div></section>';qr($('projectionQr'),link(state.code));$('projectionQr').setAttribute('role','button');$('projectionQr').setAttribute('tabindex','0');$('projectionQr').setAttribute('aria-label','Увеличить общий QR-код входа в игру');$('projectionQr').onclick=()=>openJoinQr(state.code);$('projectionQr').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openJoinQr(state.code)}};QwizTeams.board($('projectionTeamBoard'),state.lobby_teams||[],state.code);scheduleFitProjection();return;
  }
- if(state.phase==='finished'){QwizStage.audio.music('victory',state.code+':finale',12000);finalShow(state);scheduleFitProjection();return}
+ if(state.phase==='finished'){if(QwizStage.roomSound.owns())QwizStage.audio.music('victory',state.code+':finale',12000);finalShow(state);scheduleFitProjection();return}
  if(state.phase==='countdown'){QwizStage.audio.music('round',state.code+':'+state.index,6500);roundIntroScene(state);scheduleFitProjection();return}
  if(state.phase==='intermission'){
   const activity=state.activity||{},type=activity.type||'break';
@@ -681,7 +683,7 @@ function render(state){
   if(!$('projectionMain').children.length)$('projectionMain').innerHTML='<section class="projection-activity"><h1>Игра продолжается</h1></section>';
   return;
  }
- if(state.phase==='result')tone('reveal');else if(previous!=='question'||ctx.previousQuestion!==state.index)tone('pop');ctx.previousQuestion=state.index;
+ if(state.phase==='result'){if(QwizStage.roomSound.owns())tone('reveal');}else if(previous!=='question'||ctx.previousQuestion!==state.index)tone('pop');ctx.previousQuestion=state.index;
  main.innerHTML=questionScene(state);
  syncQuestionAudio(state);
  if(state.phase==='question')QwizStage.stampCinema(main,state.code,state.index);
@@ -706,18 +708,12 @@ function roomFailure(result){
  if(message==='Комната не найдена'||message==='Комната не найдена или закрыта')return 'Комната не найдена или уже закрыта.';
  return '';
 }
-function leaveUnavailableProjection(code,message){
- room='';ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.projectionSnapshotController?.abort();
- ctx.last=null;ctx.verifiedAt=null;ctx.refreshQueued=false;ctx.deadlineReadKey=null;
- ctx.retryAt=0;ctx.retryDelay=0;ctx.roomReader=null;ctx.renderKey='';
- clearTimeout(presenterEventTimer);presenterEventTimer=null;
- clearTimeout(projectionPollTimer);projectionPollTimer=null;
- clearInterval(projectionClockTimer);projectionClockTimer=null;
+// The only thing retained across an unconfirmed protected read is the selected room,
+ // not its questions, answers, scores, QR images or playing media.
+function clearProjectionScene(){
+ ctx.last=null;ctx.verifiedAt=null;ctx.renderKey='';ctx.lastPhase=null;ctx.previousQuestion=-2;
  clearTimeout(ctx.finalTimer);ctx.finalTimer=null;
- ctx.local?.close();ctx.local=null;
- const channel=ctx.channel;ctx.channel=null;
- if(channel){try{const closing=globalThis.QwizRoomEvents?QwizRoomEvents.remove(ctx.client,channel):ctx.client?.removeChannel?.(channel);closing?.catch?.(()=>{});}catch{}}
- latestCinemaProjectionState=null;questionAudioState=null;
+ latestCinemaProjectionState=null;questionAudioState=null;QwizStage.roomSound.close();
  questionAudioNode?.pause();questionAudioNode=null;
  QwizStage.audio.stop();
  window.QwizArcade?.stop('screen');window.QwizGeo?.stop('screen');window.QwizNoiseRound?.stop('screen');
@@ -726,6 +722,27 @@ function leaveUnavailableProjection(code,message){
  $('projectionPaused').hidden=true;$('projectionPlay').hidden=true;
  $('projectionPlay').href=joinHref();delete $('projectionJoinQr').dataset.room;
  const qrModal=$('projectionQrDialog');if(qrModal.open)qrModal.close();
+ $('projectionMain').replaceChildren();$('projectionRoom').textContent='';
+ $('projectionJoinQr').hidden=true;$('projectionJoinQrImage').replaceChildren();$('projectionQrZoom').replaceChildren();
+ $('projectionQrRoom').textContent='';$('projectionQrLink').removeAttribute('href');$('projectionQrLink').textContent='';
+}
+function waitForProjection(){
+ if(!$('projectionMain').querySelector('[data-projection-wait]')){
+  clearProjectionScene();
+  $('projectionMain').innerHTML='<div class="projection-loading" data-projection-wait role="status"><h1>Подключаем экран аудитории</h1><p>Ожидаем подтверждения от кабинета преподавателя.</p></div>';
+ }
+}
+function leaveUnavailableProjection(code,message){
+ room='';ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.projectionSnapshotController?.abort();
+ ctx.projectionRoomId=null;ctx.refreshQueued=false;ctx.deadlineReadKey=null;
+ ctx.retryAt=0;ctx.retryDelay=0;ctx.roomReader=null;ctx.renderKey='';
+ clearTimeout(presenterEventTimer);presenterEventTimer=null;
+ clearTimeout(projectionPollTimer);projectionPollTimer=null;
+ clearInterval(projectionClockTimer);projectionClockTimer=null;
+ ctx.local?.close();ctx.local=null;
+ const channel=ctx.channel;ctx.channel=null;
+ if(channel){try{const closing=globalThis.QwizRoomEvents?QwizRoomEvents.remove(ctx.client,channel):ctx.client?.removeChannel?.(channel);closing?.catch?.(()=>{});}catch{}}
+ clearProjectionScene();
  try{if(sessionStorage.getItem(recentRoomKey)===code)sessionStorage.removeItem(recentRoomKey)}catch{}
  const next=new URL(location.href);next.searchParams.delete('room');next.hash='';
  history.replaceState(history.state,'',next.href);
@@ -741,7 +758,7 @@ async function refresh({queueIfChecking=true}={}){
  const code=room,client=ctx.client,epoch=ctx.connectionEpoch;
  ctx.refreshActiveEpoch=epoch;
  const stillSelected=()=>room===code&&ctx.client===client&&ctx.connectionEpoch===epoch;
- const controller=new AbortController();
+ const controller=new AbortController();let pendingTicket=false;
  ctx.projectionSnapshotController=controller;
  try{
   const sentAt=Date.now();
@@ -763,10 +780,18 @@ async function refresh({queueIfChecking=true}={}){
   })]);}finally{clearTimeout(timer);if(onAbort)controller.signal.removeEventListener('abort',onAbort);}
   if(!current())return;
   // Denial of the separate transition backstop does not revoke read access.
-  const permanent=['qwiz_party_projection_read','qwiz_party_projection'].includes(latestMethod)?roomFailure(result):'';
+  const publicRead=['qwiz_party_projection_read','qwiz_party_projection'].includes(latestMethod);
+  pendingTicket=publicRead&&window.QwizRustRealtime?.pagesTransport&&result?.error?.code==='projector_ticket_pending';
+  const permanent=publicRead&&!pendingTicket?roomFailure(result):'';
   if(permanent){leaveUnavailableProjection(code,permanent);return;}
   const {data,error}=result;if(error)throw Error(error.message);
   if(!data||data.code!==code)throw Error('Не удалось подтвердить состояние выбранной комнаты');
+  if(window.QwizRustRealtime?.pagesTransport){
+   if(ctx.projectionRoomId&&ctx.projectionRoomId!==data.room_id){
+    leaveUnavailableProjection(code,'Комната изменилась. Откройте экран из кабинета преподавателя.');return;
+   }
+   if(data.room_id)ctx.projectionRoomId=data.room_id;
+  }
   if(data.server_now)ctx.offset=Date.parse(data.server_now)-(sentAt+Date.now())/2;
   ctx.last=data;render(data);clearError();ctx.verifiedAt=Date.now();ctx.retryAt=0;ctx.retryDelay=0;
   // Completed results stay visible without routine reads. Realtime, visibility
@@ -778,7 +803,8 @@ async function refresh({queueIfChecking=true}={}){
   ctx.verifiedAt=null;ctx.refreshQueued=false;
   ctx.retryDelay=Math.min((ctx.retryDelay||1000)*2,20000);
   ctx.retryAt=Date.now()+ctx.retryDelay;
-  showError('Связь с игрой прервана. Пробуем восстановить…');
+  if(window.QwizRustRealtime?.pagesTransport)waitForProjection();
+  if(pendingTicket)clearError();else showError('Связь с игрой прервана. Пробуем восстановить…');
   scheduleProjectionPoll(ctx.retryDelay,true);
  }finally{
   if(ctx.projectionSnapshotController===controller)ctx.projectionSnapshotController=null;
@@ -877,6 +903,7 @@ async function init(){
  document.addEventListener('visibilitychange',resumeProjectionRead);
  window.addEventListener('offline',()=>{
   ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.verifiedAt=null;ctx.projectionSnapshotController?.abort();
+  if(room&&window.QwizRustRealtime?.pagesTransport)waitForProjection();
   ctx.projectionWasOffline=true;
  });
  window.addEventListener('online',()=>{

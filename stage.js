@@ -568,12 +568,12 @@ window.QwizStage=(()=>{
   },
   async startTheme(){
    this.themeWanted=true;
-   if(!this.enabled||this.themeTimer||document.hidden)return;
-   if(!(await this.unlock())||!this.themeWanted||this.themeTimer)return;
+   if(!this.enabled||this.themeTimer||(document.hidden&&!this.themeRoomBackground))return;
+   const alreadyRunning=this.themeRoomBackground&&this.activated&&this.context?.state==='running';if(!(alreadyRunning||(await this.unlock()))||!this.themeWanted||this.themeTimer)return;
    const progression=[0,7,9,5],base=[48,55,57,53],scale=[0,2,4,7,9,12,14,16];
    const notes=[0,2,4,7,9,7,4,2,7,9,12,9,7,4,2,4,9,12,14,12,9,7,4,7,7,9,7,4,2,4,7,2];
    const play=()=>{
-    if(!this.enabled||!this.themeWanted){this.stopTheme();return}if(document.hidden||!this.volume)return;
+    if(!this.enabled||!this.themeWanted){this.stopTheme();return}if(document.hidden&&!this.themeRoomBackground||!this.volume)return;
     const context=this.context;if(!context||context.state!=='running')return;
     const n=this.themeStep++,bar=Math.floor(n/8)%4,root=base[bar],when=context.currentTime+.02;
     const tone=(midi,len,kind,vol)=>{
@@ -583,8 +583,8 @@ window.QwizStage=(()=>{
      gain.gain.setValueAtTime(.0001,when);
      gain.gain.linearRampToValueAtTime(Math.max(.0002,this.volume*vol),when+.02);
      gain.gain.exponentialRampToValueAtTime(.0001,when+len);
-     osc.connect(gain);gain.connect(context.destination);this.voices.add(osc);
-     osc.onended=()=>{this.voices.delete(osc);try{osc.disconnect();gain.disconnect()}catch{}};
+     osc.connect(gain);gain.connect(context.destination);this.voices.add(osc);(this.themeVoices??=new Set()).add(osc);
+     osc.onended=()=>{this.themeVoices?.delete(osc);this.voices.delete(osc);try{osc.disconnect();gain.disconnect()}catch{}};
      osc.start(when);osc.stop(when+len+.025);
     };
     tone(root+12+notes[n%notes.length],.36,'triangle',.09);
@@ -593,7 +593,7 @@ window.QwizStage=(()=>{
    };
    this.themeStep=0;play();this.themeTimer=setInterval(play,380);
   },
-  stopTheme(){this.themeWanted=false;if(this.themeTimer)clearInterval(this.themeTimer);this.themeTimer=null;},
+  stopTheme(){for(const o of this.themeVoices||[]){try{o.stop()}catch{}}this.themeVoices?.clear();this.themeWanted=false;if(this.themeTimer)clearInterval(this.themeTimer);this.themeTimer=null;},
   setVolume(v){this.volume=Math.max(0,Math.min(1,Number(v)||0))},
   play(kind){
    if(!this.enabled||document.hidden||!this.volume||kind==='none'||!this.activated)return;
@@ -641,11 +641,66 @@ window.QwizStage=(()=>{
  };
  // A browser blocks autoplay until a real key/pointer gesture. Keep audio preference ON
  // by default, but unlock the AudioContext only after the first deliberate interaction.
+
+// A single soundtrack for an authorized room. This channel never schedules HTTP,
+// carries no game state/credentials, and cannot grant access to a game.
+function makeRoomSound(){
+ let lane=null;const A=audio,locks=globalThis.navigator?.locks;
+ const uid=()=>globalThis.crypto?.randomUUID?.()||Math.random().toString(36).slice(2);
+ const eligible=s=>!!s&&!s.paused&&s.phase!=='finished'&&!window.QwizNoiseRound?.isNoise?.(s)&&!(s.phase==='question'&&(s.question?.kind==='audio'||s.question?.kind==='video'||s.cinema_wait_until||s.question?.media?.type==='video'));
+ function stop(){A.themeRoomBackground=false;if(A.themeWanted||A.themeTimer||A.themeVoices?.size)A.stopTheme()}
+ function play(l){if(lane!==l||!l.held||!l.pref||!l.pref.sound_enabled||!l.pref.music_enabled||!l.pref.volume||!eligible(l.state)||(l.role==='screen'&&l.hostMute)||!A.enabled||!A.activated){stop();return}
+  A.themeRoomBackground=l.role==='host';if(!A.themeTimer)void A.startTheme()}
+ function post(l,type,to,extra={}){try{l.bus?.postMessage({v:1,type,id:l.id,to:to||'',...extra})}catch{}}
+ function masterConditions(l){return {muted:!(l.pref?.sound_enabled&&l.pref?.music_enabled&&eligible(l.state)&&l.pref.volume>0),level:l.pref?.volume??0}}
+ function dropOutput(l){if(!l.seeking&&!l.held)return;l.seeking=false;l.ticket++;l.abort?.abort();l.release?.();l.release=null;l.held=false;stop()}
+ function seek(l,wanted){if(!wanted){dropOutput(l);return}if(l.seeking){if(l.held)play(l);return}l.seeking=true;const ticket=++l.ticket;
+  if(!locks){l.held=l.role==='host';if(l.held)play(l);return}
+  const a=new AbortController;l.abort=a;void locks.request(l.name+':speaker',{signal:a.signal},async()=>{if(lane!==l||ticket!==l.ticket||!l.seeking)return;l.held=true;let done;const waiting=new Promise(r=>done=r);l.release=done;play(l);await waiting;if(ticket===l.ticket){l.held=false;l.release=null;stop()}}).catch(()=>{if(ticket===l.ticket){l.seeking=false;l.held=false;stop()}})}
+ function revoke(l){if(!l.delegate)return;const id=l.delegate;l.delegate='';l.watch?.abort();l.watch=null;post(l,'cabinet',id)}
+ function elect(l){
+  if(lane!==l)return;
+  if(l.role==='host'){
+   const contender=document.hidden&&l.bus&&locks?l.members.values().next().value:'';
+   if(l.delegate&&l.delegate!==contender)revoke(l);
+   if(contender&&!l.delegate){l.delegate=contender;dropOutput(l);l.lastIntent='';post(l,'projector',contender,masterConditions(l));const a=new AbortController;l.watch=a;
+    // The presence lock is released by Chromium even when a projector crashes.
+    void locks.request(l.name+':screen:'+contender,{signal:a.signal},()=>{if(lane===l&&l.delegate===contender){l.members.delete(contender);revoke(l);elect(l)}}).catch(()=>{})}
+   if(l.delegate){const v=masterConditions(l),k=v.muted+':'+v.level;if(k!==l.lastIntent){l.lastIntent=k;post(l,'intent',l.delegate,v)}}seek(l,!l.delegate&&!!l.pref)
+  }else{
+   if(l.grant&&Number.isFinite(l.cap)&&Number.isFinite(l.pref?.volume))A.setVolume(Math.min(l.cap,l.pref.volume)/100);
+   const ready=!!l.pref?.sound_enabled&&!!l.state&&!document.hidden&&A.enabled&&A.activated&&A.context?.state==='running'&&l.bus&&locks;
+   if(ready&&!l.presence){l.presence=true;const a=new AbortController;l.pabort=a;
+    void locks.request(l.name+':screen:'+l.id,{signal:a.signal},async()=>{if(lane!==l||!l.presence)return;let done;const wait=new Promise(r=>done=r);l.prelease=done;l.present=true;post(l,'ready');await wait}).catch(()=>{})}
+   else if(!ready&&l.presence){l.present=false;l.presence=false;l.grant='';l.pabort?.abort();l.prelease?.();l.prelease=null;post(l,'gone')}
+   seek(l,!!(ready&&l.grant&&l.present))
+  }
+ }
+ function close(){const l=lane;if(!l)return;lane=null;if(l.role==='host'){revoke(l);A.enabled=l.studioEnabled;A.setVolume(l.studioVolume)}else post(l,'gone');l.presence=false;l.present=false;l.prelease?.();l.pabort?.abort();l.watch?.abort();dropOutput(l);l.bus?.close();stop()}
+ function set(role,state,pref){
+  const key=String(state?.room_id||'')+':'+String(state?.code||'');
+  if(!state?.room_id||!state?.code||!pref){close();return}
+  if(!lane||lane.key!==key||lane.role!==role){close();const l=lane={role,key,name:'qwiz-audio-v2:'+key,id:uid(),members:new Set(),pref:null,state:null,held:false,seeking:false,ticket:0,studioEnabled:A.enabled,studioVolume:A.volume};
+   try{if(typeof BroadcastChannel==='function'&&locks)l.bus=new BroadcastChannel(l.name)}catch{}
+   if(l.bus){l.bus.onmessage=e=>{if(lane!==l)return;const m=e.data;if(m?.v!==1||typeof m.id!=='string'||m.id.length>64||m.id===l.id)return;
+    if(role==='host'){if(m.type==='ready'){l.members.add(m.id);elect(l)}else if(m.type==='gone'){l.members.delete(m.id);elect(l)}}
+    else if(m.type==='hello'&&l.present)post(l,'ready');else if(m.to===l.id&&m.type==='projector'){l.grant=m.id;l.hostMute=m.muted!==false;l.cap=Number.isInteger(m.level)?Math.max(0,Math.min(100,m.level)):0;elect(l)}else if(m.to===l.id&&m.type==='intent'&&l.grant===m.id){l.hostMute=m.muted!==false;l.cap=Number.isInteger(m.level)?Math.max(0,Math.min(100,m.level)):0;elect(l)}else if(m.to===l.id&&m.type==='cabinet'&&l.grant===m.id){l.grant='';elect(l)}
+   };if(role==='host')post(l,'hello')}
+  }
+  const l=lane;l.state=state;l.pref=pref;if(role==='host'){if(A.enabled&&!pref.sound_enabled)A.stop();A.enabled=pref.sound_enabled;A.setVolume(pref.volume/100)}elect(l)
+ }
+ const reconsider=()=>{if(lane)elect(lane)};
+ document.addEventListener('visibilitychange',reconsider);window.addEventListener?.('pagehide',close);
+
+ return {set,close,owns:()=>!!lane?.held,role:()=>lane?.role||null,refresh:reconsider};
+}
+const roomSound=makeRoomSound();
+
  const resumeTheme=()=>{if(audio.themeWanted&&!audio.themeTimer)void audio.startTheme()};
  const unlockOnGesture=event=>{
   if(!event.isTrusted||!audio.enabled)return;
   if(event.type==='pointerdown'&&event.pointerType!=='mouse')return;
-  void audio.unlock(true).then(ok=>{if(ok)resumeTheme()});
+  void audio.unlock(true).then(ok=>{if(ok){resumeTheme();roomSound.refresh()}});
  };
  for(const type of ['pointerdown','pointerup','touchend','click','keydown'])
   document.addEventListener(type,unlockOnGesture,{capture:true,passive:true});
@@ -1115,5 +1170,5 @@ window.QwizStage=(()=>{
   const hardest=scored.filter(x=>x.answered>0).sort((a,b)=>(b.incorrect_rate??100-b.correct_rate)-(a.incorrect_rate??100-a.correct_rate)||b.incorrect-a.incorrect||a.index-b.index).slice(0,3);
   return '<div class="question-insights"><section><h2>Знаем лучше всего</h2><p>Три вопроса с наибольшей долей верных ответов.</p><ol>'+items(best)+'</ol></section><section><h2>Чаще ошибались</h2><p>Три вопроса с наибольшей долей ошибок. Пропуски считаются отдельно.</p><ol>'+items(hardest,true)+'</ol></section></div><details class="all-question-stats"><summary>Все вопросы · '+rows.length+'</summary><ol>'+items(rows)+'</ol></details>';
  }
- return{miniGameRules,miniRulesMarkup,miniRulesList,esc,fmt,isLiteraturePrompt,promptContent,habitats,icon,roundIconSvg,roundTopicCover,roundPresentation,teamTile,teams,matrixCols,teamMatrix,rankingList,explicitRank,patchTeams,progress,leaderboard,rutubeSegment,stampCinema,holdCinema,videoMarkup,audioMarkup,hydrateRutube,illustration,hydrateIllustrations,clockMarkup,updateClock,remainingSeconds,configureCountdown,rankPercentages,configureRankProgress,roomReconcileFlags,configureRoomReconciliation,audio,questionStats,stripeOption,correctFlagMarkup,flagVisualContent,hydrateFlagVisuals,uiIcon,iconLabel,decorateControls,updateMemory,assemblyPalette,assemblyMarkup,assemblyItems,hydrateAssembly,cancelAssemblyDrag,sourceLinks,capitalize,countLabel,phaseLabel,bindFullscreen,exitFullscreen};
+ return{miniGameRules,miniRulesMarkup,miniRulesList,esc,fmt,isLiteraturePrompt,promptContent,habitats,icon,roundIconSvg,roundTopicCover,roundPresentation,teamTile,teams,matrixCols,teamMatrix,rankingList,explicitRank,patchTeams,progress,leaderboard,rutubeSegment,stampCinema,holdCinema,videoMarkup,audioMarkup,hydrateRutube,illustration,hydrateIllustrations,clockMarkup,updateClock,remainingSeconds,configureCountdown,rankPercentages,configureRankProgress,roomReconcileFlags,configureRoomReconciliation,audio,roomSound,questionStats,stripeOption,correctFlagMarkup,flagVisualContent,hydrateFlagVisuals,uiIcon,iconLabel,decorateControls,updateMemory,assemblyPalette,assemblyMarkup,assemblyItems,hydrateAssembly,cancelAssemblyDrag,sourceLinks,capitalize,countLabel,phaseLabel,bindFullscreen,exitFullscreen};
 })();

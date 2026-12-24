@@ -235,7 +235,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  }
  const pass=/^[a-f0-9]{64}$/;
  const safe=v=>Number.isSafeInteger(v)&&v>=0;
- const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:!pages?'Не удалось подтвердить доступ к локальной игре.':
+ const fail=(status=0,code='owner_access_unavailable')=>({data:null,error:{status,code,message:code==='projector_ticket_pending'?'Ожидаем подтверждение подключения экрана.':!pages&&['127.0.0.1','localhost','[::1]'].includes(loc.hostname)?'Не удалось подтвердить доступ к локальной игре.':
   code==='projector_ticket_unavailable'?'Не удалось подтвердить подключение экрана проектора.':
   status===401?'Доступ к действию не подтверждён.':status===403?'Нет доступа к этому действию.':
   status===404?'Это действие пока недоступно в рабочей версии игры.':
@@ -544,7 +544,7 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
  // popup it opened. Use that single capability for HTTP and native WebSocket.
  // No teacher JWT is read here, nor is the ticket put in URLs or storage.
  let projection=null,projectorProofBinding=null,port=null,ready=false,ask=null,serial=0;
- const currentCode=()=>loc.searchParams.get('room')?.toUpperCase();
+ const currentCode=()=>new URL(root.location.href).searchParams.get('room')?.toUpperCase();
  const projectorPhases=new Set(['lobby','countdown','question','result','intermission','finished']);
  const projectorNonceShape=/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
  function projectorTicketState(ticket){
@@ -566,47 +566,95 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
    binding.nonce=nonce;
    binding.settle();
  }
- function failProjector(){
-   if(port)port.close();
-   port=null;ready=false;
-   const failed=ask;ask=null;
-   if(failed){clearTimeout(failed.timer);failed.reject(Error('preview_projector_ticket_unavailable'));}
+ const projectorError=(kind='projector_ticket_unavailable',status=401)=>Object.assign(Error(kind),{code:kind,status});
+ let channelRoom=null,channelSerial=0;
+ function unsubscribe(f){if(!f)return;for(const [sig,fn] of f.demands??[]){if(sig)sig.removeEventListener('abort',fn)}f.demands?.clear()}
+ function dropRequest(f,error){if(ask===f)ask=null;if(f){f.done=null;unsubscribe(f);settleWait(f,error)}}
+ function track(f,signal){
+   const sig=signal??null;if(f.demands.has(sig))return;
+   const remove=()=>{f.demands.delete(sig);if(!f.demands.size&&ask===f)dropRequest(f,projectorError('projector_ticket_unavailable',401))};
+   f.demands.set(sig,remove);sig?.addEventListener('abort',remove,{once:true});
+ }
+ function accept(f){
+   const c=f?.done;
+   if(!c||ask!==f||f.channel!==channelSerial||!port||!ready||f.code!==currentCode()||channelRoom!==c.room||!f.demands.size||c.expires_at<=Date.now()/1000+5)return null;
+   ask=null;f.done=null;unsubscribe(f);projection=c;
+   if(pages)bindProjectorTicket(projection);
+   settleWait(f,null,c);return c;
+ }
+ function settleWait(f,error,value){
+   if(!f?.wait)return;const w=f.wait;f.wait=null;
+   if(w.timer!==null)clearTimeout(w.timer);
+   if(error)w.reject(error);else w.resolve(value);
+ }
+ function closeProjection(error=projectorError()){
+   const p=port;port=null;ready=false;channelRoom=null;channelSerial++;
+   projection=null;
+   projectorProofBinding?.settle();projectorProofBinding=null;
+   if(p)p.close();
+   const f=ask;dropRequest(f,error);
+ }
+ function bindWait(f,first){
+   if(f.wait)return f.wait.promise;
+   let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});
+   const w=f.wait={promise,resolve,reject,timer:null};
+   // The existing 4s UI bound is not an authoritative refusal. Let the original
+   // bounded host operation finish; a regular reader can join it, never issue twice.
+   if(first)w.timer=setTimeout(()=>{
+     if(ask!==f||f.wait!==w)return;
+     if(!port||!ready||!f.sent){closeProjection();return}
+     settleWait(f,projectorError('projector_ticket_pending',0));
+   },4000);
+   return promise;
  }
  function issue(){
    if(ready&&ask&&!ask.sent){
-     ask.sent=true;
-     port.postMessage({type:'ticket',id:ask.id});
+     ask.sent=true;ask.channel=channelSerial;
+     try{port.postMessage({type:'ticket',id:ask.id})}catch{closeProjection()}
    }
  }
  function offer(e){
    if(port||e.origin!==loc.origin||!e.source||e.source===root||e.data?.type!=='qwiz-projector-offer'||e.data.code!==currentCode())return;
-   const ch=new root.MessageChannel();const p=port=ch.port1;
+   const ch=new root.MessageChannel(),p=port=ch.port1,epoch=++channelSerial,scope=currentCode();
+   channelRoom=id.test(e.data.room??'')?e.data.room:null;
    p.onmessage=ev=>{
-    if(port!==p)return;
-    const value=ev.data;
-    if(value?.type==='ready'){ready=true;issue();return;}
-    if(!ask||value?.id!==ask.id)return;
-    if(value.error||!id.test(value.room??'')||!pass.test(value.ticket??'')||!safe(value.expires_at)||value.expires_at<=Date.now()/1000){
-      failProjector();return;
-    }
-    const accepted=ask;ask=null;clearTimeout(accepted.timer);
-    projection=Object.freeze({code:currentCode(),room:value.room,ticket:value.ticket,expires_at:value.expires_at});
-    if(pages)bindProjectorTicket(projection);
-    accepted.resolve(projection);
+     if(port!==p||epoch!==channelSerial)return;
+     const m=ev.data;
+     if(currentCode()!==scope||m?.type==='closed'){closeProjection();return}
+     if(m?.type==='ready'){
+       if(m.room!==undefined&&(!id.test(m.room)||channelRoom&&channelRoom!==m.room)){closeProjection();return}
+       if(m.room)channelRoom=m.room;ready=true;issue();return;
+     }
+     if(!ask||!ask.sent||ask.channel!==epoch||ask.id!==m?.id||ask.code!==scope)return;
+     const f=ask;
+     if(m.error){
+       if(m.kind==='pending'){dropRequest(f,projectorError('projector_ticket_pending',0));}
+       else closeProjection(projectorError('projector_ticket_unavailable',m.status===403?403:401));
+       return;
+     }
+     if(!id.test(m.room??'')||channelRoom&&channelRoom!==m.room||!pass.test(m.ticket??'')||!safe(m.expires_at)||m.expires_at<=Date.now()/1000){closeProjection();return}
+     // A soft UI deadline does not cancel the underlying request. Keep its one
+     // completion only on the originating live channel, until the regular reader
+     // consumes it. Aborted demand, substituted channels/rooms and unknown IDs
+     // cannot populate the installed credential.
+     channelRoom=m.room;f.done=Object.freeze({code:scope,room:m.room,ticket:m.ticket,expires_at:m.expires_at});
+     if(f.wait&&!accept(f))dropRequest(f,projectorError('projector_ticket_pending',0));
    };
-   p.start();
-   try{e.source.postMessage({type:'qwiz-projector-connect',code:currentCode()},loc.origin,[ch.port2]);}
-   catch{failProjector();}
+   const broken=()=>{if(port===p&&channelSerial===epoch)closeProjection()};
+   p.onmessageerror=broken;p.addEventListener?.('close',broken);p.start();
+   try{e.source.postMessage({type:'qwiz-projector-connect',code:scope},loc.origin,[ch.port2]);}catch{broken()}
  }
  if(presenter&&root.MessageChannel)root.addEventListener('message',offer);
- function projectorCredential({code}){
-   if(!presenter||!codeRe.test(code??'')||code!==currentCode())return Promise.reject(Error('preview_projector_ticket_unavailable'));
+ function projectorCredential({code,signal}){
+   if(signal?.aborted||!presenter||!codeRe.test(code??'')||code!==currentCode())return Promise.reject(projectorError());
    if(projection?.code===code&&projection.expires_at>Date.now()/1000+5)return Promise.resolve(projection);
-   if(ask)return ask.promise;
-   let resolve,reject;
-   const promise=new Promise((a,b)=>{resolve=a;reject=b;});
-   ask={id:++serial,promise,resolve,reject,sent:false,timer:setTimeout(failProjector,4000)};
-   issue();return promise;
+   if(ask&&ask.code!==code)closeProjection();
+   if(ask){
+    if(ask.done){const completed=accept(ask);if(completed)return Promise.resolve(completed);dropRequest(ask,projectorError('projector_ticket_pending',0))}
+    else{track(ask,signal);return bindWait(ask,false)}
+   }
+   const f=ask={code,id:++serial,channel:0,wait:null,sent:false,done:null,demands:new Map};track(f,signal);
+   const promise=bindWait(f,true);issue();return promise;
  }
  function moderatorDeck(code){
    if(!prepared?.timeline||!hostState||hostState.code!==code||hostState.host!==true)return {slides:[]};
@@ -676,7 +724,8 @@ Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled
     if(lane==='presenter'){
      if(!projectorParty.has(method)||!codeRe.test(args.p_code??''))return off();
      let ticket;
-     try{ticket=await projectorCredential({code:args.p_code});}catch{return pages?fail(401,'projector_ticket_unavailable'):fail(401);}
+     try{ticket=await projectorCredential({code:args.p_code,signal});}catch(e){return e?.code==='projector_ticket_pending'?fail(0,'projector_ticket_pending'):fail(e?.status===403?403:401,'projector_ticket_unavailable');}
+     if(signal?.aborted)return fail();
      try{
       const binding=pages?projectorTicketState(ticket.ticket):null;
       if(pages&&!binding)return fail(401);

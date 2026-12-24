@@ -55,18 +55,23 @@ function savedPlayerRoom(session){
  const legacy=storage.get('room');
  return validRoomCode(legacy)?legacy:null;
 }
-function rememberPlayerRoom(code,session){
+let parkedPlayerRoom=null,playerRoomWitness=null;
+const observedId=id=>typeof id==='string'&&id.length>0&&id.length<=128?id:null;
+function rememberPlayerRoom(code,session,{roomId=null,playerId=null}={}){
+ roomId=observedId(roomId);playerId=observedId(playerId);
  if(!session?.user?.id||cardPreview)return;
+ parkedPlayerRoom=null;
  ctx.playerRoomUser=session.user.id;
+ playerRoomWitness={code,user:session.user.id,roomId,playerId};
  storage.set('room',code);
- try{localStorage.setItem(playerRoomKey,JSON.stringify({code,user:session.user.id}));}catch{}
+ try{localStorage.setItem(playerRoomKey,JSON.stringify({...playerRoomWitness,...(!roomId||!playerId?{pending:true}:{})}));}catch{}
 }
-function forgetPlayerRoom(code){
+function forgetPlayerRoom(code,user=ctx.playerRoomUser){
  if(cardPreview||!code)return;
  if(storage.get('room')===code)storage.del('room');
  try{
   const saved=JSON.parse(localStorage.getItem(playerRoomKey));
-  if(saved?.code===code&&saved.user===ctx.playerRoomUser)localStorage.removeItem(playerRoomKey);
+  if(saved?.code===code&&saved.user===user)localStorage.removeItem(playerRoomKey);
  }catch{}
 }
 function consumePlayerInvite(code){
@@ -76,8 +81,14 @@ function consumePlayerInvite(code){
  history.replaceState(history.state,'',url);
  $('teamInvitationNotice').hidden=true;
 }
-function resumeOffer(){const code=ctx.playerRoomUser?ctx.roomCode:null;$('resumeGame').hidden=!code;text('resumeCode',code);}
+function resumeOffer(){const code=parkedPlayerRoom?.code||(playerRoomWitness?.roomId&&playerRoomWitness?.playerId&&ctx.roomCode);$('resumeGame').hidden=!code;text('resumeCode',code);}
 async function resumeGame(){
+ if(!ctx.roomCode&&parkedPlayerRoom){
+  const place=parkedPlayerRoom,saved=storedPlayerRoom();
+  if(ctx.client!==place.client||saved?.user!==place.user||saved.code!==place.code||
+     saved.roomId!==place.roomId||saved.playerId!==place.playerId){parkedPlayerRoom=null;resumeOffer();return;}
+  ctx.roomCode=place.code;ctx.playerRoomUser=place.user;playerRoomWitness=place;
+ }
  if(!ctx.roomCode||!ctx.playerRoomUser)return;
  ctx.resumePlayer=true;
  const button=$('resumeGameButton');busy(button,true);
@@ -259,7 +270,9 @@ function updateConnectionHealth(connected){
   delete input.dataset.connectionHold;
  }
 }
-function cleanupRoom(){ctx.assemblyVerdictRead=null;clearAnswerClaim();window.QwizArcade?.stop('player');window.QwizGeo?.stop('player');window.QwizNoiseRound?.stop('player');ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.roomSnapshotController?.abort();ctx.roomChannelGeneration=(ctx.roomChannelGeneration||0)+1;ctx.deadlineRefreshKey=null;ctx.lastRefreshCode=null;ctx.lastRealtimeStatus=null;if(ctx.refreshTimer)clearTimeout(ctx.refreshTimer);ctx.refreshTimer=null;if(ctx.releaseTimer)clearTimeout(ctx.releaseTimer);ctx.releaseTimer=null;if(ctx.channel){(globalThis.QwizRoomEvents?QwizRoomEvents.remove(ctx.client,ctx.channel):ctx.client?.removeChannel(ctx.channel));ctx.channel=null}if(ctx.reconnectRetryTimer)clearTimeout(ctx.reconnectRetryTimer);ctx.reconnectRetryTimer=null;ctx.connectionStale=false;ctx.connectionNotice=false;ctx.reconnectRequiresState=false;ctx.reconnectDelay=2000;ctx.answerAck=null;ctx.pickedAnswer=null;forgetPlayerRoom(ctx.roomCode);ctx.playerRoomUser=null;ctx.resumePlayer=false;ctx.room=null;ctx.roomCode=null;renderQrPanels();}
+function cleanupRoom({keepPlayerMarker=false}={}){
+ if(!keepPlayerMarker&&parkedPlayerRoom)forgetPlayerRoom(parkedPlayerRoom.code,parkedPlayerRoom.user);
+ parkedPlayerRoom=playerRoomWitness=null;ctx.assemblyVerdictRead=null;clearAnswerClaim();window.QwizArcade?.stop('player');window.QwizGeo?.stop('player');window.QwizNoiseRound?.stop('player');ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.roomSnapshotController?.abort();ctx.roomChannelGeneration=(ctx.roomChannelGeneration||0)+1;ctx.deadlineRefreshKey=null;ctx.lastRefreshCode=null;ctx.lastRealtimeStatus=null;if(ctx.refreshTimer)clearTimeout(ctx.refreshTimer);ctx.refreshTimer=null;if(ctx.releaseTimer)clearTimeout(ctx.releaseTimer);ctx.releaseTimer=null;if(ctx.channel){(globalThis.QwizRoomEvents?QwizRoomEvents.remove(ctx.client,ctx.channel):ctx.client?.removeChannel(ctx.channel));ctx.channel=null}if(ctx.reconnectRetryTimer)clearTimeout(ctx.reconnectRetryTimer);ctx.reconnectRetryTimer=null;ctx.connectionStale=false;ctx.connectionNotice=false;ctx.reconnectRequiresState=false;ctx.reconnectDelay=2000;ctx.answerAck=null;ctx.pickedAnswer=null;if(!keepPlayerMarker)forgetPlayerRoom(ctx.roomCode);ctx.playerRoomUser=null;ctx.resumePlayer=false;ctx.room=null;ctx.roomCode=null;renderQrPanels();}
 function connectRoom(code){if(!ctx.client||!code)return;if(ctx.channel&&ctx.channel.topic==='realtime:org-next-'+code)return;ctx.lastRealtimeStatus=null;const generation=ctx.roomChannelGeneration=(ctx.roomChannelGeneration||0)+1;
  const current=()=>ctx.roomCode===code&&ctx.roomChannelGeneration===generation;
  if(ctx.channel)(globalThis.QwizRoomEvents?QwizRoomEvents.remove(ctx.client,ctx.channel):ctx.client.removeChannel(ctx.channel));
@@ -329,13 +342,16 @@ async function refreshRoom(showError=true,{queueIfChecking=true}={}){
     // A slow response from room A must never overwrite room B after a switch.
     if(code!==ctx.roomCode){ctx.refreshQueued=Boolean(ctx.roomCode);continue;}
     if(connectionEpoch!==ctx.connectionEpoch){ctx.refreshQueued=true;continue;}
-    if(ctx.playerRoomUser&&(data.host===true||!data.me?.id)){
+    const place=playerRoomWitness;
+    if(ctx.playerRoomUser&&(data.host===true||!observedId(data.room_id)||!observedId(data.me?.id)||
+       (place?.playerId&&data.me.id!==place.playerId)||(place?.roomId&&data.room_id!==place.roomId))){
       exitUnavailablePlayerRoom(code);
       break;
     }
+    if(ctx.playerRoomUser&&(!place?.roomId||!place?.playerId))
+      rememberPlayerRoom(code,{user:{id:ctx.playerRoomUser}},{roomId:data.room_id,playerId:data.me.id});
     if(ctx.resumePlayer){
-      ctx.resumePlayer=false;
-      rememberPlayerRoom(code,{user:{id:ctx.playerRoomUser}});
+      ctx.resumePlayer=false;parkedPlayerRoom=null;
       consumePlayerInvite(code);
       showScreen('game');
       notice('joinNotice','');
@@ -389,9 +405,9 @@ async function joinRoom(event){
   const request=QwizTeams.joinRequest(code,name,group);
   startupGeneration+=1;stopStartupRecovery();
   const session=await ensureAuth();
-  await rpc(request.method,request.args);
-  ctx.roomCode=code;ctx.resumePlayer=false;rememberPlayerRoom(code,session);consumePlayerInvite(code);showScreen('game');await refreshRoom();
-  notice('joinNotice','');
+  const joined=await rpc(request.method,request.args);
+  ctx.roomCode=code;ctx.resumePlayer=false;rememberPlayerRoom(code,session,{playerId:joined?.code===code?joined.player_id:null});consumePlayerInvite(code);showScreen('game');await refreshRoom();
+  if(ctx.roomCode===code&&ctx.room?.me?.id)notice('joinNotice','');
  }catch(error){
   notice('joinNotice',error.authRateLimited?'Слишком много новых входов с этой сети. Если вы уже играли, откройте игру в том же браузере. Если нет, попросите преподавателя помочь.':error.message,'error');
  }finally{joinRequestBusy=false;busy(button,false);}
@@ -428,7 +444,16 @@ async function logout(){if(!ctx.client)return;busy($('changeTeacherAccount'),tru
  catch(error){notice('loginNotice',error.message,'error')}
  finally{busy($('changeTeacherAccount'),false)}
 }
-function home(){showScreen('home');renderQrPanels();resumeOffer()}
+function home(){
+ // “Home” parks this verified membership; stop room traffic while the player is away.
+ if(ctx.mode==='game'&&ctx.playerRoomUser&&ctx.roomCode){
+  const witness=playerRoomWitness;
+  const place=witness?.roomId&&witness?.playerId?{...witness,client:ctx.client}:null;
+  // Early Home cancels the first read; a Join receipt is not a confirmed room snapshot.
+  cleanupRoom({keepPlayerMarker:!!witness?.playerId});parkedPlayerRoom=place;
+ }
+ showScreen('home');renderQrPanels();resumeOffer();
+}
 async function loadCatalog(){try{
  ctx.quizzes=await rpc('org_next_catalog');renderCatalog();await loadLegacy();
 }catch(e){notice('quizNotice',e.message,'error');$('quizList').innerHTML='<p class="placeholder">Не удалось загрузить наборы.</p>'}}
@@ -1109,7 +1134,7 @@ function restore(){
   const entered=$('joinCode')?.value.trim().toUpperCase();
   if(validRoomCode(entered)&&entered!==hint.code)return false;
   const still=storedPlayerRoom();
-  return still?.code===hint.code&&still.user===hint.user;
+  return still?.code===hint.code&&still.user===hint.user&&still.roomId===hint.roomId&&still.playerId===hint.playerId;
  };
  clearTimeout(recoveryTimer);recoveryTimer=null;
  if(hint&&(!navigator.onLine||document.hidden)){retryPlayerStartup(current);return;}
@@ -1143,7 +1168,12 @@ async function restoreOnce({hint,current}){
  if(ctx.roomCode)return; // bfcache restoration keeps the existing game/poll.
  // An explicit team QR is a new choice even for a player already in the room.
  if(saved&&(!validRoomCode(invited)||(saved===invited&&!invitation.team&&!invitation.invalid))){
+   const known=storedPlayerRoom();
+   // Only pre-existing legacy hints lack these fields. A new incomplete receipt never impersonates one.
+   if(known&&('roomId' in known||'playerId' in known||known.pending===true)&&
+      (!observedId(known.playerId)||(!observedId(known.roomId)&&known.pending!==true)))return;
    usePlayerClient(client);ctx.roomCode=saved;ctx.playerRoomUser=session.user.id;
+   playerRoomWitness=known?{code:saved,user:session.user.id,roomId:observedId(known.roomId),playerId:observedId(known.playerId)}:null;
    setRole('player');resumeOffer();
    await resumeGame();
    return;
@@ -1163,9 +1193,9 @@ async function restoreOnce({hint,current}){
      const profile=await rpc('qwiz_student_identity',{p_action:'me',p_data:{}});
      if(profile?.registered){
        $('joinName').value=profile.full_name;
-       const request=QwizTeams.joinRequest(code,profile.full_name);await rpc(request.method,request.args);
-       ctx.roomCode=code;rememberPlayerRoom(code,session);consumePlayerInvite(code);showScreen('game');await refreshRoom(false); // Joining does not fan out one event per student.
-       if(ctx.room)return;
+       const request=QwizTeams.joinRequest(code,profile.full_name),joined=await rpc(request.method,request.args);
+       ctx.roomCode=code;rememberPlayerRoom(code,session,{playerId:joined?.code===code?joined.player_id:null});consumePlayerInvite(code);showScreen('game');await refreshRoom(false); // Joining does not fan out one event per student.
+       return; // A confirmed Join never falls through to teacher lookup, including after early Home.
      }
    }catch(error){notice('joinNotice',error.message||'Не удалось принять приглашение. Подтвердите вход.','error');}
  }
@@ -1246,7 +1276,7 @@ function attach(){q('#logoHome').addEventListener('click',home);
  $('gameSound').setAttribute('aria-pressed',String(QwizStage.audio.enabled));
  $('gameSound').onclick=async()=>{const on=await QwizStage.audio.toggle();QwizStage.iconLabel($('gameSound'),on?'Звук включён':'Звук выключен',on?'volume':'muted');$('gameSound').setAttribute('aria-pressed',String(on))};
  QwizStage.bindFullscreen($('gameFullscreen'));
- $('leaveGame').onclick=async()=>{await QwizStage.exitFullscreen();cleanupRoom();home()};
+ $('leaveGame').onclick=async()=>{await QwizStage.exitFullscreen();home()};
  document.addEventListener('qwiz-noise-boundary',e=>{if(e.detail?.role==='player'&&e.detail.code===ctx.roomCode)scheduleRefresh(900+Math.floor(Math.random()*1700));});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ctx.roomCode)scheduleRefresh(200);else restoreOnReconnect();}});
  window.addEventListener('offline',()=>{if(ctx.roomCode){ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.roomSnapshotController?.abort();ctx.lastRealtimeStatus=null;if(ctx.refreshTimer)clearTimeout(ctx.refreshTimer);ctx.refreshTimer=null;ctx.refreshTimerDue=null;updateConnectionHealth(false)}});

@@ -1842,7 +1842,7 @@ async function launch(forceNew=false){
    if(!opened)msg('liveMessage','Код комнаты подтверждён: '+preparedCode+'. Данные лобби пока не обновились.',true);
    else if(listUpdated===false)msg('liveMessage','Комната открыта. Список комнат не обновился; код этой комнаты: '+preparedCode+'.');
   }
-  if(audienceWindow&&!audienceWindow.closed){const url=new URL('./presenter.html',location.href);url.searchParams.set('room',preparedCode);audienceWindow.location.href=url.toString();bindAudienceRealtime()}
+  rememberAudience(preparedCode,true);
  }catch(e){
   if(preparedCode){
    const message='Код комнаты подтверждён: '+preparedCode+'. Не удалось открыть кабинет этой комнаты.';
@@ -1889,7 +1889,7 @@ function clearHostRoomLink(code){
  history.replaceState(history.state,'',url);
 }
 function showRoomDirectory({deliberate=false}={}){
- stopAudienceRealtime?.();stopAudienceRealtime=null;
+ clearAudienceIntent();
  if(deliberate)clearHostRoomLink(state.roomCode);
  state.roomDirectory=deliberate;state.roomOpen=null;
  if($('hostRanksDialog').open)$('hostRanksDialog').close();
@@ -1915,7 +1915,7 @@ function selectRoom(code){
 async function openHostRoom(code){
  if(state.roomCode===code&&state.room)return state.room;
  if(state.roomCode!==code){
-  state.roomChannelGeneration=(state.roomChannelGeneration||0)+1;state.hostRoomVerifiedAt=null;state.deadlineReadKey=null;state.hostSnapshotController?.abort();
+  clearAudienceIntent();state.roomChannelGeneration=(state.roomChannelGeneration||0)+1;state.hostRoomVerifiedAt=null;state.deadlineReadKey=null;state.hostSnapshotController?.abort();
   if(state.channel)(globalThis.QwizRoomEvents?QwizRoomEvents.remove(state.db,state.channel):state.db.removeChannel(state.channel));
   state.channel=null;clearTimeout(roomEventTimer);roomEventTimer=null;
   if($('hostRanksDialog').open)$('hostRanksDialog').close();
@@ -2027,7 +2027,7 @@ async function readLiveRoom(code){
   if(s.host===false)throw Error('Нет доступа к комнате');
   state.hostRoomError=null;state.hostRoomVerifiedAt=Date.now();
   if(s.server_now)state.clockOffset=Date.parse(s.server_now)-Date.now();
-  state.room=s;renderLive(s);msg('liveMessage',ownerRoomAvailabilityNotice(s));
+  state.room=s;syncAudienceSnapshot();renderLive(s);msg('liveMessage',ownerRoomAvailabilityNotice(s));
   return s;
  }catch(e){
   if(current()){state.hostRoomError=e.message;msg('liveMessage',e.message,true);}
@@ -2142,7 +2142,7 @@ function renderHostRanks(s){
 function renderLive(s){
  delete $('liveConsole').dataset.hostLoading;
  if(s?.activity)s={...s,activity:hostArcadeActivity(s.activity)};
- const key=s.phase+':'+s.index;if(key!==state.liveKey){state.liveKey=key;if(s.phase==='result')QwizStage.audio.play('reveal');else if(s.phase==='finished')QwizStage.audio.play(s.activity?.sound||'fanfare')}
+ const key=s.phase+':'+s.index;if(key!==state.liveKey){state.liveKey=key;if(QwizStage.roomSound.owns()&&!s.paused&&!window.QwizNoiseRound?.isNoise(s)){if(s.phase==='result')QwizStage.audio.play('reveal');else if(s.phase==='finished')QwizStage.audio.play(s.activity?.sound||'fanfare')}}
  const liveClockOn=['question','result'].includes(s.phase),clockKey=liveClockOn?[s.code,s.phase,s.index,s.ends_at,s.paused].join(':'):'';
  if(state.liveClockKey!==clockKey){$('liveClock').innerHTML=liveClockOn?QwizStage.clockMarkup(s,'liveTimer'):'';state.liveClockKey=clockKey;}
  if(liveClockOn)QwizStage.updateClock(s,state.clockOffset,document,'liveTimer',false);
@@ -2178,6 +2178,7 @@ $('activeRoomName').textContent=s.title;$('activeRoomCode').textContent=s.code;
   projectorSettingsRoom=s.code;
   void loadProjectorPreferences();
  }
+ syncHostRoomAudio();
  if(window.QwizNoiseRound?.isNoise(s)){window.QwizArcade?.stop('host');QwizStage.audio.stop();window.QwizNoiseRound.mount('host',$('arcadeHostPanel'),s,state.db);}
  else{window.QwizNoiseRound?.stop('host');window.QwizArcade?.mountHost($('arcadeHostPanel'),s,state.db,refreshModeratorArcadeSlide);}
  if(controlBusyFor(s))for(const id of ['liveStart','livePause','liveReveal','liveNext','liveFinish','hostPreviewBack'])disable(id,true);
@@ -2197,7 +2198,15 @@ function resetModeratorDeck(){
 const defaultProjectorPrefs={sound_enabled:true,volume:45,music_enabled:false};
 let projectorSettingsRoom='',projectorPrefsCode='',projectorPrefs={...defaultProjectorPrefs};
 let projectorPrefsRead=null,projectorPrefsWrite=null,projectorVolumeTimer=null,projectorQueuedVolume=null;
-function resetHostRoomSettings(){
+function checkedRoomAudio(v){return v&&typeof v.sound_enabled==='boolean'&&typeof v.music_enabled==='boolean'&&Number.isInteger(v.volume)&&v.volume>=0&&v.volume<=100}
+function syncHostRoomAudio(){
+ const room=state.room,verified=room&&projectorPrefsCode===room.code;if(!verified){QwizStage.roomSound.close();return}
+ // A pending write is not a successful write. Silence can take effect immediately;
+ // enabling sound/raising its level waits for the server's own settings receipt.
+ const prev=projectorPrefsWrite?.previous||projectorPrefs,p={sound_enabled:prev.sound_enabled&&projectorPrefs.sound_enabled,music_enabled:prev.music_enabled&&projectorPrefs.music_enabled,volume:Math.min(prev.volume,projectorPrefs.volume)};
+ QwizStage.roomSound.set('host',room,p);
+}
+function resetHostRoomSettings(){QwizStage.roomSound.close();
  projectorSettingsRoom='';projectorPrefsCode='';projectorPrefs={...defaultProjectorPrefs};
  projectorPrefsRead=null;projectorPrefsWrite=null;projectorQueuedVolume=null;
  clearTimeout(projectorVolumeTimer);clearTimeout(copyRoomTimer);++copyRoomSerial;
@@ -2235,11 +2244,12 @@ function wireProjectorVolume(){
 function renderProjectorPreferences(){
  const btn=$('hostProjectorSound'),music=$('hostProjectorMusic'),range=$('hostProjectorVolume');
  if(!btn||!music||!range)return;
- const soundLabel='Звук проектора: '+(projectorPrefs.sound_enabled?'включён':'выключен');
+ syncHostRoomAudio();
+ const soundLabel='Звук игры: '+(projectorPrefs.sound_enabled?'включён':'выключен');
  btn.setAttribute('aria-label',soundLabel);btn.title=soundLabel;
  btn.setAttribute('aria-pressed',String(!!projectorPrefs.sound_enabled));
  const musicLabel='Фоновая музыка: '+(projectorPrefs.music_enabled?'включена':'выключена');
- music.setAttribute('aria-label',musicLabel);music.title=musicLabel;
+ music.setAttribute('aria-label',musicLabel);music.title=musicLabel+'. Вывод фона по умолчанию: устройство преподавателя.';
  music.setAttribute('aria-pressed',String(!!projectorPrefs.music_enabled));
  const disabled=!!(
   projectorPrefsRead?.code===state.room?.code||projectorPrefsWrite?.code===state.room?.code||
@@ -2260,7 +2270,7 @@ async function loadProjectorPreferences(){
   try{
    const value=await boundedRoomRpc('qwiz_projector_settings',{p_room:room.room_id},'Не удалось загрузить звук проектора.');
    if(state.room?.code!==room.code||projectorPrefsRead!==read)return;
-   if(!value||typeof value.sound_enabled!=='boolean')throw Error('Нет настроек звука проектора.');
+   if(!checkedRoomAudio(value))throw Error('Нет настроек звука игры.');
    projectorPrefsCode=room.code;projectorPrefs={...projectorPrefs,...value};
   }catch(err){
    if(state.room?.code===room.code&&projectorPrefsRead===read){
@@ -2278,8 +2288,11 @@ async function updateProjectorPreferences(update){
   return;
  }
  if(Object.entries(update).every(([key,value])=>projectorPrefs[key]===value))return;
+ if(update.sound_enabled===true&&!QwizStage.audio.enabled&&navigator.userActivation?.isActive){
+   QwizStage.audio.enabled=true;void QwizStage.audio.unlock(true).then(()=>QwizStage.roomSound.refresh());
+ }
  msg('hostSettingsNotice','');
- const previous={...projectorPrefs},write={code:room.code};
+ const previous={...projectorPrefs},write={code:room.code,previous};
  projectorPrefsWrite=write;projectorPrefs={...previous,...update};renderProjectorPreferences();
  try{
   const params={p_room:room.room_id};
@@ -2287,7 +2300,11 @@ async function updateProjectorPreferences(update){
   if('volume' in update)params.p_volume=update.volume;
   const value=('music_enabled' in update)?await rpc('qwiz_projector_music',{p_room:room.room_id,p_enable:update.music_enabled}):
    await rpc('qwiz_projector_settings',params);
-  if(state.room?.code===room.code&&projectorPrefsWrite===write)projectorPrefs={...projectorPrefs,...value};
+  if(state.room?.code===room.code&&projectorPrefsWrite===write){
+   const confirmed=typeof value?.music_enabled==='boolean'&&('music_enabled' in update)?{...previous,music_enabled:value.music_enabled}:value;
+   if(!checkedRoomAudio(confirmed)||Object.entries(update).some(([k,v])=>confirmed[k]!==v))throw Error('Сервер не подтвердил изменение настроек.');
+   projectorPrefs={...confirmed};
+  }
  }catch(err){
   if(state.room?.code===room.code&&projectorPrefsWrite===write){projectorPrefs=previous;msg('hostSettingsNotice','Звук проектора: '+err.message,true);}
  }finally{
@@ -2526,10 +2543,7 @@ async function repeatFinishedRoom(){
   const created=await rpc('qwiz_repeat_finished_room',{p_room:source.room_id});
   if(!created?.code)throw Error('Сервер не вернул код новой игры');
   await loadRooms(true);await selectRoom(created.code);
-  if(audienceWindow&&!audienceWindow.closed){
-   const url=new URL('./presenter.html',location.href);
-   url.searchParams.set('room',created.code);audienceWindow.location.href=url.toString();bindAudienceRealtime();
-  }
+  rememberAudience(created.code,true);
   msg('liveMessage',(created.reused?'Пустая комната ': 'Новая игра ')+created.code+(created.reused?' уже была подготовлена; повторная копия не создана.':' подготовлена.')+' Подключите участников по QR-коду и нажмите «Начать».');
  }catch(error){msg('liveMessage','Не удалось повторить игру: '+error.message,true)}
  finally{repeatRoomBusy=false;if(state.room)renderLive(state.room)}
@@ -2587,20 +2601,38 @@ async function control(action){
   if(state.room?.room_id===roomId){roomReadiness(state.room);renderLive(state.room)}
  }
 }
-let audienceWindow=null,stopAudienceRealtime=null;
-function bindAudienceRealtime(){
+let audienceWindow=null,stopAudienceRealtime=null,audienceBound=null,audienceIntent=null;
+function rememberAudience(code,navigate){
+ const target=audienceWindow;
+ if(!target||target.closed||!code||state.roomCode!==code||!state.db)return;
+ audienceIntent={target,code,db:state.db,navigate};syncAudienceSnapshot();
+}
+function syncAudienceSnapshot(){
+ const a=audienceIntent,s=state.room;
+ if(!a||!s||a.target!==audienceWindow||a.target.closed||a.db!==state.db||a.code!==state.roomCode||s.code!==a.code||s.host===false||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(s.room_id||''))return;
+ const room=s.room_id;
+ if(a.navigate){
+  a.navigate=false;
+  try{const u=new URL('./presenter.html',location.href);u.searchParams.set('room',a.code);a.target.location.href=u.toString()}catch{return}
+ }
+ const old=audienceBound;
+ if(old&&old.target===a.target&&old.code===a.code&&old.room===room&&old.db===a.db&&stopAudienceRealtime)return;
  stopAudienceRealtime?.();stopAudienceRealtime=null;
- const target=audienceWindow,code=state.roomCode,room=state.room?.room_id;
- if(!target||target.closed||!code||!room||!globalThis.QwizRoomEvents)return;
- stopAudienceRealtime=QwizRoomEvents.projectorHost({target,code,room,
-  current:()=>audienceWindow===target&&state.roomCode===code&&state.room?.room_id===room&&!!state.db,
+ if(!globalThis.QwizRoomEvents)return;
+ const b=audienceBound={target:a.target,code:a.code,room,db:a.db};
+ const stop=QwizRoomEvents.projectorHost({target:b.target,code:b.code,room,
+  current:()=>audienceBound===b&&audienceWindow===b.target&&state.db===b.db&&state.roomCode===b.code&&state.room?.room_id===room,
   issue:room=>rpc('qwiz_room_projector_ticket',{p_room:room})});
+ stopAudienceRealtime=()=>{if(audienceBound===b)audienceBound=null;stop()};
+}
+function clearAudienceIntent(){
+ audienceIntent=null;stopAudienceRealtime?.();stopAudienceRealtime=null;audienceBound=null;
 }
 function projection(){const u=new URL('./presenter.html',location.href);if(state.roomCode)u.searchParams.set('room',state.roomCode);
-  try{if(audienceWindow&&!audienceWindow.closed){audienceWindow.location.href=u.toString();bindAudienceRealtime();audienceWindow.focus();return true}
+  try{if(audienceWindow&&!audienceWindow.closed){audienceWindow.location.href=u.toString();rememberAudience(state.roomCode,false);audienceWindow.focus();return true}
    audienceWindow=window.open(u.toString(),'qwiz_party_public_screen','width=1280,height=760,resizable=yes,scrollbars=yes');
    if(!audienceWindow){msg('liveMessage','Браузер заблокировал отдельный экран. Разрешите всплывающие окна для КВИЗ-ПРИЗ.',true);return false}
-   audienceWindow.opener=null;bindAudienceRealtime();return true
+   audienceWindow.opener=null;rememberAudience(state.roomCode,false);return true
   }catch(e){msg('liveMessage','Не удалось открыть экран аудитории: '+e.message,true);return false}}
 let copyRoomTimer=null,copyRoomSerial=0;
  async function copyRoom(){
@@ -3027,7 +3059,7 @@ function clearVerifiedCabinet(kind){
  state.hostRooms=null;state.roomsDirectoryLoaded=false;state.room=null;state.roomCode=null;
  state.roomChannelGeneration=(state.roomChannelGeneration||0)+1;state.hostSnapshotController?.abort();
  if(state.channel){(globalThis.QwizRoomEvents?QwizRoomEvents.remove(state.db,state.channel):state.db.removeChannel(state.channel));state.channel=null;}
- stopAudienceRealtime?.();stopAudienceRealtime=null;setHostRoomView(false);resetHostRoomSettings();
+ clearAudienceIntent();setHostRoomView(false);resetHostRoomSettings();
  state.insights=null;insightRoomReads.clear();++insightHistorySerial;
  for(const id of ['bankItems','roundCards','hostRoomList','insightMetrics','studentRows','studentChart','groupChart','topicChart','questionChart','insightRoom','insightRoomResults'])$(id).replaceChildren();
  $('bankItems').innerHTML='<div class="empty">'+esc(cabinetAuthText(kind))+' <a href="./">Вернуться ко входу</a></div>';

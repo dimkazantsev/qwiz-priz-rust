@@ -119,7 +119,7 @@
   const origin=root.location.origin;
   let closed=false,port=null,busy=false,last=0,serial=0,timer;
   const active=()=>!closed&&!target.closed&&current();
-  function release(){serial++;port?.close();port=null;}
+  function release(){serial++;if(port){try{port.postMessage({type:'closed'})}catch{}port.close();port=null;}}
   function stop(){if(closed)return;closed=true;clearInterval(timer);root.removeEventListener('message',connect);release();}
   function connect(e){
    if(!active()||e.origin!==origin||e.source!==target||e.data?.type!=='qwiz-projector-connect'||e.data.code!==code||e.ports.length!==1)return;
@@ -127,22 +127,26 @@
    p.onmessage=async ev=>{
     if(!active()||port!==p||epoch!==serial||ev.data?.type!=='ticket'||!safe(ev.data.id))return;
     const id=ev.data.id;
-    if(busy||Date.now()-last<1000){p.postMessage({id,error:true});return;}
-    busy=true;last=Date.now();
+    if(busy||Date.now()-last<1000){p.postMessage({id,error:true,kind:'pending'});return;}
+    const job={};busy=job;last=Date.now();
     try{
      const value=await issue(room);
      if(!active()||port!==p||epoch!==serial)return;
      if(value?.room!==room||!/^[0-9a-f]{64}$/.test(value.ticket||'')||!safe(value.expires_at)||value.expires_at<=Date.now()/1000)throw Error('invalid ticket');
      p.postMessage({id,room,ticket:value.ticket,expires_at:value.expires_at});
-    }catch{if(active()&&port===p&&epoch===serial)p.postMessage({id,error:true});}
-    finally{busy=false;}
+    }catch(e){if(active()&&port===p&&epoch===serial){
+      const s=e?.status,pending=s===0||s===408||s===429||Number.isInteger(s)&&s>=500&&s<=599;
+      p.postMessage(pending?{id,error:true,kind:'pending'}:{id,error:true,kind:'denied',status:s===403?403:401});
+    }}
+    finally{if(busy===job)busy=false;}
    };
    p.start();
-   p.postMessage({type:'ready'});
+   p.onmessageerror=()=>{if(port===p&&epoch===serial)release()};
+   p.postMessage({type:'ready',room});
   }
   function offer(){
    if(!active()){stop();return;}
-   try{target.postMessage({type:'qwiz-projector-offer',code},origin)}catch{stop()}
+   try{target.postMessage({type:'qwiz-projector-offer',code,room},origin)}catch{stop()}
   }
   root.addEventListener('message',connect);
   timer=setInterval(offer,1500);offer();
