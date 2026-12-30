@@ -1,6 +1,8 @@
 'use strict';
 /* КВИЗ-ПРИЗ: synchronised team arcade. Client shows state; Postgres owns scores, boosts and achievements. */
 window.QwizArcade=(()=>{
+ const tapKernel=(()=>{try{const b=Uint8Array.from(atob('AGFzbQEAAAABLwZgB398fHx/fHwBf2ABfAF8YAR/fHx8AXxgAn9/AX9gBX9/fHx/AX9gA398fAF/AwkIAAECAQMDBAUFBAEBAQEHiQEJBm1lbW9yeQIACnRhcF9hY3Rpb24AAA50YXBfYmF0Y2hfc2l6ZQABEnRhcF9mbHVzaF9kZWNpc2lvbgACC3RhcF9yZXNlcnZlAAMOdGFwX3JldHJ5X2Jhc2UABAx0YXBfc2NoZWR1bGUABQp0YXBfc3RhdHVzAAYOdGFwX3N0b3BfcmV0cnkABwr1BAj1AQIBfwF+AkAgASACZA0AQQEhBwJAAkACQAJAAkAgAEF/ag4EAAIEAQMLIAQNBEQAAAAAAIizQCEFAkAgA70iCEJ/fEL+////////B1YgCEL///////////8Ag0KAgICAgICAeHxC/////////+//AFYgCEIAU3JxDQBEAAAAAACIs0BEAAAAAABAf0AgA0SamZmZmZnJP6IiBSAFRAAAAAAAQH9AYxsiBSAFRAAAAAAAiLNAZBshBQtBACEHIAEgAiAFoWZFDQIMAwtBAg8LQQAhByABIAVkDQELQQFBAyAGRAAAAAAAAEhAZhshBwsgBw8LQQALOwEBf0QAAAAAAAD4f0QAAAAAAAAUQCAAIAAgAGIiARsiAEQAAAAAAAAUQCAARAAAAAAAABRAYxsgARsLQwACQCAARQ0AIAEgAmZFDQBEAAAAAAAA8L8PCwJAIANEAAAAAAAAdEBjDQBEAAAAAAAAAAAPC0QAAAAAAAB0QCADoQuTAQIBfAF+RAAAAAAAiLNAIQECQCAAvSICQn98Qv7///////8HViACQv///////////wCDQoCAgICAgIB4fEL/////////7/8AViACQgBTcnENAEQAAAAAAIizQEQAAAAAAEB/QCAARJqZmZmZmck/oiIAIABEAAAAAABAf0BjGyIAIABEAAAAAACIs0BkGyEBCyABCxYAQZADIAFBAyABQQNJG3RBwAIgABsLCAAgASAAckULJQACQCAARQ0AQQEPCwJAIAENACACIANlDQBBAA8LQQJBAyAEGwshACABRAAAAAAATM1AZCACRAAAAAAAABhAZHIgAEEAR3IL'),c=>c.charCodeAt(0));return new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;}catch{return null;}})();
+ const tapMode=m=>m==='tug'?1:m==='blitz'?2:m==='captain'?3:m==='rocket'?4:0;
  const META={
   blitz:{title:'Блиц-консенсус',desc:'Сначала голосует каждый участник. Затем капитан видит мнения команды и выбирает окончательный ответ.',cta:'ГОЛОСОВАТЬ'},
   tug:{title:'Тап-баттл',desc:'Все участники нажимают кнопку одновременно. Итоги появятся после завершения. Если преподаватель включил учёт размера команд, результат сравнивается с поправкой на состав.',cta:'ЖМИ'},
@@ -760,13 +762,14 @@ window.QwizArcade=(()=>{
    button.animate([{scale:'1'},{scale:'.955'},{scale:'1'}],{duration:115,easing:'ease-out'});
   }
  }
- function tapReserve(v){const total=Date.parse(v?.ends_at)-Date.parse(v?.started_at);return Number.isFinite(total)&&total>0?Math.min(5000,Math.max(500,total*.2)):5000;}
+ function tapReserve(v){const total=Date.parse(v?.ends_at)-Date.parse(v?.started_at);return tapKernel?tapKernel.tap_reserve(total):(Number.isFinite(total)&&total>0?Math.min(5000,Math.max(500,total*.2)):5000);}
  function tapStatus(tr){
   const confirmed=tr.confirmedTaps||0;
   const waiting=(tr.pending||0)+(tr.batch?.count||0);
   const lost=tr.rejectedTaps||0;
-  if(lost)return 'Подтверждено: '+confirmed+' · не принято сервером: '+lost+(waiting?' · отправляется: '+waiting:'');
-  if(tr.freezeTaps||((Date.parse(tr.view?.ends_at)||0)-currentTime(tr))<=tapReserve(tr.view))
+  const status=tapKernel?tapKernel.tap_status(+!!lost,+!!tr.freezeTaps,(Date.parse(tr.view?.ends_at)||0)-currentTime(tr),tapReserve(tr.view),+!!waiting):0;
+  if(tapKernel?status===1:lost)return 'Подтверждено: '+confirmed+' · не принято сервером: '+lost+(waiting?' · отправляется: '+waiting:'');
+  if(tapKernel?(status===2||status===3):(tr.freezeTaps||((Date.parse(tr.view?.ends_at)||0)-currentTime(tr))<=tapReserve(tr.view)))
    return waiting?'Приём нажатий завершён. Подтверждено: '+confirmed+' · отправляется: '+waiting:
     'Приём нажатий завершён. Подтверждено сервером: '+confirmed+'. Ожидаем итоги команд.';
   return 'Нажатия: '+(confirmed+waiting)+(waiting?' · подтверждено: '+confirmed:' · нажимайте!');
@@ -778,33 +781,36 @@ window.QwizArcade=(()=>{
  }
  function tap(tr){const v=tr.view;if(tr.closed||!v||!v.running||!v.mine)return;
   const now=currentTime(tr),end=Date.parse(v.ends_at)||0;
-  if(now>end)return;
-  if(v.mode==='tug'&&(tr.freezeTaps||now>=end-tapReserve(v)))return;
-  if(v.mode==='blitz'&&now>(Date.parse(v.capture_until)||0))return;
+  const action=tapKernel?tapKernel.tap_action(tapMode(v.mode),now,end,Date.parse(v.ends_at)-Date.parse(v.started_at),+!!tr.freezeTaps,Date.parse(v.capture_until)||0,Number(tr.pending)):0;
+  if(tapKernel?action===0:now>end)return;
+  if(!tapKernel&&v.mode==='tug'&&(tr.freezeTaps||now>=end-tapReserve(v)))return;
+  if(!tapKernel&&v.mode==='blitz'&&now>(Date.parse(v.capture_until)||0))return;
   animateTap(tr);
-  if(v.mode==='captain')return;if(v.mode==='rocket'){jump(tr);return;}
-  if(tr.pending>=48)return; // Bounded buffer; never claim a click we cannot submit.
+  if(tapKernel?action===1:v.mode==='captain')return;if(tapKernel?action===2:v.mode==='rocket'){jump(tr);return;}
+  if(!tapKernel&&tr.pending>=48)return; // Bounded buffer; never claim a click we cannot submit.
   tr.pending++;tr.localTaps=(tr.localTaps||0)+1;
   updateTapStatus(tr);
   // Start the first batch promptly while keeping subsequent batches below
   // the server's eight-clicks-per-second acceptance limit.
-  if(!tr.flushTimer&&!tr.sending)tr.flushTimer=setTimeout(()=>flush(tr),160);
+  if(tapKernel?tapKernel.tap_schedule(+!!tr.flushTimer,+!!tr.sending):!tr.flushTimer&&!tr.sending)tr.flushTimer=setTimeout(()=>flush(tr),160);
  }
  async function flush(tr){
   if(tr.closed||tr.sending)return;
   tr.flushTimer=null;
   if(!tr.batch){
    if(!tr.pending)return;
-   if(tr.mode==='tug'&&currentTime(tr)>=(Date.parse(tr.view?.ends_at)||0)){
+   const tug=tr.mode==='tug',now=tug?currentTime(tr):0,end=tug?(Date.parse(tr.view?.ends_at)||0):0;
+   const decision=tapKernel?tapKernel.tap_flush_decision(+tug,now,end,Date.now()-(tr.lastTapBatchAt||0)):0;
+   if(tapKernel?decision<0:(tug&&now>=end)){
     tr.rejectedTaps=(tr.rejectedTaps||0)+tr.pending;
     tr.pending=0;
     updateTapStatus(tr);
     showMessage(tr,'Приём завершён. Часть нажатий не удалось подтвердить до истечения времени.',true);
     return;
    }
-   const elapsed=Date.now()-(tr.lastTapBatchAt||0);
-   if(elapsed<320){tr.flushTimer=setTimeout(()=>flush(tr),320-elapsed);return;}
-   const count=Math.min(5,tr.pending);
+   const elapsed=tapKernel?0:Date.now()-(tr.lastTapBatchAt||0);
+   if(tapKernel?decision>0:elapsed<320){tr.flushTimer=setTimeout(()=>flush(tr),tapKernel?decision:320-elapsed);return;}
+   const count=tapKernel?tapKernel.tap_batch_size(tr.pending):Math.min(5,tr.pending);
    tr.pending-=count;
    tr.lastTapBatchAt=Date.now();
    // One stable UUID per batch: HTTP retries never create duplicate points.
@@ -839,7 +845,7 @@ window.QwizArcade=(()=>{
    batch.attempts++;
    const age=Date.now()+(tr.offset||0)-(Date.parse(tr.view?.ends_at)||0);
    const rejected=/Время нажатий истекло|Испытание сейчас не проводится|Здесь нет активной|Некорректный пакет|не найдена|засчитана/i.test(String(e.message||''));
-   if(rejected||age>15000||batch.attempts>6){
+   if(tapKernel?tapKernel.tap_stop_retry(+rejected,age,batch.attempts):(rejected||age>15000||batch.attempts>6)){
     tr.batch=null;tr.rejectedTaps=(tr.rejectedTaps||0)+batch.count;
     updateTapStatus(tr);
     showMessage(tr,'Не удалось подтвердить '+batch.count+' нажатий. Они не вошли в результат.',true);
@@ -851,7 +857,7 @@ window.QwizArcade=(()=>{
    tr.sending=false;
    updateTapStatus(tr);
    if(!tr.closed&&(tr.batch||tr.pending)&&!tr.flushTimer){
-    const wait=tr.batch?Math.min(5000,400*Math.pow(2,Math.min(3,batch.attempts))):320;
+    const wait=tapKernel?tapKernel.tap_retry_base(+!!tr.batch,batch.attempts):tr.batch?Math.min(5000,400*Math.pow(2,Math.min(3,batch.attempts))):320;
     tr.flushTimer=setTimeout(()=>flush(tr),wait+Math.floor(Math.random()*250));
    }
   }

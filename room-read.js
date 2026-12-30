@@ -28,13 +28,36 @@
    signal?.removeEventListener('abort',onAbort);
   }
  }
+ // Generated from transition.rs using the same no-network build as its parity tests.
+ // This tiny self-contained module ships in this script, avoiding an extra network
+ // fetch or a late switch between two readers' in-flight scheduling states.
+ const transitionBytes='AGFzbQEAAAABIAZgAn98AX9gAX8AYAJ/fABgAnx8AX9gA398fAF8YAAAAwgHAAEBAgMEBQUEAQEBAQYIAX8BQYDAAAsHWgYGbWVtb3J5AgANcXdpel90cl9iZWdpbgAADnF3aXpfdHJfZmluaXNoAAIMcXdpel90cl9pbml0AAMOcXdpel90cl9pbnNlcnQABAxxd2l6X3RyX3dhaXQABQq4BgeZAQIBfwF8QQAhAgJAAkAgAEEAKAKQxICAAE8NACAAQQ9LDQEgAEEFdCIALQCYwICAAA0AAkAgAEGAwICAAGoiACkDAEIBUg0AIAEgACsDCKEiA0QAAAAAAAAAAGZFDQBBACECIANBACsDiMSAgABjDQELQQEhAiAAQQE6ABggACABOQMIIABCATcDAAsgAg8LIAAQgYCAgAAACwkAEIaAgIAAAAs1AAJAAkAgAEEAKAKQxICAAE8NACAAQQ9LDQEgAEEFdEEAOgCYwICAAAsPCyAAEIGAgIAAAAuUAgMBfwF8An8jgICAgABBgARrIgIkgICAgAACQCABRAAAAAAAwJJAoiIBvUIBhkL/////////b1YNACABmUQAAAAAAAAwQ2YNAAJAIAEgAfwGuSIDYw0AIAMhAQwBCyADRAAAAAAAAPC/oCEBC0EAIQQCQANAIARBgARGDQEgAiAEaiIFQgA3AwAgBUEYakEAOgAAIAVBEGpCADcDACAEQSBqIQQMAAsLQYDAgIAAIAJBgAT8CgAAQQAgAEEARzoAmMSAgABBAEIANwOQxICAAEEAIAFEAAAAAAAwoUCgIgE5A4DEgIAAQQBEAAAAAAB8tUAgAUQAAAAAAHy1QKAgABs5A4jEgIAAIAJBgARqJICAgIAAC3sBAn9BAEEAKAKUxICAACICQQFqQQ9xNgKUxICAAEEAQQAoApDEgIAAQQFqIgNBECADQRBJGzYCkMSAgAACQCACQRBJDQAgAhCBgICAAAALIAJBBXQiA0EAOgCYwICAACADIAAgAaE5A5DAgIAAIANCADcDgMCAgAAgAgvEAQIBfAF/RAAAAAAAAAAAIQMCQAJAIABBACgCkMSAgABPDQAgAEEPSw0BQQAtAJjEgIAADQBEAAAAAAAA+H8gASAAQQV0KwOQwICAAKEiASACIAIgAmIiABsiAiACIAEgASABYiIEGyIBIAIgAWQbIAAgBHIbIgJBACsDgMSAgAAiAWNFDQBEAAAAAAAAWUAgASACoSIDIAMgA2IbIgNEAAAAAAAAWUAgA0QAAAAAAABZQGQbIQMLIAMPCyAAEIGAgIAAAAsDAAALC6kEAQBBgMAAC6AEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADChQAAAAAAAFL5AAAAAAAAAAAAAAAAAAAAAAA==';
+ let compiledTransition; // module cache only; each reader has a distinct instance
+ function transitionPolicy(leader,jitter){
+  if(compiledTransition!==null)try{
+   if(compiledTransition===undefined){
+    const b=atob(transitionBytes),u=new Uint8Array(b.length);
+    for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+    compiledTransition=new WebAssembly.Module(u);
+   }
+   const w=new WebAssembly.Instance(compiledTransition,{}).exports;
+   w.qwiz_tr_init(leader?1:0,jitter);
+   return {insert:w.qwiz_tr_insert,wait:w.qwiz_tr_wait,begin:w.qwiz_tr_begin,finish:w.qwiz_tr_finish};
+  }catch{compiledTransition=null;}
+  // Restricted browser compatibility only: same frozen rules if WASM is unavailable.
+  const fallback=2200+Math.floor(jitter*1200),retry=leader?5500:5500+fallback,slots=[];
+  let cursor=0;
+  return {insert(stamp,age){const i=cursor;cursor=(i+1)%16;slots[i]={due:stamp-age,last:null,busy:false};return i;},
+   wait(i,stamp,age){age=Math.max(age,stamp-slots[i].due);return !leader&&age<fallback?Math.max(100,fallback-age):0;},
+   begin(i,stamp){const s=slots[i],dt=s.last===null?Infinity:stamp-s.last;if(s.busy||(dt>=0&&dt<retry))return false;s.last=stamp;s.busy=true;return true;},
+   finish(i){slots[i].busy=false;}};
+ }
  function create({read,legacy,leader=false,now=()=>Date.now(),random=()=>Math.random()}){
   let unavailable=false;
-  const fallbackMs=2200+Math.floor(random()*1200);
-  // One attempt per phase and retry window in this client. Retries reuse an
-  // already scheduled read so a missing host or Realtime still recovers.
-  const retryMs=leader?5500:5500+fallbackMs;
-  const recent=new Map();
+  const policy=transitionPolicy(leader,random());
+  // JS retains exact key identity only. FIFO slot assignment, due ages, retry
+  // state and in-flight admission belong to this controller's Rust instance.
+  const recent=new Map(),slots=[];
   return async function roomRead({rpc,code,previous,current=()=>true,defer=()=>{},signal}){
    const call=name=>rpc(name,{p_code:code});
    if(unavailable)return current()?call(legacy):{data:null,error:null};
@@ -59,23 +82,15 @@
    const stamp=now(),serverAge=Math.max(0,Number(hint.age_ms)||0);
    let attempt=recent.get(key);
    if(!attempt){
-    attempt={dueSince:stamp-serverAge,inFlight:false,last:null};
-    if(recent.size>=16)recent.delete(recent.keys().next().value);
-    recent.set(key,attempt);
+    const i=policy.insert(stamp,serverAge),victim=slots[i];
+    if(victim)recent.delete(victim.key);
+    attempt={key,i};recent.set(key,attempt);slots[i]=attempt;
    }
-   const age=Math.max(serverAge,stamp-attempt.dueSince);
-   if(!leader&&age<fallbackMs){
-    // An intervening room event may have consumed the caller's shared timer.
-    // Re-arm the same deadline; scheduleRefresh keeps one timer per room.
-    defer(Math.max(100,fallbackMs-age));
-    return result;
-   }
-   if(!current()||attempt.inFlight)return result;
-   const since=attempt.last===null?Infinity:stamp-attempt.last;
-   if(since>=0&&since<retryMs)return result;
-   attempt.last=stamp;attempt.inFlight=true;
+   const wait=policy.wait(attempt.i,stamp,serverAge);
+   if(wait!==0){defer(wait);return result;}
+   if(!current()||!policy.begin(attempt.i,stamp))return result;
    try{return await followTransition({rpc,read,code,result,current,signal});}
-   finally{attempt.inFlight=false;}
+   finally{if(slots[attempt.i]===attempt)policy.finish(attempt.i);}
   };
  }
  root.QwizRoomRead={create};

@@ -1,20 +1,34 @@
 'use strict';
 // Shared voting configuration is stored even before compatible games are added.
 window.QwizBonusSettings=(()=>{
+ const bonusBytes='AGFzbQEAAAABKwZgAn9/AX9gBn9/fHx8fAF8YAN/f38Bf2ABfwF/YAN/f3wBf2ADfHx8AX8DCwoAAQIDAAMCBAUABQQBAQEBBggBfwFBgMAACwfwAQsGbWVtb3J5AgARcXdpel9ib251c19hY3RpdmUAABNxd2l6X2JvbnVzX2R1cmF0aW9uAAEPcXdpel9ib251c19ydWxlAAIOcXdpel9ib251c19oYXMAAxtxd2l6X2JvbnVzX2luaGVyaXRfZWxpZ2libGUABA9xd2l6X2JvbnVzX21hc2sABRpxd2l6X2JvbnVzX3NoYXJlZF9lbGlnaWJsZQAGH3F3aXpfYm9udXNfc2tpcF9jb21tb25fZHVyYXRpb24ABxBxd2l6X2JvbnVzX3ZhbGlkAAgUcXdpel9ib251c192b3RlX2NhcmQACQr4BQoQACAAQX9qQQdJIAFBAEdxC9QBAQF8RAAAAAAAAPh/IQYCQAJAIABBf2pBBksNAAJAIABBB0cNACABRQ0CCwJAAkAgAUUNACACvUIBhkL/////////b1gNAQsgAEEEQQIQgoCAgAC3DwtEAAAAAAAAFEAgAiACIAJiGyIGRAAAAAAAABRAIAZEAAAAAAAAFEBkGyAAQQRBARCCgICAALekIQYLIAYPC0QAAAAAAAD4f0QAAAAAAAAUQCADIAQgBaCiIgYgBiAGYiIAGyIGRAAAAAAAABRAIAZEAAAAAAAAFEBkGyAAGwuRAgEFfyOAgICAAEEQayEDQcYAIQRB5AAhBUEFIQZBfyEHAkACQAJAAkACQAJAAkAgAQ4FAgAFAQQGC0HIAUEKIABBfWpBfXEbIQVBASEGQQEhBAwEC0EPIQRByAEhBQwBC0EPQQogAEF9akF9cSIHGyEEQcgBQQogBxshBQtBACEGDAELQX8hByAAQX9qQQdPDQFB+ABBwOP//wcgAEEBRhshBUEtIQQCQAJAAkACQCAAQX9qDgcABAECBAQDBAtBFCEEDAMLQTwhBAwCC0HkACEEDAELQboEIQQLIANBADYCDCADIAQ2AgggAyAFNgIEIAMgBjYCAEF/IQcgAkEDSw0AIAMgAkECdGooAgAPCyAHCyQBAX9BACEBAkAgAEF+aiIAQQRLDQAgAC0AgMCAgAAhAQsgAQsNACAAQQBHIAFBAUZxCyQBAX9BACEBAkAgAEF+aiIAQQRLDQAgAC0AiMCAgAAhAQsgAQsQACABQQFLIAIgAHJBAEdyC0sBAn9BACEDAkACQCAAQX5qIgRBBEsNAEEdIARB/wFxdkEBcQ0BC0EBIQMgAQ0AQQAhAyAAQQFHDQAgAkQAAAAAAABeQGQhAwsgAws5AQF/QQAhAwJAIAC9QgGGQv////////9vVg0AIAAgAWZFDQAgACACZUUNACAAIAD8BrlhIQMLIAMLDQAgAEEARyABQQBHcQsLFQEAQYDAAAsNAQABAQEAAAAPAAsPDw==';
+ let bonusKernel=null;
+ try{const raw=atob(bonusBytes),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  bonusKernel=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;
+ }catch{} // Only when the runtime disallows WASM; retain the published compatibility behavior.
+ const modes=['noise','tug','blitz','captain','sequence_memory','rocket','russia_map'];
+ const modeId=s=>typeof s!=='string'||s.length===0?0:(modes.indexOf(s)+1||8);
+ const cardEligibleType=c=>c?.type==='round'||c?.type==='bonus'||c?.type==='duel';
+ const fieldLabels=[['arcade_score_points','Баллы в рейтинг'],['bonus_min_points','Минимум игровых очков'],['bonus_percent','Участие команды, %'],['bonus_lead','Минимальный отрыв в очках']];
  const mode=c=>c?.settings?.arcade_mode;
  const low=c=>['blitz','sequence_memory'].includes(mode(c));
- const voteCard=c=>typeof mode(c)==='string'&&mode(c).length>0&&['round','bonus','duel'].includes(c.type);
- const active=c=>voteCard(c)&&Object.hasOwn(durationRules,mode(c));
+ const voteCard=c=>bonusKernel?!!bonusKernel.qwiz_bonus_vote_card(modeId(mode(c)),cardEligibleType(c)?1:0):typeof mode(c)==='string'&&mode(c).length>0&&['round','bonus','duel'].includes(c.type);
+ const active=c=>bonusKernel?!!bonusKernel.qwiz_bonus_active(modeId(mode(c)),cardEligibleType(c)?1:0):voteCard(c)&&Object.hasOwn(durationRules,mode(c));
  const timing=c=>c.settings.bonus_vote_seconds==null?'auto':String(c.settings.bonus_vote_seconds);
  const voteMin=2,voteMax=2147480000;
- const valid=(v,min,max)=>v!==''&&Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max;
+ const valid=(v,min,max)=>v!==''&&(bonusKernel?!!bonusKernel.qwiz_bonus_valid(Number(v),min,max):Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max);
  const fixedTime=v=>/^\d+$/.test(String(v))&&valid(v,voteMin,voteMax);
  const allowed=v=>v==='auto'||fixedTime(v);
  const durationMax=2147480000;
- const durationRules={noise:[5,120,20,0],tug:[5,durationMax,45,0],blitz:[5,durationMax,60,0],captain:[5,durationMax,100,0],sequence_memory:[5,durationMax,45,0],rocket:[5,durationMax,45,0],russia_map:[5,durationMax,570,0]};
- const hasBonus=c=>['tug','captain','sequence_memory','rocket'].includes(mode(c));
+ const durationRules=bonusKernel?Object.fromEntries(modes.map((m,i)=>[m,[0,1,2,3].map(p=>bonusKernel.qwiz_bonus_rule(i+1,4,p))])):{noise:[5,120,20,0],tug:[5,durationMax,45,0],blitz:[5,durationMax,60,0],captain:[5,durationMax,100,0],sequence_memory:[5,durationMax,45,0],rocket:[5,durationMax,45,0],russia_map:[5,durationMax,570,0]};
+ const hasBonus=c=>bonusKernel?!!bonusKernel.qwiz_bonus_has(modeId(mode(c))):['tug','captain','sequence_memory','rocket'].includes(mode(c));
  const duration=c=>{
   const [min,max,def,offset]=durationRules[mode(c)];
+  if(bonusKernel){
+   const m=modeId(mode(c)),has=c.settings.arcade_seconds!=null;
+   return m===7&&!has?bonusKernel.qwiz_bonus_duration(m,0,0,Number(c.settings.geo_count)||15,Number(c.settings.seconds)||30,Number(c.settings.answer_seconds)||8):
+    bonusKernel.qwiz_bonus_duration(m,has?1:0,Number(c.settings.arcade_seconds),0,0,0);
+  }
   if(mode(c)==='russia_map'&&c.settings.arcade_seconds==null)return Math.max(5,(Number(c.settings.geo_count)||15)*((Number(c.settings.seconds)||30)+(Number(c.settings.answer_seconds)||8)));
   const configured=Number(c.settings.arcade_seconds);
   return c.settings.arcade_seconds==null||!Number.isFinite(configured)?def:Math.min(max,Math.max(min,configured+offset));
@@ -28,7 +42,14 @@ window.QwizBonusSettings=(()=>{
   arcade_seconds:'Время игры, не включая 10 секунд правил и командное голосование. У «Секретного кода» это время ответа после подготовки и показа, у карты — лимит всей карты. Для «Шум и гам» доступно 5–120 секунд; больший лимит из старой сборки не заменяет время замера.',
   bonus_vote_seconds:voteHint
  };
- const fields=c=>!hasBonus(c)?[]:[
+ const wasmFieldRows=bonusKernel?modes.map((_,j)=>{
+  const m=j+1,mask=bonusKernel.qwiz_bonus_mask(m),rows=[];
+  for(let i=0;i<4;i++)if(mask&(1<<i))rows.push([...fieldLabels[i],...[0,1,2].map(p=>bonusKernel.qwiz_bonus_rule(m,i,p))]);
+  return rows;
+ }):null;
+ // Callers receive fresh rows exactly as before; static policy crosses the ABI
+ // once per mode, not on every card and not on every editor keystroke.
+ const fields=c=>bonusKernel?(wasmFieldRows[modeId(mode(c))-1]||[]).map(f=>f.slice()):!hasBonus(c)?[]:[
   ['arcade_score_points','Баллы в рейтинг',0,low(c)?10:200,low(c)?10:15],
   ...(mode(c)==='blitz'?[]:[['bonus_min_points','Минимум игровых очков',1,low(c)?10:200,1]]),
   ...(['tug','sequence_memory','rocket'].includes(mode(c))?[['bonus_percent','Участие команды, %',5,100,70]]:[]),
@@ -56,7 +77,7 @@ window.QwizBonusSettings=(()=>{
   const by=groups(cards), entries=Object.entries(changes);
   if(!entries.length||entries.some(([k,v])=>{
    const g=by.get(k);
-   return !g||!(k==='bonus_vote_seconds'||g.cards.length>=2||Object.hasOwn(getCommon(),k))||!(k==='bonus_vote_seconds'&&v==='auto'||valid(v,g.min,g.max));
+   return !g||!(bonusKernel?bonusKernel.qwiz_bonus_shared_eligible(k==='bonus_vote_seconds'?1:0,g.cards.length,k!=='bonus_vote_seconds'&&g.cards.length<2&&Object.hasOwn(getCommon(),k)?1:0):(k==='bonus_vote_seconds'||g.cards.length>=2||Object.hasOwn(getCommon(),k)))||!(k==='bonus_vote_seconds'&&v==='auto'||valid(v,g.min,g.max));
   }))return false;
   for(const [k,v] of entries)for(const c of by.get(k).cards){
    if(k==='arcade_seconds')delete c.settings.arcade_seconds_override;
@@ -68,7 +89,7 @@ window.QwizBonusSettings=(()=>{
   if(!voteCard(c))return;
   for(const f of allFields(c)){
    const [key,,min,max]=f,g=groups(cards).get(key);
-   if(!g?.cards.length||g.values.size!==1)continue;
+   if(bonusKernel?!bonusKernel.qwiz_bonus_inherit_eligible(g?.cards.length??0,g?.values.size??0):!g?.cards.length||g.values.size!==1)continue;
    const v=[...g.values][0];
    if(key==='bonus_vote_seconds'&&v==='auto'||valid(v,min,max))setValue(c,key,v);
   }
@@ -79,7 +100,7 @@ window.QwizBonusSettings=(()=>{
   if(!voteCard(c))return;
   for(const [key] of allFields(c)){
    if(!Object.hasOwn(common,key))continue;
-   if(key==='arcade_seconds'&&((!hasBonus(c)&&c.settings.arcade_seconds_override===true)||(mode(c)==='noise'&&Number(common[key])>120)))continue;
+   if(key==='arcade_seconds'&&(bonusKernel?bonusKernel.qwiz_bonus_skip_common_duration(modeId(mode(c)),c.settings.arcade_seconds_override===true?1:0,mode(c)==='noise'?Number(common[key]):0):((!hasBonus(c)&&c.settings.arcade_seconds_override===true)||(mode(c)==='noise'&&Number(common[key])>120))))continue;
    setValue(c,key,key==='bonus_vote_seconds'&&common[key]===null?'auto':common[key]);
   }
   if(hasBonus(c)&&Object.hasOwn(common,'adaptive_team_size'))c.settings.adaptive_team_size=common.adaptive_team_size;

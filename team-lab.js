@@ -4,6 +4,9 @@
  * Realtime subscriptions, timers or polling. Read-only build and bank on Start.
  */
 window.QwizTeamLab=(()=>{
+ const lk=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABPghgAXwBfGAEf3x8fwF/YAd/fHx/fHx8AX9gA39/fwF/YAN/fHwBfGAEf3x8fwF8YAN/f3wBfGAEf3x8fAF/AwoJAAECAwQFAwYHBQQBAQEBB3QJBm1lbW9yeQIADWxhYl9hY3RpdmF0ZWQAAQlsYWJfYWRtaXQAAglsYWJfYm9udXMAAwlsYWJfZGVsdGEABApsYWJfcG9pbnRzAAUObGFiX3F1aXpfc2NvcmUABghsYWJfcnVsZQAHCmxhYl93aW5uZXIACAqQCQlAAQF8IAAgAPwGuSAAmUQAAAAAAAAwQ2YbIAAgAL1CAYZCgICAgICAgHBUGyIBRAAAAAAAAPC/oCABIAEgAGQbC0cBAX9BACEEAkACQAJAAkAgAEF/ag4DAAECAwtBA0EAIAFEAAAAAAAAAABkGw8LIAJEAAAAAAAAAABkDwsgA0EARyEECyAEC7EBAQF/AkACQAJAAkACQCABIARmRQ0AAkAgAEEDRw0AIAEgAmZFDQEMAgsgASACoSAFZkUNACAAQQJGDQEgA7hEAAAAAAAAWUCiIAZEAAAAAAAACECiZg0CCyABIARjDQNBAyEHAkAgA0UNAAJAIABBAUcNACADuEQAAAAAAABZQKIgBkQAAAAAAAAIQKJjDQELQQAhBwsgBw8LIANFDQELQQEPCyABIARjDQBBAw8LQQILHAACQCAADQBBAA8LAkAgAUUNAEEBDwsgAkEARwuVAgEBfEQAAAAAAAAAACEDAkACQAJAAkACQAJAAkAgAEF/ag4GAAECBQUDBQtEAAAAAAAAKEAPCyACIAJiDQIgAkQAAAAAAAAIQKJEAAAAAAAAOECkDwsgASABYg0BRAAAAAAAAD5ARAAAAAAAABRAIAFEMzMzMzMzwz+iIgIQgICAgAAiASABRAAAAAAAAPA/oCACIAGhRAAAAAAAAOA/YxsiASABRAAAAAAAABRAYxsiASABRAAAAAAAAD5AZBsPCyABIAFhDQILRAAAAAAAAPh/IQMLIAMPC0QAAAAAAAAkQCABRAAAAAAAACRAoxCAgICAACIBIAEgAWIbIgFEAAAAAAAAJEAgAUQAAAAAAAAkQGMbmgs7AAJAAkACQCAAQX9qDgICAQALRAAAAAAAACRARAAAAAAAAAAAIAMbDwsgAkQAAAAAAAAUQKIhAQsgAQsRACABQQpsQR5BACAAGyACGwueAwIBfAJ+AkACQAJAAkACQAJAIAAOAwECAwALRAAAAAAAACRARAAAAAAAAGlAIAFBA0YbIgNEAAAAAAAA8D8gAkQAAAAAAADwPyACvUIBhkKAgICAgICAcFQbIgIgAkQAAAAAAADwP2MbIgIgAiADZBsPCyACvSIEQv///////////wCDIgVQIARCf3xC/////////wdUciAFQoCAgICAgIB4fEKAgICAgICA8P8AVCAEQn9VcXJBAUcNAyACRAAAAAAAAGlAZQ0CDAMLRAAAAAAAAGlARAAAAAAAAAAAIAJEAAAAAAAALkAgAr1CAYZCgICAgICAgHBUGyICIAJEAAAAAAAAAABjGyICIAJEAAAAAAAAaUBkGw8LRAAAAAAAAFlARAAAAAAAAElAIAJEAAAAAACAUUAgAr1CAYZCgICAgICAgHBUGyICIAJEAAAAAAAASUBjGyICIAJEAAAAAAAAWUBkGw8LIAIgAvwGuSACmUQAAAAAAAAwQ2YbIAJiDQAgAg8LRAAAAAAAACRARAAAAAAAAC5AIAFBA0YbCzAAAkAgAA0AIAFEAAAAAAAA8D9hDwtBfyEAAkAgAiADYQ0AIAIgA2RBAXMhAAsgAAs='),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+ const labMode=m=>m==='tug'?1:m==='captain'?2:m==='blitz'?3:0;
+ const labKey=k=>k==='headstart'?1:k==='teamwork'?2:k==='momentum'?3:k==='time_fog'?4:k==='blind_zone'?5:k==='resource_intercept'?6:0;
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const sample=a=>a[Math.floor(Math.random()*a.length)];
@@ -142,7 +145,7 @@ window.QwizTeamLab=(()=>{
    if(['time_fog','blind_zone'].includes(effect.key)){
     run.activePenalty={...effect,remaining:3};log(t.name+' · '+label(effect.key)+' · следующие 3 подходящих вопроса');
    }else{
-   const amount=effect.key==='momentum'?Math.min(30,Math.max(5,Math.round(before*.15))):
+   const amount=lk?lk.lab_delta(labKey(effect.key),before,t.members):effect.key==='momentum'?Math.min(30,Math.max(5,Math.round(before*.15))):
      effect.key==='teamwork'?Math.min(24,3*t.members):effect.key==='resource_intercept'?-Math.min(10,Math.floor(before/10)):effects[effect.key]?.[1]||0;
    t.score=Math.max(0,before+amount);
    const actual=t.score-before;
@@ -268,7 +271,7 @@ window.QwizTeamLab=(()=>{
   const options=run.questionPenalty?.target===1&&run.questionPenalty.allowed?run.questionPenalty.allowed:e.options.map(x=>x.id);
   const each=Array.from({length:3},()=>{const selected=e.multi?shuffle(options).slice(0,solution.size):[sample(options)];return selected.length===solution.size&&selected.every(k=>solution.has(k))});
   const botCorrect=each.filter(Boolean).length;
-  const points=[teacherCorrect?30:0,botCorrect*10];
+  const points=lk?[lk.lab_quiz_score(+teacherCorrect,botCorrect,0),lk.lab_quiz_score(+teacherCorrect,botCorrect,1)]:[teacherCorrect?30:0,botCorrect*10];
   team(0).score+=points[0];team(1).score+=points[1];
   run.feedback='Вы: '+(teacherCorrect?'верно, +30':'неверно, +0')+'. Соперники: '+botCorrect+'/3 верных, +'+points[1]+'.';
   run.submitted=true;
@@ -278,40 +281,43 @@ window.QwizTeamLab=(()=>{
  function resolveArcade(){
   const e=active();if(!e||e.kind!=='arcade'||run.arcadeResult)return;
   const forced=$('teamLabWinner')?.value||'auto';
-  let points;
-  if(e.mode==='tug')points=run.taps.slice();
+  const lm=labMode(e.mode);let points;
+  if(lk)points=[0,1].map(i=>lk.lab_points(lm,run.taps[i],run.matches[i],+(run.blitzChoices[i]!==null)));
+  else if(e.mode==='tug')points=run.taps.slice();
   else if(e.mode==='captain')points=run.matches.map(v=>v*5);
   else{
    // An abstract consensus choice can be tested, but cannot establish real answer correctness.
    points=[run.blitzChoices[0]===null?0:10,run.blitzChoices[1]===null?0:10];
   }
-  let winner=forced==='auto'?(points[0]===points[1]?sample([0,1]):points[0]>points[1]?0:1):Number(forced);
-  if(![0,1].includes(winner))winner=0;
+  const sampled=lk?lk.lab_winner(+(forced==='auto'),Number(forced),points[0],points[1]):0;
+  let winner=lk?(sampled===-1?sample([0,1]):sampled):forced==='auto'?(points[0]===points[1]?sample([0,1]):points[0]>points[1]?0:1):Number(forced);
+  if(!lk&&![0,1].includes(winner))winner=0;
   const settings=e.settings||{};
   const configured=Number(settings.arcade_score_points);
-  const reward=Number.isInteger(configured)&&configured>=0&&configured<=200?configured:(e.mode==='blitz'?10:15);
+  const reward=lk?lk.lab_rule(0,lm,configured):Number.isInteger(configured)&&configured>=0&&configured<=200?configured:(e.mode==='blitz'?10:15);
   // Local abstraction only: in a live Blitz, points go to each correct team, not to this simulated winner.
   team(winner).score+=reward;
-  const lead=Math.max(0,Math.min(200,Number.isFinite(Number(settings.bonus_lead))&&settings.bonus_lead!==undefined?Number(settings.bonus_lead):15));
-  const participation=Math.max(50,Math.min(100,Number.isFinite(Number(settings.bonus_percent))?Number(settings.bonus_percent):70));
-  const minPoints=Math.max(1,Math.min(e.mode==='blitz'?10:200,Number.isFinite(Number(settings.bonus_min_points))?Number(settings.bonus_min_points):1));
-  const activated=e.mode==='tug'?((winner===0?run.taps[0]:run.taps[1])>0?3:0):
+  const lead=lk?lk.lab_rule(1,lm,Number(settings.bonus_lead)):Math.max(0,Math.min(200,Number.isFinite(Number(settings.bonus_lead))&&settings.bonus_lead!==undefined?Number(settings.bonus_lead):15));
+  const participation=lk?lk.lab_rule(2,lm,Number(settings.bonus_percent)):Math.max(50,Math.min(100,Number.isFinite(Number(settings.bonus_percent))?Number(settings.bonus_percent):70));
+  const minPoints=lk?lk.lab_rule(3,lm,Number(settings.bonus_min_points)):Math.max(1,Math.min(e.mode==='blitz'?10:200,Number.isFinite(Number(settings.bonus_min_points))?Number(settings.bonus_min_points):1));
+  const activated=lk?lk.lab_activated(lm,run.taps[winner],run.matches[winner],+(run.blitzChoices[winner]!=null)):e.mode==='tug'?((winner===0?run.taps[0]:run.taps[1])>0?3:0):
     e.mode==='captain'?((winner===0?run.matches[0]:run.matches[1])>0?1:0):
     e.mode==='blitz'?((winner===0?run.blitzChoices[0]:run.blitzChoices[1])!=null?1:0):0;
   // Mirrors live qwiz_bonus_eligible: point >=1, delegate/team participation,
   // normal gap except blitz and a separately following ordinary round.
-  const enough=points[winner]>=minPoints&&(e.mode==='blitz'?points[winner]>=points[1-winner]:points[winner]-points[1-winner]>=lead)&&
+  const reason=lk?lk.lab_admit(lm,points[winner],points[1-winner],activated,minPoints,lead,participation):0;
+  const enough=lk?reason===1:points[winner]>=minPoints&&(e.mode==='blitz'?points[winner]>=points[1-winner]:points[winner]-points[1-winner]>=lead)&&
     (['captain','blitz'].includes(e.mode)?activated>=1:activated*100>=participation*3);
   const overridden=$('teamLabForceBonus')?.checked===true;
   const hasNextQuestion=run.events.slice(run.index+1).some(event=>event.kind==='question'&&
     (e.cardIndex===undefined||event.cardIndex===undefined||event.cardIndex>e.cardIndex));
-  const canBoost=hasNextQuestion&&(enough||overridden);
+  const canBoost=lk?!!lk.lab_bonus(+hasNextQuestion,+enough,+overridden):hasNextQuestion&&(enough||overridden);
   run.arcadeResult={winner,points,canBoost,eligible:enough,participation,lead,activated,hasNextQuestion};
   run.feedback=team(winner).name+' побеждает (локальная модель), +'+reward+' баллов в рейтинг. '+
     (canBoost?(overridden&&!enough?'Только в симуляции сняты условия допуска.':'Условия допуска выполнены; команда может голосовать.') :
     'Бонус недоступен: '+(!hasNextQuestion?'после этой мини-игры нет следующего обычного раунда вопросов.':
-    points[winner]<minPoints?'результат меньше '+minPoints+' игровых очков.':
-    activated===0||e.mode==='tug'&&activated*100<participation*3?'не выполнен порог активности команды.':
+    (lk?reason===2:points[winner]<minPoints)?'результат меньше '+minPoints+' игровых очков.':
+    (lk?reason===3:activated===0||e.mode==='tug'&&activated*100<participation*3)?'не выполнен порог активности команды.':
     'разница результатов меньше '+lead+' очков.'));
   log(run.feedback);
   draw();

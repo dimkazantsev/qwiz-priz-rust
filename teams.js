@@ -2,6 +2,17 @@
 // Invitation links carry a team and optional inviter, never a session or password.
 window.QwizTeams=(()=>{
  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ // Compiled from team-policy.rs, pinned by build-teams.mjs. No network or CSP evasion.
+ const tk=(()=>{try{const s=atob('AGFzbQEAAAABHQRgAAF/YAJ/fwF/YAN/f38Bf2AHf39/f39/fwF/AwcGAAECAwEBBQQBAQEBB1kHBm1lbW9yeQIACHRlYW1fYnVmAAALdGVhbV9pbnRlbnQAAQl0ZWFtX2pvaW4AAgp0ZWFtX3BhbmVsAAMNdGVhbV90cmFuc2ZlcgAECnRlYW1fdmFsaWQABQrzAwYIAEGAwICAAAtJAQF/QQQhAgJAIABBAUYNACABIQICQAJAIAEOAwIBAAELQQBBBCAAQQJGGyECDAELQQQhAgtBAkEAIAFBAkYbIABBAkZyIAJyCxwAAkAgAA0AQQAPCwJAIAJFDQBBAg8LIAFBAEcLcAACQAJAAkACQCAAQX9qDgIAAgELAkAgAw0AQQEPCyACRQ0CQQhBACABGw8LQQBBBCACGw8LAkAgAQ0AIAJFDQFB4ABBACAEGw8LAkAgAg0AQYIBQQIgBhsPCwJAIAQNAEEADwtBIEEwIAUbDwtBBAsNACAAQQZ2IAFBAEdxC4ECAQN/QQAhAgJAAkAgAUEkSw0AAkACQCAADgIAAQILIAFBJEcNAUEAIQFBASECA0AgAUEkRg0CIAFBgMCAgABqLQAAIQACQAJAAkAgAUEXSw0AQQEgAXRBgMKQBHENAQsgAEH/AXEiA0HnAEkgA0HHAEkgAEFQakH/AXFBCkkgA0HAAEsbIANB4ABLGw0BDAULIABB/wFxQS1HDQQLIAFBAWohAQwACwsgAUEIRw0AQXghAQNAAkAgAQ0AQQEPCyABQYjAgIAAai0AACIAQb9/aiEDIAFBAWoiBCEBIABBUGpB/wFxQQpJDQAgBCEBIANB/wFxQQZJDQALCyACDwtBAAs=');const b=Uint8Array.from(s,c=>c.charCodeAt(0));return new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;}catch{return null;}})();
+ const idBuf=tk?new Uint8Array(tk.memory.buffer,tk.team_buf(),36):null;
+ function validId(input,kind=0){
+  if(!tk)return kind===0?uuid.test(input):/^[A-F0-9]{8}$/.test(input);
+  const s=String(input),n=s.length;if(n<=36){for(let i=0;i<n;i++){const c=s.charCodeAt(i);idBuf[i]=c<128?c:255;}}
+  return !!tk.team_valid(kind,Math.min(n,37));
+ }
+ const valState=v=>v===null?0:validId(v)?2:1;
+ const asInt=v=>v?1:0;
+
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const animals=new Set(['fox','owl','cat','panda','otter','raccoon','capybara','penguin','koala','red-panda','rabbit','bear',
   'giraffe','gorilla','hyena','kangaroo','leopard','lion','orca','polarbear','rhinoceros','toucan','turtle','wolf','zebra']);
@@ -19,14 +30,15 @@ window.QwizTeams=(()=>{
   atlas.src='./assets/animal-portraits.webp?v=portrait-check-20261024-1';
  }
  function intent(search=location.search){const p=new URLSearchParams(search),team=p.get('team'),via=p.get('via'),room=p.get('room');
+  if(tk){const f=tk.team_intent(valState(team),valState(via));return {room:room?.toUpperCase(),team:f&1?team:null,via:f&2?via:null,invalid:!!(f&4)};}
   return {room:room?.toUpperCase(),team:team&&uuid.test(team)?team:null,via:via&&uuid.test(via)?via:null,invalid:(team!==null&&!uuid.test(team))||(via!==null&&(!uuid.test(via)||!team))};}
  function joinRequest(code,name,group=''){
-  const target=intent();if(target.room===code&&target.invalid)throw Error('Некорректное приглашение. Попросите новый QR-код.');
+  const target=intent(),route=tk?tk.team_join(asInt(target.room===code),asInt(target.team),asInt(target.invalid)):(target.room===code?(target.invalid?2:target.team?1:0):0);if(route===2)throw Error('Некорректное приглашение. Попросите новый QR-код.');
   const args={p_code:code,p_name:name,p_group:group};
-  return target.room===code&&target.team?{method:'qwiz_join_team',args:{...args,p_team:target.team,p_inviter:target.via}}:{method:'org_next_join',args};
+  return route===1?{method:'qwiz_join_team',args:{...args,p_team:target.team,p_inviter:target.via}}:{method:'org_next_join',args};
  }
  function url(code,team=null,via=null){const u=new URL('./',location.href);u.searchParams.set('room',code);
-  if(team&&uuid.test(team))u.searchParams.set('team',team);if(via&&uuid.test(via))u.searchParams.set('via',via);return u.toString();}
+  if(team&&validId(team))u.searchParams.set('team',team);if(via&&validId(via))u.searchParams.set('via',via);return u.toString();}
  function avatar(key){
   const species=typeof key==='string'&&/^fauna-(?:0[1-9]|[1-4][0-9]|50)$/.test(key)&&window.QwizAvatarFauna?.[key];
   const safe=animals.has(key)||species?key:'fox';
@@ -58,31 +70,33 @@ window.QwizTeams=(()=>{
  function playerPanel(root,s){
   if(!root)return;
   const lobby=s.team_lobby,team=(s.teams||[]).find(t=>t.id===s.me?.team_id),mode=lobby?.mode;
-  const lockedRandom=mode==='random'&&!lobby.confirmed;
+  
   const key=[s.code,s.me?.id,team?.id,team?.name,s.phase,lobby?.mode,lobby?.team_count,lobby?.can_claim,lobby?.confirmed,lobby?.captain_count,lobby?.captains_ready,lobby?.my_captain,JSON.stringify(lobby?.team_members)].join(':');
   if(root.dataset.teamKey===key)return;root.dataset.teamKey=key;
-  if(lockedRandom){
+  const p=tk?tk.team_panel(mode==='random'?1:mode==='captain'?2:0,asInt(s.phase==='lobby'),asInt(team),asInt(lobby?.confirmed),asInt(lobby?.my_captain),asInt(lobby?.captains_ready),asInt(lobby?.can_claim)):null;
+  if(tk?(p&1):(mode==='random'&&!lobby.confirmed)){
     root.innerHTML='<div class="team-forming-inline"><span class="team-infinity" aria-hidden="true">∞</span><span>Создаю команды</span></div>';
     return;
   }
-  if(mode==='captain'&&s.phase==='lobby'&&!team){
-    root.innerHTML='<div class="team-captain-claim"><strong>'+(lobby?.can_claim?'Станьте капитаном':'Капитаны выбираются')+'</strong>'+
-     '<p>'+(lobby?.can_claim?'Нажмите «Я капитан». Когда будут выбраны все '+lobby.team_count+' капитанов, всем капитанам одновременно откроются QR-коды.':'Места капитанов заняты. Дождитесь приглашения и сканируйте QR-код одного из капитанов.')+'</p>'+
-     (lobby?.can_claim?'<button type="button" class="team-invite-button" data-captain-claim>Я капитан</button>':'')+
+  if(tk?(p&2):(mode==='captain'&&s.phase==='lobby'&&!team)){
+    const canClaim=tk?!!(p&128):lobby?.can_claim;
+    root.innerHTML='<div class="team-captain-claim"><strong>'+(canClaim?'Станьте капитаном':'Капитаны выбираются')+'</strong>'+
+     '<p>'+(canClaim?'Нажмите «Я капитан». Когда будут выбраны все '+lobby.team_count+' капитанов, всем капитанам одновременно откроются QR-коды.':'Места капитанов заняты. Дождитесь приглашения и сканируйте QR-код одного из капитанов.')+'</p>'+
+     (canClaim?'<button type="button" class="team-invite-button" data-captain-claim>Я капитан</button>':'')+
      (lobby?.captain_started_at?'<span class="captain-claim-clock" data-captain-elapsed="'+escape(lobby.captain_started_at)+'"></span>':'')+'</div>';
     const b=root.querySelector('[data-captain-claim]');if(b)b.onclick=()=>window.QwizLobbyAction?.('claim',{});
     return;
   }
-  if(!team){
+  if(tk?(p&4):!team){
     root.innerHTML='<div class="team-waiting"><strong>Ожидаем распределения</strong><p>Вы уже подключены. При необходимости отсканируйте QR капитана.</p></div>';return;
   }
-  const captain=mode==='captain'&&!!lobby.my_captain;
+  const captain=tk?!!(p&32):mode==='captain'&&!!lobby.my_captain;
   const members=(lobby?.team_members||[]).filter(m=>m.id!==s.me?.id);
   root.innerHTML='<div class="my-team-identity">'+QwizStage.icon(team,true)+'<div><span>ВАША КОМАНДА</span><strong>'+escape(team.name)+'</strong></div></div>'+
-    (mode==='random'&&lobby.confirmed&&s.phase==='lobby'?'<p class="go-to-team">Идите к своей команде</p>':'')+
-    (captain&&!lobby.captains_ready&&s.phase==='lobby'?'<div class="team-captain-pending"><span class="team-infinity">∞</span><p>Ожидаем капитанов: '+lobby.captain_count+' / '+lobby.team_count+'</p><span data-captain-elapsed="'+escape(lobby.captain_started_at||'')+'"></span></div>':'')+
+    ((tk?(p&8):(mode==='random'&&lobby.confirmed&&s.phase==='lobby'))?'<p class="go-to-team">Идите к своей команде</p>':'')+
+    ((tk?(p&16):(captain&&!lobby.captains_ready&&s.phase==='lobby'))?'<div class="team-captain-pending"><span class="team-infinity">∞</span><p>Ожидаем капитанов: '+lobby.captain_count+' / '+lobby.team_count+'</p><span data-captain-elapsed="'+escape(lobby.captain_started_at||'')+'"></span></div>':'')+
     (captain?'<form class="captain-rename-form"><label>Название команды<input data-captain-name maxlength="40" minlength="3" value="'+escape(team.name)+'"></label><button type="submit" class="team-invite-button">Сохранить название</button></form>':'')+
-    (captain&&s.phase!=='lobby'&&members.length?'<form class="captain-transfer-form"><label>Передать капитанство<select data-captain-successor>'+members.map(m=>'<option value="'+escape(m.id)+'">'+escape(m.name)+'</option>').join('')+'</select></label><button type="submit" class="team-invite-button">Назначить капитана</button></form>':'');
+    ((tk?tk.team_transfer(p,members.length):(captain&&s.phase!=='lobby'&&members.length))?'<form class="captain-transfer-form"><label>Передать капитанство<select data-captain-successor>'+members.map(m=>'<option value="'+escape(m.id)+'">'+escape(m.name)+'</option>').join('')+'</select></label><button type="submit" class="team-invite-button">Назначить капитана</button></form>':'');
   const rename=root.querySelector('.captain-rename-form');if(rename)rename.onsubmit=e=>{e.preventDefault();window.QwizLobbyAction?.('rename',{name:rename.querySelector('input').value})};
   const transfer=root.querySelector('.captain-transfer-form');if(transfer)transfer.onsubmit=e=>{e.preventDefault();window.QwizLobbyAction?.('transfer',{player_id:transfer.querySelector('select').value})};
  }
@@ -113,7 +127,7 @@ window.QwizTeams=(()=>{
   }
   return changed;
  }
- function keepInvitationLinks(){const target=intent();if(!target.room||!/^[A-F0-9]{8}$/.test(target.room)||target.invalid)return;
+ function keepInvitationLinks(){const target=intent();if(!target.room||!validId(target.room,1)||target.invalid)return;
   for(const a of document.querySelectorAll('a[href]')){const u=new URL(a.getAttribute('href'),location.href);if(u.origin!==location.origin)continue;
    if(u.pathname.endsWith('/profile.html')||(location.pathname.endsWith('/profile.html')&&u.pathname.endsWith('/'))){for(const k of ['room','team','via'])if(target[k])u.searchParams.set(k,target[k]);a.href=u.toString();}
   }

@@ -1,5 +1,5 @@
 Object.defineProperty(globalThis,'QwizPagesStatic',{value:Object.freeze({"publisher":"https://dimkazantsev.github.io","scope":"/qwiz-priz-rust/","authority":"https://qwiz-rust-isolated-pilot-20261220.onrender.com","realtime":"wss://qwiz-rust-isolated-pilot-20261220.onrender.com/stand/room-events/ws"})});
-Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled":true,"noiseSha256":"97b8f9faf796561fb7c41186e80697cdb432aed48d84f7a3d7f943e4fd5b4a14"})});
+Object.defineProperty(globalThis,'QwizRustClient',{value:Object.freeze({"enabled":true,"noiseSha256":"97b8f9faf796561fb7c41186e80697cdb432aed48d84f7a3d7f943e4fd5b4a14","clockEnabled":true,"geoEnabled":true,"secretEnabled":true,"roomStateEnabled":true})});
 /* Same-origin SDK subset for the local Rust preview. The original pages
  * are unmodified; never use the supplied legacy transport URL/key. */
 (function durablePreview(root){

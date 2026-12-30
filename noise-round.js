@@ -71,8 +71,22 @@ globalThis.QwizNoiseRound=(()=>{
  const steps=['rules','permission','calibration','measure','results'];
  // Local clock drives the scene. The lightweight RPC only verifies the attempt,
  // pause/cancel state and final scores. Spread requests between clients.
+ // These pure branches have no access to the microphone or network. Allocate
+ // one isolated instance on first use of this game, not for other lobby views.
+ let displayKernel;
+ function noiseDisplayKernel(){if(displayKernel!==undefined)return displayKernel;try{
+  const raw=atob('AGFzbQEAAAABKAdgAXwBfGAGf398fHx8AXxgBH98fHwBf2ABfwF/YAF/AGAAAX9gAAADCAcAAQIDBAUGBQQBAQEBBggBfwFBgMAACwdlBQZtZW1vcnkCABJxd2l6X25vaXNlX3BvbGxfbXMAARVxd2l6X25vaXNlX3BvbGxfc3RhZ2UAAhVxd2l6X25vaXNlX3JhbmtfY291bnQAAxNxd2l6X25vaXNlX3JhbmtfcHRyAAUK0gsHSgEBfAJAIAC9QgGGQv////////9vVg0AIACZRAAAAAAAADBDZg0AAkAgACAA/Aa5IgFjDQAgAQ8LIAFEAAAAAAAA8L+gIQALIAAL5gMCAX8BfCOAgICAAEEgayIGJICAgIAARAAAAAAAAPh/IQcgBEQAAAAAACCMQKIQgICAgAAhBAJAAkACQAJAAkACQAJAAkAgAA4IAAECAwcEBQYHC0QAAAAAAJCKQCEHDAYLRAAAAAAAAPh/RAAAAAAAwHJAIAMgAqEiByAHIAdiIgAbIgdEAAAAAADAckAgB0QAAAAAAMByQGQbRAAAAAAAQJ9ApCAAGyEHDAULRAAAAAAAUIRAIQcMBAsgBkKAgICAgIDc48AANwMYIAZCgICAgICA3NvAADcDECAGQoCAgICAgNzTwAA3AwggBkKAgICAgIDcy8AANwMAIAQgBiABIAFBAEdrIgBBAyAAQQNJG0EDdGorAwCgIQcMAwsgBEQAAAAAAECPQKAhBwwCCyAERAAAAAAAQK9AoCEHDAELRAAAAAAAAPh/RAAAAAAAAPh/RAAAAAAAQG9AIAMgAqFEAAAAAADAYkCgIAVEAAAAAABQhECiEICAgIAAoCIHIAcgB2IiABsiB0QAAAAAAEBvQCAHRAAAAAAAQG9AZBsgABsiByAERAAAAAAAlLFAoCIEIAQgBGIiABsiBCAEIAcgByAHYiIBGyIHIAQgB2MbIAAgAXIbIQcLIAZBIGokgICAgAAgBwuBAQEBfwJAAkACQAJAIABBAXENAEEEIQQgAEEEcUUNAUEDDwsgAEECcQ0BQQAPCyAAQQhxDQECQCAAQQJxDQBBBQ8LAkAgAEEQcUUNAEEGIQQMAgsgASADZg0BAkAgASACZg0AQQcPC0EEQQUgAEEgcRsPC0ECQQEgASACZhsPCyAEC4IGBwR/AXwCfwF8An4BfAF/I4CAgIAAQYAMayIBJICAgIAAAkAgAEGAAUsNAEEAIQIgAUEAQYAE/AsAA0ACQCACQYAIRw0AIAFBfGohA0EAIQQDQAJAIAQgAEcNAEQAAAAAAAD4fyEFIAEhBkGAwICAACECQQAhB0EAIQMDQCAAIAdGDQUCQCAGKAIAIgRBgAFPDQAgAkGACGogBLg5AwAgAiABQYAEaiAEQQN0aisDACIIOQMAIAJBgBBqIAdBAWoiBCADIAUgCGIbIAQgBxtBACAIRAAAAAAAAFlAZRsiByAHQQAgByAIvSIJQgBTG0EAIAlC////////////AIMiCkKAgICAgICAeHxCgICAgICAgPD/AFQbIAlCf3xC/////////wdUGyAKUBsiA7g5AwAgAkEIaiECIAZBBGohBiAEIQcgCCEFDAELCyAEEISAgIAAAAsgAUGABGogBEEDdCICaiACKwOAwICAACIIRAAAAAAAAPh/IAi9IglC////////////AIMiClAgCUJ/fEL/////////B1RyIApCgICAgICAgHh8QoCAgICAgIDw/wBUIAlCf1VxciAIRAAAAAAAAFlAZXEiAhs5AwAgCEQAAAAAAADwvyACGyELIARBAWohDCADIQIgBCEHAkADQAJAIAcNAEEAIQcMAgsCQCACKAIAIgZB/wBLDQAgCyABQYAEaiAGQQN0aisDACIIRAAAAAAAAPC/IAhEAAAAAAAAWUBlGyIFIAVEAAAAAAAA8L8gBSAIvSIJQgBTG0QAAAAAAADwvyAJQv///////////wCDIgpCgICAgICAgHh8QoCAgICAgIDw/wBUGyAJQn98Qv////////8HVBsgClAbZQ0CIAJBBGogBjYCACAHQX9qIQcgAkF8aiECDAELCyAGEISAgIAAAAsgASAHQQJ0aiAENgIAIANBBGohAyAMIQQMAAsLIAFBgARqIAJqQgA3AwAgAkEIaiECDAALCyABQYAMaiSAgICAACAAQYEBSQsJABCGgICAAAALCABBgMCAgAALAwAACw=='),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  displayKernel=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;
+ }catch{displayKernel=null;}return displayKernel;}
  function pollDelay(v,now,random=Math.random){
-  const jitter=Math.floor(random()*900);
+  const first=random(),w=noiseDisplayKernel();
+  if(w&&(!v.failures||Number.isSafeInteger(v.failures)&&v.failures>0)){
+   const d=v.snapshot,s=v.schedule,flags=(v.preview?1:0)|(s?2:0)|(v.failures?4:0)|(v.missing&&d?8:0)|(d?.paused||v.pauseHint?16:0)|(Array.isArray(d?.rating)?32:0);
+   const results=s?.results,stage=w.qwiz_noise_poll_stage(flags,now,results,s?.done);
+   if(stage===4)return null;
+   return w.qwiz_noise_poll_ms(stage,Math.min(4,v.failures||0),now,results,first,stage===7?random():0);
+  }
+  const jitter=Math.floor(first*900);
   if(v.preview)return v.schedule?(now>=v.schedule.results?650:Math.min(2000,Math.max(300,v.schedule.results-now))):850;
   if(v.failures)return Math.min(12000,1500*2**Math.min(3,v.failures-1))+jitter;
   if(v.missing&&v.snapshot)return null;
@@ -134,6 +148,14 @@ globalThis.QwizNoiseRound=(()=>{
  }
  function rankRows(rating){
   if(!Array.isArray(rating))return [];
+  const w=noiseDisplayKernel();
+  if(w&&rating.length<=128){
+   const f=new Float64Array(w.memory.buffer,w.qwiz_noise_rank_ptr(),384);
+   let dense=true;for(let i=0;i<rating.length;i++){if(!Object.hasOwn(rating,i)||rating[i]==null){dense=false;break;}const x=rating[i].score;f[i]=x==null?NaN:Number(x);}
+   if(dense&&w.qwiz_noise_rank_count(rating.length)===1){const rows=[];
+    for(let i=0;i<rating.length;i++){const order=f[128+i];rows.push({...rating[order],order,score:Number.isNaN(f[i])?null:f[i],place:f[256+i]||null});}return rows;
+   }
+  }
   return rating.map((t,i)=>({...t,order:i,score:t.score==null||!Number.isFinite(Number(t.score))||Number(t.score)<0||Number(t.score)>100?null:Number(t.score)}))
    .sort((a,b)=>(b.score??-1)-(a.score??-1)||a.order-b.order)
    .reduce((rows,t,i)=>{const p=t.score===null?null:i&&rows[i-1].score===t.score?rows[i-1].place:i+1;rows.push({...t,place:p});return rows;},[]);
