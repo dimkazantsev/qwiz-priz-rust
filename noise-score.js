@@ -69,10 +69,10 @@ globalThis.QwizNoiseScore=(()=>{
   const fallback=()=>{const schedule=timeline(start,mode,teamIds,seconds,serverSettle);return {schedule,phaseAt:now=>phaseAt(schedule,now)};};
   if(!module)return fallback();
   try{
-   if(!(module instanceof WebAssembly.Module)||!['devices','hall'].includes(mode))return fallback();
+   if(!((typeof WebAssembly==='object' && module instanceof WebAssembly.Module)||globalThis.QwizNoiseRound?.sharedCompat?.isStatic(module)===true)||!['devices','hall'].includes(mode))return fallback();
    const teams=mode==='hall'?[...new Set(teamIds)]:[null];
    if(teams.length>15)return fallback();
-   const w=new WebAssembly.Instance(module,{}).exports;
+   const w=(globalThis.QwizNoiseRound?.sharedCompat?.isStatic(module)===true?globalThis.QwizNoiseRound?.sharedCompat.opened(module):new WebAssembly.Instance(module,{}).exports);
    if(w.qwiz_noise_clock_init(start,mode==='hall'?1:0,teams.length,Number.isFinite(seconds)?seconds:NaN,Number.isFinite(serverSettle)?serverSettle:NaN)!==1)return fallback();
    const ptr=w.qwiz_frame_ptr();
    const f=new Float64Array(w.memory.buffer,ptr,6+teams.length*3);

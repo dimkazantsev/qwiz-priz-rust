@@ -1,7 +1,7 @@
 'use strict';
 /* Consent and local measurement only. Nothing here records, uploads or replays audio. */
 globalThis.QwizNoiseMic=(()=>{
- const defaultModule=new URL('./noise-meter-worklet.js?v=noise-live-v5',document.currentScript?.src||location.href).href;
+ const defaultModule=new URL('./noise-meter-worklet.js?v=f21a993f7bc76146da1ee17f8d6bc301fe4634f97113f44dc085fe6bfe5a678b',document.currentScript?.src||location.href).href;
  function create({onSample=()=>{},onState=()=>{},moduleUrl=defaultModule,rustModule=null,media=navigator.mediaDevices,
   Audio=globalThis.AudioContext||globalThis.webkitAudioContext,Node=globalThis.AudioWorkletNode,doc=document}={}){
   let generation=0,active=null,status='off';
@@ -48,7 +48,7 @@ globalThis.QwizNoiseMic=(()=>{
     // Keep the existing microphone path available in that case.
     if(rustModule){
      try{p.node=new Node(p.audio,'qwiz-quiet-power',{...nodeOptions,processorOptions:{rustModule}});}
-     catch{p.node=new Node(p.audio,'qwiz-quiet-power',nodeOptions);}
+     catch{const fallback=globalThis.QwizNoiseRound?.sharedCompat?.worklet(rustModule);p.node=new Node(p.audio,'qwiz-quiet-power',fallback?{...nodeOptions,processorOptions:{rustModule:fallback}}:nodeOptions);}
     }else p.node=new Node(p.audio,'qwiz-quiet-power',nodeOptions);
     p.source=p.audio.createMediaStreamSource(stream);
     const anchor=performance.now()-p.audio.currentTime*1000;

@@ -5,8 +5,8 @@ globalThis.QwizNoiseCapture=(()=>{
  // request/compile is made on the measurement or permission path.
  function rustCapture(schedule,module){
   try{
-   if(!(module instanceof WebAssembly.Module)||schedule.slots.length>15)return null;
-   const w=new WebAssembly.Instance(module,{}).exports;
+   if(!((typeof WebAssembly==='object' && module instanceof WebAssembly.Module)||globalThis.QwizNoiseRound?.sharedCompat?.isStatic(module)===true)||schedule.slots.length>15)return null;
+   const w=(globalThis.QwizNoiseRound?.sharedCompat?.isStatic(module)===true?globalThis.QwizNoiseRound?.sharedCompat.opened(module):new WebAssembly.Instance(module,{}).exports);
    if(!['qwiz_frame_ptr','qwiz_capture_init','qwiz_capture_add','qwiz_capture_base','qwiz_capture_snapshot','qwiz_capture_diagnostic','qwiz_capture_invalidate'].every(k=>typeof w[k]==='function'))return null;
    const slots=schedule.slots;
    if(!slots.every((s,i)=>s.index===i&&Number.isSafeInteger(s.start)&&Number.isSafeInteger(s.end)&&Number.isSafeInteger(s.expected)))return null;
