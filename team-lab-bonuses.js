@@ -16,34 +16,321 @@ window.QwizBonusExplorer=(()=>{
   {id:'resource_intercept',title:'Перехват ресурсов',tone:'negative',value:'10% · до 10',detail:'Переводит 10% очков соперника победителю (не более 10).',formula:'min(10, floor(счёт × 0,1))'}
  ]);
  const get=id=>effects.find(x=>x.id===id);
- const rand=n=>Math.floor(Math.random()*n);
+/* GENERATED (wasm2js 123), Rust WASM SHA-256 0255498828f5426f3be48fe342850deee5b75d49a95a261469df0c7543812cc8; do not edit */
+function qwizFallbackBonus(){
+
+  var bufferView;
+  var base64ReverseLookup = new Uint8Array(123/*'z'+1*/);
+  for (var i = 25; i >= 0; --i) {
+    base64ReverseLookup[48+i] = 52+i; // '0-9'
+    base64ReverseLookup[65+i] = i; // 'A-Z'
+    base64ReverseLookup[97+i] = 26+i; // 'a-z'
+  }
+  base64ReverseLookup[43] = 62; // '+'
+  base64ReverseLookup[47] = 63; // '/'
+  /** @noinline Inlining this function would mean expanding the base64 string 4x times in the source code, which Closure seems to be happy to do. */
+  function base64DecodeToExistingUint8Array(uint8Array, offset, b64) {
+    var b1, b2, i = 0, j = offset, bLength = b64.length, end = offset + (bLength*3>>2) - (b64[bLength-2] == '=') - (b64[bLength-1] == '=');
+    for (; i < bLength; i += 4) {
+      b1 = base64ReverseLookup[b64.charCodeAt(i+1)];
+      b2 = base64ReverseLookup[b64.charCodeAt(i+2)];
+      uint8Array[j++] = base64ReverseLookup[b64.charCodeAt(i)] << 2 | b1 >> 4;
+      if (j < end) uint8Array[j++] = b1 << 4 | b2 >> 2;
+      if (j < end) uint8Array[j++] = b2 << 6 | base64ReverseLookup[b64.charCodeAt(i+3)];
+    }
+    return uint8Array;
+  }
+function initActiveSegments(imports) {
+  base64DecodeToExistingUint8Array(bufferView, 2048, "/////w==");
+}
+function asmFunc(imports) {
+ var buffer = new ArrayBuffer(65536);
+ var HEAP8 = new Int8Array(buffer);
+ var HEAP16 = new Int16Array(buffer);
+ var HEAP32 = new Int32Array(buffer);
+ var HEAPU8 = new Uint8Array(buffer);
+ var HEAPU16 = new Uint16Array(buffer);
+ var HEAPU32 = new Uint32Array(buffer);
+ var HEAPF32 = new Float32Array(buffer);
+ var HEAPF64 = new Float64Array(buffer);
+ var Math_imul = Math.imul;
+ var Math_fround = Math.fround;
+ var Math_abs = Math.abs;
+ var Math_clz32 = Math.clz32;
+ var Math_min = Math.min;
+ var Math_max = Math.max;
+ var Math_floor = Math.floor;
+ var Math_ceil = Math.ceil;
+ var Math_trunc = Math.trunc;
+ var Math_sqrt = Math.sqrt;
+ function $0($0_1) {
+  var $1_1 = 0.0, $2_1 = 0, $3_1 = 0;
+  block1 : {
+   if (Math_abs($0_1) < 4503599627370496.0) {
+    $1_1 = $0_1;
+    if (Math_abs($1_1) < 9223372036854775808.0) {
+     $2_1 = Math_abs($1_1) >= 1.0 ? ~~($1_1 > 0.0 ? Math_min(Math_floor($1_1 * 2.3283064365386963e-10), 4294967295.0) : Math_ceil(($1_1 - +(~~$1_1 >>> 0 >>> 0)) * 2.3283064365386963e-10)) >>> 0 : 0;
+     $3_1 = ~~$1_1 >>> 0;
+    } else {
+     $2_1 = -2147483648;
+     $3_1 = 0;
+    }
+    $0_1 = +($3_1 >>> 0) + +($2_1 | 0) * 4294967296.0;
+    if ($0_1 > $1_1) {
+     break block1
+    }
+   }
+   return $0_1;
+  }
+  return $0_1 + -1.0;
+ }
+ 
+ function $1($0_1) {
+  var $1_1 = 0.0, $2_1 = 0, $3_1 = 0;
+  block : {
+   if (!($0_1 > 0.0)) {
+    break block
+   }
+   if ($0_1 >= 4503599627370496.0) {
+    $1_1 = $0_1;
+    break block;
+   }
+   if ($0_1 < 18446744073709551615.0 & $0_1 >= 0.0) {
+    $3_1 = Math_abs($0_1) >= 1.0 ? ~~($0_1 > 0.0 ? Math_min(Math_floor($0_1 * 2.3283064365386963e-10), 4294967295.0) : Math_ceil(($0_1 - +(~~$0_1 >>> 0 >>> 0)) * 2.3283064365386963e-10)) >>> 0 : 0;
+    $2_1 = ~~$0_1 >>> 0;
+   } else {
+    $2_1 = 0
+   }
+   $1_1 = +($2_1 >>> 0) + +($3_1 >>> 0) * 4294967296.0;
+   if (!($0_1 - $1_1 >= .5)) {
+    break block
+   }
+   return $1_1 + 1.0;
+  }
+  return $1_1;
+ }
+ 
+ function $2($0_1, $1_1, $2_1, $3_1, $4_1) {
+  $0_1 = $0_1 | 0;
+  $1_1 = +$1_1;
+  $2_1 = +$2_1;
+  $3_1 = +$3_1;
+  $4_1 = $4_1 | 0;
+  $2_1 = $1_1 + $2_1;
+  $2_1 = $2_1 != $2_1 ? 0.0 : $2_1;
+  $2_1 = $2_1 > 0.0 ? $2_1 : 0.0;
+  block1 : {
+   if ($4_1) {
+    if (($0_1 | 0) == 5) {
+     break block1
+    }
+    $2_1 = $3_1;
+   }
+   return +$2_1;
+  }
+  return +($3_1 + ($1_1 - $2_1));
+ }
+ 
+ function $3($0_1) {
+  $0_1 = $0_1 | 0;
+  if (($0_1 | 0) == HEAP32[512]) {
+   HEAP32[513] = HEAP32[513] + 1
+  }
+ }
+ 
+ function $4() {
+  HEAP32[512] = -1;
+  HEAP32[514] = 0;
+  HEAP32[513] = 0;
+ }
+ 
+ function $5($0_1) {
+  $0_1 = $0_1 | 0;
+  return (HEAP32[513] <= (($0_1 | 0) / 2 | 0) ? -1 : HEAP32[512]) | 0;
+ }
+ 
+ function $6($0_1) {
+  $0_1 = $0_1 | 0;
+  var $1_1 = 0, $2_1 = 0;
+  $2_1 = HEAP32[514];
+  block1 : {
+   if (!$2_1) {
+    HEAP32[512] = $0_1;
+    $1_1 = 1;
+    break block1;
+   }
+   $1_1 = $2_1 - 1 | 0;
+   if (($0_1 | 0) != HEAP32[512]) {
+    break block1
+   }
+   $1_1 = $2_1 + 1 | 0;
+  }
+  HEAP32[514] = $1_1;
+ }
+ 
+ function $7($0_1) {
+  $0_1 = +$0_1;
+  return +($0($0_1 * .5) + 1.0);
+ }
+ 
+ function $8($0_1) {
+  $0_1 = +$0_1;
+  return +$1($0_1);
+ }
+ 
+ function $9($0_1, $1_1) {
+  $0_1 = +$0_1;
+  $1_1 = +$1_1;
+  return +$0($0_1 * $1_1);
+ }
+ 
+ function $10($0_1, $1_1) {
+  $0_1 = $0_1 | 0;
+  $1_1 = $1_1 | 0;
+  return ($0_1 - 3 >>> 0 < 3 ? 1 - $1_1 | 0 : $1_1) | 0;
+ }
+ 
+ function $11($0_1, $1_1, $2_1, $3_1, $4_1, $5_1) {
+  $0_1 = $0_1 | 0;
+  $1_1 = $1_1 | 0;
+  $2_1 = $2_1 | 0;
+  $3_1 = $3_1 | 0;
+  $4_1 = $4_1 | 0;
+  $5_1 = $5_1 | 0;
+  var $6_1 = 0;
+  block3 : {
+   block1 : {
+    switch ($1_1 | 0) {
+    case 2:
+     return !$5_1 & ($0_1 | 0) == 2 & $4_1 >>> 0 < 6;
+    case 0:
+     if ($0_1) {
+      break block3
+     }
+     $6_1 = ($2_1 | 0) != 0 | $3_1 >>> 0 < 2;
+     break block3;
+    case 1:
+     break block1;
+    default:
+     break block3;
+    };
+   }
+   if (($0_1 | 0) != 1) {
+    break block3
+   }
+   if (!$2_1) {
+    return $4_1 - 3 >>> 0 < 3 | 0
+   }
+   return $4_1 >>> 0 < 3 | 0;
+  }
+  return $6_1 | 0;
+ }
+ 
+ function $12($0_1, $1_1, $2_1) {
+  $0_1 = $0_1 | 0;
+  $1_1 = +$1_1;
+  $2_1 = +$2_1;
+  var $3_1 = 0.0;
+  $1_1 = $1($1_1);
+  block3 : {
+   switch ($0_1 | 0) {
+   case 0:
+    return 12.0;
+   case 1:
+    $1_1 = $1($2_1) * 3.0;
+    $1_1 = $1_1 != $1_1 ? 24.0 : $1_1;
+    return +($1_1 < 24.0 ? $1_1 : 24.0);
+   case 2:
+    $1_1 = $1($1_1 * .15);
+    $1_1 = $1_1 != $1_1 ? 30.0 : $1_1;
+    return +Math_max($1_1 < 30.0 ? $1_1 : 30.0, 5.0);
+   case 5:
+    $1_1 = $0($1_1 / 10.0);
+    $1_1 = $1_1 != $1_1 ? 10.0 : $1_1;
+    $3_1 = -($1_1 < 10.0 ? $1_1 : 10.0);
+    break;
+   default:
+    break block3;
+   };
+  }
+  return +$3_1;
+ }
+ 
+ bufferView = HEAPU8;
+ initActiveSegments(imports);
+ function __wasm_memory_size() {
+  return buffer.byteLength / 65536 | 0;
+ }
+ 
+ function __wasm_memory_grow(pagesToAdd) {
+  pagesToAdd = pagesToAdd | 0;
+  var oldPages = __wasm_memory_size() | 0;
+  var newPages = oldPages + pagesToAdd | 0;
+  if ((oldPages < newPages) && (newPages < 65536)) {
+   var newBuffer = new ArrayBuffer(Math_imul(newPages, 65536));
+   var newHEAP8 = new Int8Array(newBuffer);
+   newHEAP8.set(HEAP8);
+   HEAP8 = new Int8Array(newBuffer);
+   HEAP16 = new Int16Array(newBuffer);
+   HEAP32 = new Int32Array(newBuffer);
+   HEAPU8 = new Uint8Array(newBuffer);
+   HEAPU16 = new Uint16Array(newBuffer);
+   HEAPU32 = new Uint32Array(newBuffer);
+   HEAPF32 = new Float32Array(newBuffer);
+   HEAPF64 = new Float64Array(newBuffer);
+   buffer = newBuffer;
+   bufferView = HEAPU8;
+  }
+  return oldPages;
+ }
+ 
+ return {
+  "memory": Object.create(Object.prototype, {
+   "grow": {
+    "value": __wasm_memory_grow
+   }, 
+   "buffer": {
+    "get": function () {
+     return buffer;
+    }
+    
+   }
+  }), 
+  "lab_apply": $2, 
+  "lab_ballot_check": $3, 
+  "lab_ballot_reset": $4, 
+  "lab_ballot_result": $5, 
+  "lab_ballot_step": $6, 
+  "lab_majority": $7, 
+  "lab_norm": $8, 
+  "lab_rand": $9, 
+  "lab_recipient": $10, 
+  "lab_select": $11, 
+  "lab_value": $12
+ };
+}
+
+return asmFunc({});
+}
+
+ let core_;function policy(){return core_||(core_=(()=>{try{const u=Uint8Array.from(atob('AGFzbQEAAAABOAlgAXwBfGAFf3x8fH8BfGABfwBgAABgAX8Bf2ACfHwBfGACf38Bf2AGf39/f39/AX9gA398fAF8Aw4NAAABAgMEAgAABQYHCAUDAQABB7ABDAZtZW1vcnkCAAlsYWJfYXBwbHkAAhBsYWJfYmFsbG90X2NoZWNrAAMQbGFiX2JhbGxvdF9yZXNldAAEEWxhYl9iYWxsb3RfcmVzdWx0AAUPbGFiX2JhbGxvdF9zdGVwAAYMbGFiX21ham9yaXR5AAcIbGFiX25vcm0ACAhsYWJfcmFuZAAJDWxhYl9yZWNpcGllbnQACgpsYWJfc2VsZWN0AAsJbGFiX3ZhbHVlAAwK2gYNOQEBfAJAAkAgAJlEAAAAAAAAMENjRQ0AIAAgAPwGuSIBYw0BIAEhAAsgAA8LIAFEAAAAAAAA8L+gC18BAXxEAAAAAAAAAAAhAQJAIABEAAAAAAAAAABkRQ0AAkAgAEQAAAAAAAAwQ2ZFDQAgACEBDAELIAAgAPwHuiIBoUQAAAAAAADgP2ZFDQAgAUQAAAAAAADwP6APCyABC1MARAAAAAAAAAAAIAEgAqAiAiACIAJiGyICRAAAAAAAAAAAIAJEAAAAAAAAAABkGyECAkACQCAERQ0AIABBBUYNASADIQILIAIPCyADIAEgAqGgCygAAkAgAEEAKAKAkICAAEcNAEEAQQAoAoSQgIAAQQFqNgKEkICAAAsLIwBBAEF/NgKAkICAAEEAQQA2AoiQgIAAQQBBADYChJCAgAALHQBBACgCgJCAgABBf0EAKAKEkICAACAAQQJtShsLVAEBfwJAAkBBACgCiJCAgAAiAQ0AQQAgADYCgJCAgABBASEADAELAkAgAEEAKAKAkICAAEYNACABQX9qIQAMAQsgAUEBaiEAC0EAIAA2AoiQgIAACx4AIABEAAAAAAAA4D+iEICAgIAARAAAAAAAAPA/oAsKACAAEIGAgIAACw0AIAAgAaIQgICAgAALEgBBASABayABIABBfWpBA0kbC14BAX9BACEGAkACQAJAAkAgAQ4DAQIAAwsgAEECRiAFRXEgBEEGSXEPCyAADQEgAkEARyADQQJJciEGDAELIABBAUcNAAJAIAINACAEQX1qQQNJDwsgBEEDSQ8LIAYL/wEBAXxEAAAAAAAAAAAhAyABEIGAgIAAIQECQAJAAkACQAJAIAAOBgABAgQEAwQLRAAAAAAAAChADwtEAAAAAAAAOEAgAhCBgICAAEQAAAAAAAAIQKIiASABIAFiGyIBRAAAAAAAADhAIAFEAAAAAAAAOEBjGw8LRAAAAAAAAD5AIAFEMzMzMzMzwz+iEIGAgIAAIgEgASABYhsiAUQAAAAAAAA+QCABRAAAAAAAAD5AYxtEAAAAAAAAFEClDwtEAAAAAAAAJEAgAUQAAAAAAAAkQKMQgICAgAAiASABIAFiGyIBRAAAAAAAACRAIAFEAAAAAAAAJEBjG5ohAwsgAwsLCwEAQYAQCwT/////'),c=>c.charCodeAt(0));return new WebAssembly.Instance(new WebAssembly.Module(u),{}).exports}catch{return qwizFallbackBonus()}})());}
+ const kind=k=>effects.findIndex(e=>e.id===k);
+ const phase=t=>!t?-1:t.stage==='strategy'?0:t.stage==='option'?1:t.stage==='result'?2:-1;
+ const rand=n=>policy().lab_rand(n,Math.random());
  let trial=null,used=0,initialised=false,quickScores=[0,0];
  const randomMembers=()=>2+rand(19);
  const voterCount=()=>trial.members[trial.winner];
- const majority=()=>Math.floor(voterCount()/2)+1;
+ const majority=()=>policy().lab_majority(voterCount());
  function scores(){
   const snap=window.QwizTeamLab?.snapshot?.();
   return Array.isArray(snap?.scores)&&snap.scores.length===2?snap.scores.slice():quickScores.slice();
  }
- function allowedStrategy(winner,strategy){
-  if(strategy==='support')return true;
-  // The live game prohibits sabotage unless there is a rival team.
-  return winner===0||winner===1;
- }
- function value(key,before,members){
-  const n=Math.max(0,Math.round(Number(before)||0)),count=Math.max(0,Math.round(Number(members)||0));
-  switch(key){
-   case 'headstart':return 12;
-   case 'teamwork':return Math.min(24,3*count);
-   case 'momentum':return Math.min(30,Math.max(5,Math.round(n*.15)));
-   case 'time_fog':case 'blind_zone':return 0;
-   case 'resource_intercept':return -Math.min(10,Math.floor(n/10));
-   default:return 0;
-  }
- }
+ function value(key,before,members){return policy().lab_value(kind(key),Number(before)||0,Number(members)||0)}
  function winningChoice(votes){
-  const tally=Object.entries(votes.reduce((acc,v)=>(acc[v]=(acc[v]||0)+1,acc),{})).sort((a,b)=>b[1]-a[1]);
-  return tally[0]?.[1]>votes.length/2?tally[0][0]:null;
+  const labels=[],keys=new Map(),ids=[];
+  for(const v of votes){if(!keys.has(v)){keys.set(v,labels.length);labels.push(v)}ids.push(keys.get(v));}
+  policy().lab_ballot_reset();for(const id of ids)policy().lab_ballot_step(id);for(const id of ids)policy().lab_ballot_check(id);
+  const winner=policy().lab_ballot_result(ids.length);return winner<0?null:labels[winner];
  }
  function voteLabel(key){
   if(key==='support')return 'Усилить свою команду';
@@ -114,15 +401,15 @@ window.QwizBonusExplorer=(()=>{
  function effectComplete(id){
   const effect=get(id);
   if(!effect){trial={...trial,stage:'result',effect:null,strategyVotes:trial.strategyVotes||[],optionVotes:trial.votes||[]};display();return}
-  const recipient=effect.tone==='negative'?1-trial.winner:trial.winner;
-  const before=Math.max(0,Math.round(Number(scores()[recipient])||0));
+  const recipient=policy().lab_recipient(kind(id),trial.winner);
+  const before=policy().lab_norm(Number(scores()[recipient])||0);
   const change=value(id,before,trial.members[recipient]);
   trial={...trial,stage:'result',effect:id,target:recipient,before,delta:change,after:before+change,
    optionVotes:trial.votes.slice(),applied:false};
   display();
  }
  function selectStrategy(strategy){
-  if(!trial||trial.stage!=='strategy'||!allowedStrategy(trial.winner,strategy))return;
+  if(!policy().lab_select(phase(trial),0,Number(strategy==='support'),trial?.winner??-1,-1,0))return;
   trial.votes=trial.winner===0?Array(voterCount()).fill(strategy):
    Array.from({length:voterCount()},()=>rand(2)===0?'support':'sabotage');
   const picked=winningChoice(trial.votes);
@@ -131,9 +418,8 @@ window.QwizBonusExplorer=(()=>{
   trial.strategy=picked;trial.stage='option';trial.votes=[];display();
  }
  function selectOption(choice){
-  if(!trial||trial.stage!=='option')return;
+  if(!policy().lab_select(phase(trial),1,Number(trial?.strategy==='support'),trial?.winner??-1,kind(choice),0))return;
   const opts=effects.filter(x=>x.tone===(trial.strategy==='support'?'positive':'negative')).map(x=>x.id);
-  if(!opts.includes(choice))return;
   trial.votes=trial.winner===0?Array(voterCount()).fill(choice):
    Array.from({length:voterCount()},()=>opts[rand(opts.length)]);
   effectComplete(winningChoice(trial.votes));
@@ -161,7 +447,7 @@ window.QwizBonusExplorer=(()=>{
    if(button.hasAttribute('data-bonus-start')||button.hasAttribute('data-bonus-reset'))restart();
    else if(button.hasAttribute('data-demo-strategy'))selectStrategy(button.dataset.demoStrategy);
    else if(button.hasAttribute('data-demo-option'))selectOption(button.dataset.demoOption);
-   else if(button.hasAttribute('data-demo-apply')&&trial?.stage==='result'&&!trial.applied&&trial.effect){
+   else if(button.hasAttribute('data-demo-apply')&&policy().lab_select(phase(trial),2,0,0,kind(trial?.effect),Number(Boolean(trial?.applied)))){
     const lab=window.QwizTeamLab;
     if(lab?.snapshot?.()&&lab?.applyDemoEffect){
      const result=lab.applyDemoEffect({key:trial.effect,target:trial.target,delta:trial.delta,source:'catalogue',expected:trial.before});
@@ -170,8 +456,9 @@ window.QwizBonusExplorer=(()=>{
      }else{byId('teamLabBonusFeedback').textContent=result?.message||'Сначала запустите тест команды.'}
     }else{
      const before=quickScores[trial.target],delta=value(trial.effect,before,trial.members[trial.target]);
-     quickScores[trial.target]=Math.max(0,before+delta);
-     if(trial.effect==='resource_intercept')quickScores[1-trial.target]+=before-quickScores[trial.target];
+     const key=kind(trial.effect),other=quickScores[1-trial.target];
+     quickScores[trial.target]=policy().lab_apply(key,before,delta,other,0);
+     quickScores[1-trial.target]=policy().lab_apply(key,before,delta,other,1);
      trial.applied=true;trial.before=before;trial.delta=delta;trial.after=quickScores[trial.target];
      byId('teamLabBonusFeedback').textContent='Отдельный локальный счёт: преподаватель '+quickScores[0]+' · соперники '+quickScores[1]+'. Сборка не требуется.';
     }

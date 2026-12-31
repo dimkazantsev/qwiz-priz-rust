@@ -41,6 +41,8 @@ function openJoinQr(code=''){
  $('projectionQrCopyStatus').textContent='';
  if(!dialog.open)dialog.showModal();
 }
+const discoveryK=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABLgVgA39/fwF/YAV/f39/fwF/YAZ/f39/f38Bf2AHf3x/f39/fwF/YAR/f39/AX8DCgkAAQACAgMAAAQFBAEBAQEHrwEKBm1lbW9yeQIAEGRpc2NvdmVyX2N1cnJlbnQAAA1kaXNjb3Zlcl9nYXRlAAEOZGlzY292ZXJfb2ZmZXIAAg1tYW51YWxfY2hvaWNlAAMOcHJvamVjdG9yX2JpbmQABA5wcm9qZWN0b3JfZmFpbAAFEXByb2plY3Rvcl9vdXRjb21lAAYVcHJvamVjdG9yX3JlcV9jdXJyZW50AAcQcHJvamVjdG9yX3Jlc3VtZQAICtQCCQ4AIABBAEcgAiABckVxCxQAIAEgAHIgAnIgA3JFIARBAEdxCxEAIAFBAEcgAEEAR3EgAkVxCy8BAX9BACEGAkAgAEUNACABRQ0AQQFBAUECIAUbQQEgBBtBASADGyACGyEGCyAGCzkBAX9BACEGAkACQCAARQ0AIAFFDQAgAg0BQQEhBgsgBg8LAkAgA0UNACAEDQBBAg8LQQNBASAFGwtxAQF/QQAhBwJAIABFDQAgAUQAAAAAAEB/QGYNAAJAIAJFDQBBASEHIAMNAQtBAiEHIAFEAAAAAAAQeUBhDQAgAUQAAAAAADB5QGENACAEDQBBACEHIAVFDQBBAkEDQQAgBkECRhsgBkEBRhshBwsgBwsTAEEBQQIgAhtBAiABG0EAIAAbCxMAIABBAEcgAUEARyACQQBHcXELGABBAEEBQQIgAxtBASACG0EAIAEbIAAbCw=='),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+function projectorResumePolicy(hidden,online,busy,epoch){return discoveryK?discoveryK.projector_resume(+!!hidden,+!!online,+!!busy,+!!epoch):hidden||!online?0:busy&&!epoch?2:1;}
 function setup({manualRecovery=false}={}){
  const nativePages=window.QwizRustRealtime?.pagesTransport===true;
  $('projectionRoom').textContent='';
@@ -112,7 +114,7 @@ function setup({manualRecovery=false}={}){
  }
  let discoveryController=null;
  async function discover(){
-  if(manualPinned||checking||document.hidden||!navigator.onLine)return;
+  if(discoveryK?!discoveryK.discover_gate(+nativePages,+manualPinned,+checking,+!!document.hidden,+!!navigator.onLine):(manualPinned||checking||document.hidden||!navigator.onLine))return;
   const api=client();if(!api){$('projectionAutoStatus').textContent='Нет связи с сервером. Общий QR доступен.';return}
   checking=true;const stamp=++autoRequest;
   const controller=new AbortController();
@@ -129,10 +131,10 @@ function setup({manualRecovery=false}={}){
       timer=setTimeout(()=>controller.abort(),6500);
      })])
     :await request;
-   if(stamp!==autoRequest||manualPinned||controller.signal.aborted)return;
+   if(discoveryK?!discoveryK.discover_current(+(stamp===autoRequest),+manualPinned,+!!controller.signal.aborted):(stamp!==autoRequest||manualPinned||controller.signal.aborted))return;
    const {data,error}=result;
    if(error)throw Error(error.message||'Сервис недоступен');
-   if(data&&roomPattern.test(data.code)&&data.phase!=='finished')showRoom(data.code,data.title);
+   if(discoveryK?discoveryK.discover_offer(+!!data,+roomPattern.test(data?.code),+(data?.phase==='finished')):(data&&roomPattern.test(data.code)&&data.phase!=='finished'))showRoom(data.code,data.title);
    else clearAuto();
   }catch{
    if(stamp===autoRequest&&!selectedCode&&!manualPinned)$('projectionAutoStatus').textContent='Нет связи с комнатами. Общий QR работает, попробуем снова.';
@@ -157,8 +159,9 @@ function setup({manualRecovery=false}={}){
   try{
    let {data,error}=await api.rpc('qwiz_party_projection_read',{p_code:code});
    if(error?.code==='PGRST202'||error?.code==='42883')({data,error}=await api.rpc('qwiz_party_projection',{p_code:code}));
-   if(stamp!==manualRequest||input.value!==code)return;
-   if(error||!data||data.code!==code||data.phase==='finished')throw Error('Комната недоступна');
+   const pick=discoveryK?discoveryK.manual_choice(+(stamp===manualRequest),+(input.value===code),+!!error,+!!data,+(data?.code===code),+(data?.phase==='finished')):0;
+   if(discoveryK?pick===0:(stamp!==manualRequest||input.value!==code))return;
+   if(discoveryK?pick===1:(error||!data||data.code!==code||data.phase==='finished'))throw Error('Комната недоступна');
    manualPinned=true;discoveryController?.abort();showRoom(code,data.title,'manual');status.textContent='Комната выбрана. Можно открыть игру или сканировать QR.';
   }catch{if(stamp===manualRequest)status.textContent='Комната не найдена или уже завершена.'}
  };
@@ -178,8 +181,11 @@ function tone(kind){QwizStage.audio.play(kind==='end'?'timeup':kind)}
 function privateResultsNotice(){
  return '<p class="round-empty">Личные результаты смотрите в игре на своём устройстве.</p>';
 }
+const projectorKernel=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABPQhgAXwBfGACfHwBfGADf3x/AXxgBX9/f39/AX9gBn9/f398fAF/YAN/f38Bf2ADf3x8AXxgBX9/f3x8AX8DCgkAAQIDBAUGAwcFBAEBAQEHewoGbWVtb3J5AgAKcHJfYmFja29mZgAADnByX2NhY2hlZF93YWl0AAEIcHJfY291bnQAAgtwcl9kZWFkbGluZQADCHByX2V2ZW50AAQIcHJfbG9iYnkABQ1wcl9ub2lzZV93YWl0AAYHcHJfcG9sbAAHB3ByX3JlYWQACAroAwk8AAJAIABEAAAAAAAAAABkIABEAAAAAAAAAABjckEBRg0ARAAAAAAAQJ9ADwsgACAAoEQAAAAAAIjTQKQLLAAgASAAoUQAAAAAAADwvyAAIAFjG0QAAAAAAADwvyAARAAAAAAAAAAAZhsLOAACQCABRP///////z9DZUUNACAARQ0AIAFEAAAAAAAAAABmRQ0AIAEgAfwHumINACABDwsgArgLGwAgAEEARyACQQBHcSABRXEgA0VxIARBAEdxCx0AIABBAEcgAiABckVxIANBAEcgBCAFZEEBc3FxC2YBAX8CQAJAIABBAUcNACABQQBHIQMMAQtBACEDIABBAkcNAEEAQQIgAhsgAUEAR3IhAwtBEEEAIABBA0YiARtBBEEAIABBAkYbckEgQQAgAEEERhtyQQhBACACG0EAIAEbciADcgtUAQF8RAAAAAAAAPC/IQMCQCAARQ0AIAFEAAAAAABYy0BjRQ0AIAJEAAAAAABYy0AgAaEiAyADIANiGyIDIAMgAiACIAJiGyICIAMgAmMbIQMLIAMLMAEBf0EAIQUCQCAARQ0AAkAgAQ0AIAINAQsCQCADDQBBAQ8LQQJBACAEGyEFCyAFCxwAIABBAEcgAUEAR3EgAkEARyADIARkQQFzcXEL'),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+const projectionMode=m=>m==='random'?1:m==='election'?2:m==='captain'?3:m==='legacy'?4:0;
 function projectionParticipantCount(state){
  const size=state.player_count;
+ if(projectorKernel)return projectorKernel.pr_count(+(typeof size==='number'),typeof size==='number'?size:0,Array.isArray(state.players)?state.players.length:0);
  return Number.isSafeInteger(size)&&size>=0?size:(Array.isArray(state.players)?state.players.length:0);
 }
 function questionStats(rows){return QwizStage.questionStats(rows)}
@@ -265,19 +271,20 @@ function projectionAssemblyPalette(question){
   }).join('')+'</div>';
 }
 function questionScene(state){
- const q=state.question;
- const media=q.kind==='video'?(state.phase!=='question'?'':QwizStage.videoMarkup(q.media_url,'projection-video',q.illustration_url,state.cinema_mode==='frame'||(!cardPreview&&query.get('embedded')==='1'))):
-  q.kind==='audio'&&state.phase==='question'?QwizStage.audioMarkup(q.media_url,'projection-audio'):'';
+ const q=state.question;const matchFlag=/^(?:выберите|найдите)\s+(?:государственный\s+)?флаг(?=\s|$)/iu.test(q.prompt||'');const art=sceneK?sceneK.scene_art(phaseNumber(state.phase),+(q.kind==='video'),+(q.kind==='audio'),+(q.kind==='flag'),+!!q.media_url,+!!q.illustration_url,+!!q.flag_assembly,+!!q.flag_visual?.type,+matchFlag,+!!QwizStage.rutubeSegment(q.media_url),+!!state.answer,+!!q.flag_memory):0;
+ const media=(sceneK?(art&1):q.kind==='video')?((!sceneK&&state.phase!=='question')?'':QwizStage.videoMarkup(q.media_url,'projection-video',q.illustration_url,state.cinema_mode==='frame'||(!cardPreview&&query.get('embedded')==='1'))):
+  (sceneK?(art&2):q.kind==='audio'&&state.phase==='question')?QwizStage.audioMarkup(q.media_url,'projection-audio'):'';
  // Projector displays choice pictures during the question without answer markers.
  // Server reveals the correct answer only after the result phase begins.
- const selectingFlag=/^(?:выберите|найдите)\s+(?:государственный\s+)?флаг(?=\s|$)/iu.test(q.prompt||'')&&!q.media_url&&!q.illustration_url;
+ const frame=sceneK?(media||(art&4)?'':QwizStage.illustration(q,state.phase==='result'?state.answer:null)):(()=>{ const selectingFlag=/^(?:выберите|найдите)\s+(?:государственный\s+)?флаг(?=\s|$)/iu.test(q.prompt||'')&&!q.media_url&&!q.illustration_url;
  // The generic map illustration is a fallback, not a correct flag.
  // Remove that filler in flag-result mode: the real flag is rendered below.
  const hideFiller=state.phase==='result'&&q.kind==='flag'&&!q.media_url&&!q.illustration_url;
  // Avoid the generic, purely decorative book drawing on audience questions.
  // Real media, assembly and masked flags retain their full question art.
  const hasVisual=Boolean(q.media_url||q.illustration_url||q.flag_visual?.type||q.flag_assembly)&&!QwizStage.rutubeSegment(q.media_url);
- const frame=media||selectingFlag||hideFiller||q.flag_assembly||!hasVisual?'':QwizStage.illustration(q,state.phase==='result'?state.answer:null);
+ return media||selectingFlag||hideFiller||q.flag_assembly||!hasVisual?'':QwizStage.illustration(q,state.phase==='result'?state.answer:null);
+})();
  // Native projector snapshots may omit the round title for a curated still.
  const cinemaSource=state.phase==='result'&&/^https:\/\/dimkazantsev\.github\.io\/ORG\/next\/media\/cinema\/[a-z0-9][a-z0-9.-]*\.(?:jpg|png|webp)$/.test(q.illustration_url||'');
  const cinemaStill=q.kind==='single'&&Boolean(frame)&&(cinemaSource||[q.topic,q.round_title].some(t=>/^(?:Стоп-кадр:\s*)?Кино и мультфильмы$/iu.test(String(t||'').trim())));
@@ -285,7 +292,7 @@ function questionScene(state){
  const top='<div class="projection-topline"><div><span class="projection-count">'+escapeText(q.round_title||q.topic||'Раунд вопросов')+
   '</span><p class="question-step">Вопрос '+(state.index+1)+' <span>/ '+state.total+'</span></p></div>'+
   QwizStage.clockMarkup(state)+'</div>';
- const finished=state.phase==='result'&&!!state.answer;
+ const finished=sceneK?!!(art&8):state.phase==='result'&&!!state.answer;
  const answer=finished?state.answer:null;
  const correctIndices=Array.isArray(answer?.indices)?answer.indices.map(Number).filter(Number.isInteger):[];
  const answerImage=typeof answer?.image_url==='string'&&/^https:\/\//i.test(answer.image_url)?answer.image_url:'';
@@ -314,7 +321,7 @@ function questionScene(state){
  const choices=Array.isArray(q.options)?q.options:[];
  const longChoice=choices.some(v=>String(typeof v==='object'?(v?.label||''):v).length>72);
  const publicChoices=choices.length
-  ?'<div class="projection-options projection-public-options'+(longChoice?' has-long-options':'')+'" role="list" data-count="'+choices.length+'"'+(state.phase==='question'&&q.flag_memory?' data-memory-answer':'')+'>'+
+  ?'<div class="projection-options projection-public-options'+(longChoice?' has-long-options':'')+'" role="list" data-count="'+choices.length+'"'+((sceneK?(art&16):state.phase==='question'&&q.flag_memory)?' data-memory-answer':'')+'>'+
    choices.map((option,i)=>'<div class="projection-option" role="listitem"><span class="letter" aria-hidden="true">'+String.fromCharCode(65+i)+'</span>'+projectionOption(option,i,q)+'</div>').join('')+
    '</div>'
   :'<div class="projection-question-instruction">'+
@@ -516,7 +523,7 @@ function syncQuestionAudio(state=questionAudioState,retry=false){
  node.controls=allowed;
  if(!allowed){node.pause();questionAudioAttempted=false;questionAudioRetryAt=0;return}
  if(retry)questionAudioBlocked=false;
- if(node.paused&&(retry||(!questionAudioBlocked&&(!questionAudioAttempted||Date.now()>=questionAudioRetryAt)))){
+ if(sceneK?sceneK.scene_retry(+!!node.paused,+!!retry,+!!questionAudioBlocked,+!!questionAudioAttempted,Date.now(),questionAudioRetryAt):node.paused&&(retry||(!questionAudioBlocked&&(!questionAudioAttempted||Date.now()>=questionAudioRetryAt)))){
   questionAudioAttempted=true;questionAudioRetryAt=Date.now()+1800;
   // play() waits for readiness; recover from transient interruptions without
   // replaying a healthy track. A browser permission refusal requires a gesture.
@@ -528,8 +535,11 @@ function syncQuestionAudio(state=questionAudioState,retry=false){
   });
  }
 }
+const sceneK=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABYwpgAn9/AX9gBHx/f38Bf2AMf39/f39/f39/f39/AX9gBn9/f398fAF/YAh/f39/f39/fwF/YAF8AXxgCH9/f39/f3x8AX9gCX9/f39/f398fAF/YAV/f39/fwF/YAN/f38BfwMODQABAgMEBQYHAAQDCAkFBAEBAQEH2AEOBm1lbW9yeQIADnNjZW5lX2FjdGl2aXR5AAAUc2NlbmVfYW5zd2VyX2V4cGlyZWQAAQlzY2VuZV9hcnQAAhVzY2VuZV9jaW5lbWFfcXVlc3Rpb24AAwtzY2VuZV9jbG9jawAECnNjZW5lX2dhaW4ABQtzY2VuZV9tZWRpYQAGDHNjZW5lX3BsYXllcgAHDXNjZW5lX3ByZXZpZXcACAtzY2VuZV9yZWFkeQAJC3NjZW5lX3JldHJ5AAoLc2NlbmVfcm91dGUACw1zY2VuZV9zZXR0aW5nAAwK0QcNMAEBf0EAIQICQCABQX9qIgFBBEsNAEGIwICAAEGAwICAACAAGyABai0AACECCyACCywBAX8CQAJAIABEAAAAAAAAAABhDQBBACEEIAFFDQEgAg0BCyADRSEECyAEC5YBAQF/QQQhDAJAAkACQAJAIAUgBHIiBA0AIAgNAQsgCSAGciEFAkACQAJAIABBBkcNACADDQELIAVFDQEMAgtBBCEMIARFDQIgBQ0CC0EAIQwgBCAGcg0AQQBBBCAHGyEMCyAAQQVGDQELIAxBAEEIQQAgChsgAEEGRxtyDwtBAkEAIAIbIAFBAEdyQRBBACALG3IgDHILHQAgAUEARyACQQBHcSAAQQVGcSADRXEgBCAFZHELogEBAX9BACEIAkACQAJAIAFFDQAgAg0AAkACQAJAAkACQCAADQAgBUUNAUEBDwsgBg0EQQUhCCADQX1qDgQBBAICBgsCQCAGRQ0AQQIPC0EFIQggA0F9ag4EAgMBAQULQQMhCCAEQQNHDQMgB0UNAwwCC0EGDwsgBEF/aiIBQQNPDQIgAS0AkMCAgAAhCAsgCA8LIARBf2pBAk8NAEEEDwtBAAtyAgF8AX5EAAAAAAAAWUAgACAARAAAAAAAAFlAZhsiAUQAAAAAAAAAACABIAC9IgJCAFMbRAAAAAAAAAAAIAJC////////////AINCgICAgICAgHh8QoCAgICAgIDw/wBUGyACQn98Qv////////8HVBsLJwAgAUEARyACQQBHcSAARXEgA0EFRnEgBEEAR3EgBUVxIAYgB2RxC3kBAX9BASEJAkAgA0UNACAAQQVHDQAgAiABcg0AAkAgBA0AQQAhCQwBCyAFRSEJCwJAAkAgAUUNAEECIQEMAQsCQAJAIAMNACAGDQFBBiEBDAILQQpBDEEAIAIbIABBBkYbIQEMAQtBBEEIIAcgCGQbIQELIAEgCXILDgBBAUECQQAgARsgABsLRAEBf0EAIQgCQCAADQAgAUUNACACQQVHDQAgA0UNACAEDQACQCAGRQ0AAkAgBUF/ag4DAgIAAQsgB0UPC0EBIQgLIAgLMwEBf0EAIQYCQCAARQ0AAkAgAUUNAEEBIQYMAQsgAg0AQQEhBiADRQ0AIAQgBWYPCyAGC1YBAX9BAyEFAkACQAJAIAFBf2oOAgACAQtBAUECIAIbIQUMAQsCQCAADQAgA0UNAEEEDwtBBSEFAkACQCABQX1qDgICAAELQQYPC0EIQQcgBBsPCyAFCyMAQQRBACAAGyAARSABQQBHcSIAckECQQAgACACQQBHcxtyCwsbAQBBgMAACxMBAgQICAAAAAECBAgQAAAABAQD'),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+const phaseNumber=p=>p==='lobby'?1:p==='finished'?2:p==='intermission'?3:p==='countdown'?4:p==='question'?5:p==='result'?6:0;
+const activityNumber=t=>t==='intro'?1:t==='card_intro'?2:t==='round_stats'?3:t==='team_stats'?4:t==='player_stats'?5:0;
 function questionAudioAllowed(s){
- return !cardPreview&&query.get('embedded')!=='1'&&!document.hidden&&
+ if(sceneK)return !!sceneK.scene_media(+(cardPreview||query.get('embedded')==='1'),+!document.hidden,+!!QwizStage.audio.enabled,phaseNumber(s?.phase),+(s?.question?.kind==='audio'),+!!s?.paused,Date.parse(s?.ends_at),Date.now()+ctx.offset);return !cardPreview&&query.get('embedded')!=='1'&&!document.hidden&&
   QwizStage.audio.enabled&&s?.phase==='question'&&s.question?.kind==='audio'&&!s.paused&&
   Date.parse(s.ends_at)>Date.now()+ctx.offset;
 }
@@ -542,23 +552,22 @@ function applyProjectionSettings(settings){
  const state=questionAudioState;
  if(!settings)return;
  const audio=QwizStage.audio;
- const sound=!cardPreview&&query.get('embedded')!=='1'&&Boolean(settings.sound_enabled),volume=Number(settings.volume);
- if(Number.isFinite(volume))audio.setVolume(Math.max(0,Math.min(1,volume/100)));
- if(audio.enabled!==sound){
+ const replica=!!(cardPreview||query.get('embedded')==='1'),bits=sceneK?sceneK.scene_setting(+replica,+!!settings.sound_enabled,+!!audio.enabled):0,sound=sceneK?!!(bits&1):!replica&&Boolean(settings.sound_enabled),volume=Number(settings.volume);
+ if(Number.isFinite(volume))audio.setVolume(sceneK?sceneK.scene_gain(volume)/100:Math.max(0,Math.min(1,volume/100)));
+ if(sceneK?(bits&2):audio.enabled!==sound){
    audio.enabled=sound;
    if(!sound)audio.stop();
  }
- if(cardPreview||query.get('embedded')==='1'){QwizStage.roomSound.close();return}
+ if(sceneK?(bits&4):replica){QwizStage.roomSound.close();return}
  $('projectionSound').title='Звук медиавопросов — на этом экране. Фон по умолчанию воспроизводит кабинет преподавателя.';
- QwizStage.roomSound.set('screen',state,{sound_enabled:sound,volume:Math.max(0,Math.min(100,Number.isFinite(volume)?volume:0)),music_enabled:settings.music_enabled===true});
+ QwizStage.roomSound.set('screen',state,{sound_enabled:sound,volume:sceneK?sceneK.scene_gain(volume):Math.max(0,Math.min(100,Number.isFinite(volume)?volume:0)),music_enabled:settings.music_enabled===true});
 
 }
 let latestCinemaProjectionState=null;
 let cinemaReadyPending=null;
 async function reportCinemaReady(mode){
  const s=latestCinemaProjectionState;
- if(cardPreview||new URLSearchParams(location.search).get('embedded')==='1'||!ctx.client||s?.phase!=='question'||!s.cinema_wait_until||s.paused)return;
- if((mode==='video'||mode==='skip')&&s.ends_at||mode==='frame'&&s.ends_at&&s.cinema_mode==='frame')return;
+ if(sceneK){if(!sceneK.scene_ready(+(cardPreview||new URLSearchParams(location.search).get('embedded')==='1'),+!!ctx.client,phaseNumber(s?.phase),+!!s?.cinema_wait_until,+!!s?.paused,mode==='video'?1:mode==='skip'?2:mode==='frame'?3:0,+!!s?.ends_at,+(s?.cinema_mode==='frame')))return;}else{if(cardPreview||new URLSearchParams(location.search).get('embedded')==='1'||!ctx.client||s?.phase!=='question'||!s.cinema_wait_until||s.paused)return;if((mode==='video'||mode==='skip')&&s.ends_at||mode==='frame'&&s.ends_at&&s.cinema_mode==='frame')return;}
  const key=JSON.stringify([s.code,s.index,s.cinema_wait_until,mode]);
  if(cinemaReadyPending===key)return;cinemaReadyPending=key;
  try{
@@ -605,18 +614,19 @@ function render(state){
  ctx.renderKey=key;const previous=ctx.lastPhase;ctx.lastPhase=state.phase;QwizStage.audio.stopMusic();
  if(state.phase!=='intermission'||!window.QwizArcade?.isArcade(state.activity))window.QwizArcade?.stop('screen');
  if(state.phase!=='intermission'||state.activity?.settings?.arcade_mode!=='russia_map')window.QwizGeo?.stop('screen');
- if(state.phase==='lobby'&&state.team_lobby){
-  const lobby=state.team_lobby;
-  if(['random','election'].includes(lobby.mode)&&lobby.confirmed){
-   const electing=lobby.mode==='election'&&!lobby.captains_ready;
+ const route=sceneK?sceneK.scene_route(1,phaseNumber(state.phase),+!!state.team_lobby,0,+!!state.question):0;
+ if(sceneK?route===1:(state.phase==='lobby'&&state.team_lobby)){
+  const lobby=state.team_lobby,lp=projectorKernel?projectorKernel.pr_lobby(projectionMode(lobby.mode),+!!lobby.confirmed,+!!lobby.captains_ready):0;
+  if(projectorKernel?(lp&1):(['random','election'].includes(lobby.mode)&&lobby.confirmed)){
+   const electing=projectorKernel?!!(lp&2):lobby.mode==='election'&&!lobby.captains_ready;
    const title=electing?'Выбираем капитанов':'Идите к своей команде!';
-   const detail=lobby.mode==='election'?(electing?'Голосуйте на своих устройствах. Капитаны избраны: '+(Number(lobby.captain_count)||0)+' из '+(Number(lobby.team_count)||0)+'.':'Капитаны избраны. Ожидайте начала игры.'):
+   const detail=(projectorKernel?(lp&4):lobby.mode==='election')?(electing?'Голосуйте на своих устройствах. Капитаны избраны: '+(Number(lobby.captain_count)||0)+' из '+(Number(lobby.team_count)||0)+'.':'Капитаны избраны. Ожидайте начала игры.'):
     'Найдите название и значок своей команды. При необходимости сканируйте QR комнаты.';
    $('projectionMain').innerHTML='<section class="projection-lobby has-team-entry"><div><div class="projection-eyebrow">КОМАНДЫ СФОРМИРОВАНЫ</div><h1>'+title+'</h1><p>'+detail+'</p><strong class="projection-code">'+escapeText(state.code)+'</strong></div><div class="projection-qr" id="projectionQr"></div></section><section class="projection-team-entry"><h2>Ваши команды</h2><p>Команды отмечены иконками и названиями.</p><div class="team-board" id="projectionTeamBoard"></div></section>';
    qr($('projectionQr'),link(state.code));makeRoomQrExpandable($('projectionQr'),state.code);QwizTeams.board($('projectionTeamBoard'),state.lobby_teams||[],state.code);
    scheduleFitProjection();return;
   }
-  if(lobby.mode==='captain'&&lobby.captains_ready){
+  if(projectorKernel?(lp&8):(lobby.mode==='captain'&&lobby.captains_ready)){
    const teams=state.lobby_teams||[];
    const cards=teams.slice(0,15).map((team,i)=>
     '<article class="projection-ready-team"><span class="projection-ready-icon" aria-hidden="true">'+QwizStage.icon(team,true)+'</span>'+
@@ -631,9 +641,9 @@ function render(state){
    scheduleFitProjection();return;
   }
   const n=lobby.team_count||1,c=lobby.captain_count||0;
-  const hint=lobby.mode==='captain'?
+  const hint=(projectorKernel?(lp&16):lobby.mode==='captain')?
    (lobby.captains_ready?'Капитаны выбраны. Сканируйте QR своего капитана на его телефоне.':'Выбираем капитанов: '+c+' из '+n+'. Нажмите «Я капитан» на своём телефоне.'):
-   (lobby.mode==='legacy'?'Сканируйте QR комнаты — команда назначается при входе.':'Подключайтесь! Преподаватель распределит участников по командам.');
+   ((projectorKernel?(lp&32):lobby.mode==='legacy')?'Сканируйте QR комнаты — команда назначается при входе.':'Подключайтесь! Преподаватель распределит участников по командам.');
   $('projectionMain').innerHTML='<section class="lobby-cinematic" aria-label="Вход в игру по одному QR-коду">'+
    
    
@@ -646,19 +656,19 @@ function render(state){
   qr($('projectionQr'),link(state.code),320);makeRoomQrExpandable($('projectionQr'),state.code);
   scheduleFitProjection();return;
  }
- if(state.phase==='lobby'){
+ if(sceneK?route===2:state.phase==='lobby'){
   $('projectionMain').innerHTML='<section class="projection-lobby has-team-entry"><div><div class="projection-eyebrow">КОМНАТА ОТКРЫТА</div><h1>Присоединяйтесь!</h1><p>Наведите камеру на QR-код или введите код комнаты на телефоне.</p><strong class="projection-code">'+escapeText(state.code)+'</strong></div><div class="projection-qr" id="projectionQr"></div></section><section class="projection-team-entry"><h2>Выберите свою команду</h2><p>Сканируйте QR под её иконкой. Нажмите на карточку, чтобы увеличить код.</p><div class="team-board" id="projectionTeamBoard"></div></section>';qr($('projectionQr'),link(state.code));$('projectionQr').setAttribute('role','button');$('projectionQr').setAttribute('tabindex','0');$('projectionQr').setAttribute('aria-label','Увеличить общий QR-код входа в игру');$('projectionQr').onclick=()=>openJoinQr(state.code);$('projectionQr').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openJoinQr(state.code)}};QwizTeams.board($('projectionTeamBoard'),state.lobby_teams||[],state.code);scheduleFitProjection();return;
  }
- if(state.phase==='finished'){if(QwizStage.roomSound.owns())QwizStage.audio.music('victory',state.code+':finale',12000);finalShow(state);scheduleFitProjection();return}
- if(state.phase==='countdown'){QwizStage.audio.music('round',state.code+':'+state.index,6500);roundIntroScene(state);scheduleFitProjection();return}
- if(state.phase==='intermission'){
-  const activity=state.activity||{},type=activity.type||'break';
+ if(sceneK?route===3:state.phase==='finished'){if(QwizStage.roomSound.owns())QwizStage.audio.music('victory',state.code+':finale',12000);finalShow(state);scheduleFitProjection();return}
+ if(sceneK?route===6:state.phase==='countdown'){QwizStage.audio.music('round',state.code+':'+state.index,6500);roundIntroScene(state);scheduleFitProjection();return}
+ if(sceneK?route===5:state.phase==='intermission'){
+  const activity=state.activity||{},type=activity.type||'break',masks=sceneK?sceneK.scene_activity(1,activityNumber(type)):0;
   if(window.QwizNoiseRound?.isNoise(state)){QwizStage.audio.stop();window.QwizNoiseRound.mount('screen',main,state,ctx.client);scheduleFitProjection();return;}
-  if(type==='round_stats'){automaticRoundStandings(state);scheduleFitProjection();return}
-  if(type==='card_intro'){roundIntroScene(state);scheduleFitProjection();return}QwizStage.audio.music(type==='intro'?'intro':'round',state.code+':'+state.index+':'+type,type==='intro'?9000:12000);
+  if(sceneK?(masks&4):type==='round_stats'){automaticRoundStandings(state);scheduleFitProjection();return}
+  if(sceneK?(masks&2):type==='card_intro'){roundIntroScene(state);scheduleFitProjection();return}QwizStage.audio.music(type==='intro'?'intro':'round',state.code+':'+state.index+':'+type,type==='intro'?9000:12000);
   if(window.QwizGeo?.mountProjector($('projectionMain'),state,ctx.client)){scheduleFitProjection();return;}
   if(window.QwizArcade?.mountProjector($('projectionMain'),state,ctx.client)){scheduleFitProjection();return;}
-   if(type==='intro'){
+   if(sceneK?(masks&1):type==='intro'){
     const names=(state.teams||[]).map(t=>t.name).filter(Boolean);
     const roster=names.slice(0,5).map(name=>'<span>'+escapeText(name)+'</span>').join('')+
      (names.length>5?'<span>Ещё команд: '+(names.length-5)+'</span>':'');
@@ -674,10 +684,10 @@ function render(state){
      '</section>';
     scheduleFitProjection();return;
    }
-  const extras=type==='team_stats'?QwizStage.teamMatrix(state.teams,{ranked:true}):type==='player_stats'?privateResultsNotice():'';
+  const extras=(sceneK?(masks&8):type==='team_stats')?QwizStage.teamMatrix(state.teams,{ranked:true}):(sceneK?(masks&16):type==='player_stats')?privateResultsNotice():'';
   $('projectionMain').innerHTML='<section class="projection-activity" data-type="'+escapeText(type)+'"><span class="projection-eyebrow">КВИЗ-ПРИЗ · ПРОДОЛЖАЕМ ИГРУ</span><div class="activity-emblem" aria-hidden="true">✦</div><h1>'+escapeText(activity.title||'Дополнительная активность')+'</h1><p>Следующий этап начнётся автоматически.</p>'+extras+'</section>';return;
  }
- if(!state.question){
+ if(sceneK?route===7:!state.question){
   // Keep the last meaningful scene while a transient server snapshot is incomplete.
   // Never replace the projector with a blank white container between cards.
   if(!$('projectionMain').children.length)$('projectionMain').innerHTML='<section class="projection-activity"><h1>Игра продолжается</h1></section>';
@@ -699,6 +709,7 @@ let presenterEventTimer=null,projectionPollTimer=null,projectionClockTimer=null;
 const projectionPollMs=6500;
 function roomFailure(result){
  const status=Number(result?.status??result?.error?.status),error=result?.error;
+ if(discoveryK){const message=error?.code==='P0001'?String(error.message||'').trim().replace(/[.!]$/,''):'';const reason=message==='Нет доступа к комнате'||message==='Комната недоступна'?1:message==='Комната не найдена'||message==='Комната не найдена или закрыта'?2:0;const k=discoveryK.projector_fail(+!!error,status,+(error?.code==='projector_ticket_unavailable'),+!!window.QwizRustRealtime?.pagesTransport,+(error?.code==='42501'),+(error?.code==='P0001'),reason);return ['','Не удалось подключить экран проектора.','Доступ к комнате закрыт.','Комната не найдена или уже закрыта.'][k];}
  if(!error||status>=500)return '';
  if(error.code==='projector_ticket_unavailable'&&window.QwizRustRealtime?.pagesTransport)return 'Не удалось подключить экран проектора.';
  if(status===401||status===403||error.code==='42501')return 'Доступ к комнате закрыт.';
@@ -750,14 +761,14 @@ function leaveUnavailableProjection(code,message){
  showError(window.QwizRustRealtime?.pagesTransport?message:message+' Введите код действующей игры.');
 }
 async function refresh({queueIfChecking=true}={}){
- if(!ctx.client||!room||!navigator.onLine||(ctx.retryAt||0)>Date.now())return;
+ if(projectorKernel?!projectorKernel.pr_read(+!!ctx.client,+!!room,+!!navigator.onLine,ctx.retryAt||0,Date.now()):(!ctx.client||!room||!navigator.onLine||(ctx.retryAt||0)>Date.now()))return;
  // Never discard a live phase update that arrives while a slow poll is pending.
  if(ctx.checking){if(queueIfChecking)ctx.refreshQueued=true;return;}
  if(presenterEventTimer){clearTimeout(presenterEventTimer);presenterEventTimer=null;}
  ctx.checking=true;
  const code=room,client=ctx.client,epoch=ctx.connectionEpoch;
  ctx.refreshActiveEpoch=epoch;
- const stillSelected=()=>room===code&&ctx.client===client&&ctx.connectionEpoch===epoch;
+ const stillSelected=()=>discoveryK?!!discoveryK.projector_req_current(+(room===code),+(ctx.client===client),+(ctx.connectionEpoch===epoch)):room===code&&ctx.client===client&&ctx.connectionEpoch===epoch;
  const controller=new AbortController();let pendingTicket=false;
  ctx.projectionSnapshotController=controller;
  try{
@@ -781,16 +792,18 @@ async function refresh({queueIfChecking=true}={}){
   if(!current())return;
   // Denial of the separate transition backstop does not revoke read access.
   const publicRead=['qwiz_party_projection_read','qwiz_party_projection'].includes(latestMethod);
-  pendingTicket=publicRead&&window.QwizRustRealtime?.pagesTransport&&result?.error?.code==='projector_ticket_pending';
-  const permanent=publicRead&&!pendingTicket?roomFailure(result):'';
+  const po=discoveryK?discoveryK.projector_outcome(+publicRead,+!!window.QwizRustRealtime?.pagesTransport,+(result?.error?.code==='projector_ticket_pending')):0;
+  pendingTicket=discoveryK?po===1:publicRead&&window.QwizRustRealtime?.pagesTransport&&result?.error?.code==='projector_ticket_pending';
+  const permanent=(discoveryK?po===2:publicRead&&!pendingTicket)?roomFailure(result):'';
   if(permanent){leaveUnavailableProjection(code,permanent);return;}
   const {data,error}=result;if(error)throw Error(error.message);
-  if(!data||data.code!==code)throw Error('Не удалось подтвердить состояние выбранной комнаты');
+  const bind=discoveryK?discoveryK.projector_bind(+!!data,+(data?.code===code),+!!window.QwizRustRealtime?.pagesTransport,+!!ctx.projectionRoomId,+(ctx.projectionRoomId===data?.room_id),+!!data?.room_id):0;
+  if(discoveryK?bind===0:(!data||data.code!==code))throw Error('Не удалось подтвердить состояние выбранной комнаты');
   if(window.QwizRustRealtime?.pagesTransport){
-   if(ctx.projectionRoomId&&ctx.projectionRoomId!==data.room_id){
+   if(discoveryK?bind===2:ctx.projectionRoomId&&ctx.projectionRoomId!==data.room_id){
     leaveUnavailableProjection(code,'Комната изменилась. Откройте экран из кабинета преподавателя.');return;
    }
-   if(data.room_id)ctx.projectionRoomId=data.room_id;
+   if(discoveryK?bind===3:data.room_id)ctx.projectionRoomId=data.room_id;
   }
   if(data.server_now)ctx.offset=Date.parse(data.server_now)-(sentAt+Date.now())/2;
   ctx.last=data;render(data);clearError();ctx.verifiedAt=Date.now();ctx.retryAt=0;ctx.retryDelay=0;
@@ -801,7 +814,7 @@ async function refresh({queueIfChecking=true}={}){
  }catch(e){
   if(!stillSelected())return;
   ctx.verifiedAt=null;ctx.refreshQueued=false;
-  ctx.retryDelay=Math.min((ctx.retryDelay||1000)*2,20000);
+  ctx.retryDelay=projectorKernel?projectorKernel.pr_backoff(ctx.retryDelay||0):Math.min((ctx.retryDelay||1000)*2,20000);
   ctx.retryAt=Date.now()+ctx.retryDelay;
   if(window.QwizRustRealtime?.pagesTransport)waitForProjection();
   if(pendingTicket)clearError();else showError('Связь с игрой прервана. Пробуем восстановить…');
@@ -813,16 +826,17 @@ async function refresh({queueIfChecking=true}={}){
  }
 }
 function scheduleProjectionRefresh(){
- if(!room||presenterEventTimer||document.hidden||!navigator.onLine||(ctx.retryAt||0)>Date.now())return;
+ if(projectorKernel?!projectorKernel.pr_event(+!!room,+!!presenterEventTimer,+!!document.hidden,+!!navigator.onLine,ctx.retryAt||0,Date.now()):(!room||presenterEventTimer||document.hidden||!navigator.onLine||(ctx.retryAt||0)>Date.now()))return;
  presenterEventTimer=setTimeout(()=>{
   presenterEventTimer=null;
   if(!document.hidden&&navigator.onLine)refresh();
  },250+Math.floor(Math.random()*350));
 }
 function scheduleProjectionPoll(delay=projectionPollMs,replace=false){
- if(!room||(!ctx.retryAt&&ctx.last?.phase==='finished'))return;
- if(projectionPollTimer){
-  if(!replace)return;
+ const action=projectorKernel?projectorKernel.pr_poll(+!!room,+!!ctx.retryAt,+(ctx.last?.phase==='finished'),+!!projectionPollTimer,+!!replace):0;
+ if(projectorKernel?action===0:(!room||(!ctx.retryAt&&ctx.last?.phase==='finished')))return;
+ if(projectorKernel?action===2:projectionPollTimer){
+  if(!projectorKernel&&!replace)return;
   clearTimeout(projectionPollTimer);
  }
  projectionPollTimer=setTimeout(()=>{
@@ -833,10 +847,12 @@ function scheduleProjectionPoll(delay=projectionPollMs,replace=false){
   if(!document.hidden&&navigator.onLine){
    if(!ctx.retryAt){
     const age=ctx.verifiedAt==null?Infinity:Date.now()-ctx.verifiedAt;
-    if(window.QwizNoiseRound?.isNoise(ctx.last)&&window.QwizNoiseRound.healthy('screen',room)&&age<14000){scheduleProjectionPoll(Math.min(projectionPollMs,14000-age));return;}
+    const healthy=window.QwizNoiseRound?.isNoise(ctx.last)&&window.QwizNoiseRound.healthy('screen',room);const nw=projectorKernel?projectorKernel.pr_noise_wait(+!!healthy,age,projectionPollMs):-1;
+    if(projectorKernel?nw>=0:(healthy&&age<14000)){scheduleProjectionPoll(projectorKernel?nw:Math.min(projectionPollMs,14000-age));return;}
     // Anchor the watchdog to the last accepted snapshot, not a skipped tick.
     const cadence=globalThis.QwizArcade?.voteWatchDelay?.('screen',room,projectionPollMs,age)??projectionPollMs;
-    if(age>=0&&age<cadence){scheduleProjectionPoll(cadence-age);return;}
+    const cw=projectorKernel?projectorKernel.pr_cached_wait(age,cadence):-1;
+    if(projectorKernel?cw>=0:(age>=0&&age<cadence)){scheduleProjectionPoll(projectorKernel?cw:cadence-age);return;}
    }
    void refresh({queueIfChecking:false});
   }
@@ -844,7 +860,7 @@ function scheduleProjectionPoll(delay=projectionPollMs,replace=false){
  },delay);
 }
 function refreshProjectionDeadline(s){
-  if(!s||s.paused||!s.ends_at||document.hidden||!navigator.onLine)return;
+  if(projectorKernel?!projectorKernel.pr_deadline(+!!s,+!!s?.paused,+!!s?.ends_at,+!!document.hidden,+!!navigator.onLine):(!s||s.paused||!s.ends_at||document.hidden||!navigator.onLine))return;
   const key=[s.code,s.room_id,s.index,s.phase,s.activity?.type||'',s.ends_at].join(':');
   if(ctx.deadlineReadKey===key)return;
   ctx.deadlineReadKey=key;
@@ -886,20 +902,20 @@ async function init(){
  // Realtime phase broadcasts remain immediate; HTTP is a staggered recovery fallback.
  scheduleProjectionPoll();
  projectionClockTimer=setInterval(()=>{
-  const s=ctx.last;if(!s||document.hidden)return;
+  const s=ctx.last;if(!s||document.hidden)return;const clock=sceneK?sceneK.scene_clock(1,1,0,phaseNumber(s.phase),activityNumber(s.activity?.type),0,+!!s.paused,+Number.isFinite(Date.parse(s.ends_at))):0;
    syncQuestionAudio();
-  if(['question','result'].includes(s.phase)&&!s.paused){const left=updateProjectorClock(s);if(left===0)refreshProjectionDeadline(s)}
-  if(s.phase==='intermission'&&s.activity?.type==='round_stats'&&!s.paused&&Number.isFinite(Date.parse(s.ends_at))){
+  if(sceneK?clock===6:(['question','result'].includes(s.phase)&&!s.paused)){const left=updateProjectorClock(s);if(left===0)refreshProjectionDeadline(s)}
+  if(sceneK?clock===3:(s.phase==='intermission'&&s.activity?.type==='round_stats'&&!s.paused&&Number.isFinite(Date.parse(s.ends_at)))){
    const left=seconds(s.ends_at);
    setCaption('projectorResultCountdown',left);
    if(left===0)refreshProjectionDeadline(s);
   }
-  if((s.phase==='countdown'||(s.phase==='intermission'&&['card_intro','intro'].includes(s.activity?.type)))&&!s.paused){
+  if(sceneK?(clock===4||clock===5):((s.phase==='countdown'||(s.phase==='intermission'&&['card_intro','intro'].includes(s.activity?.type)))&&!s.paused)){
    const n=seconds(s.ends_at);setCaption('countdownNumber',n);
    if(n===0)refreshProjectionDeadline(s)
   }
  },200);
- const resumeProjectionRead=()=>{if(!document.hidden&&navigator.onLine)void refresh({queueIfChecking:ctx.checking&&ctx.refreshActiveEpoch!==ctx.connectionEpoch});};
+ const resumeProjectionRead=()=>{const action=projectorResumePolicy(document.hidden,navigator.onLine,ctx.checking,ctx.refreshActiveEpoch===ctx.connectionEpoch);if(action)void refresh({queueIfChecking:action===2});};
  document.addEventListener('visibilitychange',resumeProjectionRead);
  window.addEventListener('offline',()=>{
   ctx.connectionEpoch=(ctx.connectionEpoch||0)+1;ctx.verifiedAt=null;ctx.projectionSnapshotController?.abort();
@@ -921,7 +937,7 @@ window.addEventListener('resize',scheduleFitProjection,{passive:true});
   window.QwizAudiencePreview=Object.freeze({
    show(snapshot,previewRpc=null){
     window.QwizArcade?.stop('screen');window.QwizGeo?.stop('screen');window.QwizNoiseRound?.stop('screen');
-    ctx.client={rpc:async(name,args={})=>name==='qwiz_geo_projection'?{data:{active:true},error:null}:typeof previewRpc==='function'?previewRpc(name,args,true):{data:null,error:{message:'Только локальный просмотр'}}};
+    ctx.client={rpc:async(name,args={})=>{const route=sceneK?sceneK.scene_preview(+(name==='qwiz_geo_projection'),+(typeof previewRpc==='function')):0;return (sceneK?route===1:name==='qwiz_geo_projection')?{data:{active:true},error:null}:(sceneK?route===2:typeof previewRpc==='function')?previewRpc(name,args,true):{data:null,error:{message:'Только локальный просмотр'}}}};
     ctx.renderKey='';
     render({...snapshot,screen_settings:snapshot.screen_settings||null});
    },

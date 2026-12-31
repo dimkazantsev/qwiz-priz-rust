@@ -57,7 +57,9 @@ window.QwizSecretCode=(()=>{
   }
   tr.secretState=data;return true;
  }
- function sameCard(tr,card){return !tr.closed&&tr.mode==='sequence_memory'&&tr.view?.card_position===card;}
+ const inputK=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABQQdgBH98f38Bf2ADf39/AX9gAn9/AX9gBn9/f398fwF/YAp/f39/f398fHx8AX9gBn9/f398fAF/YAV/f39/fwF/AwkIAAECAwEEBQYFBAEBAQEHZwkGbWVtb3J5AgAKc2NfYnV0dG9ucwAAB3NjX2NhcmQAAQpzY19jdXJyZW50AAIJc2NfaW5zZXJ0AAMIc2NfcHVsc2UABAdzY19yZWFkAAUJc2NfcmVjb3JkAAYJc2Nfc3VibWl0AAcKwwMIKABBAkEAIAMbQQIgABsgASAAuGUgA0EAR3JyQQRBACADG0EEIAIbcgsRACAARSABQQBHIAJBAEdxcQsNACAAQQBHIAFBAEdxCxsAIABBAEcgAiABckVxIAQgA7hkcSAFQQBHcQsTAEEAQQJBASACG0EBIAEbIAAbC9sBAgF/An5BACEKAkAgASAAcg0AIAJFDQAgA0UNAAJAAkACQCAEDQAgBUEBRw0BDAILIAVBf2oOAwEAAAILAkAgBUECRw0AIAZEAAAAAAAAXkBkDQILQQEhCiAFQQNHDQEgB70iC0L///////////8AgyIMUCALQn98Qv////////8HVHIgDEKAgICAgICAeHxCgICAgICAgPD/AFQgC0J/VXFyQQFzIAhEAAAAAAAAAABkQQFzciAHIAggCaJjQQFzciEKDAELIAZEAAAAAAAAXkBkDQBBAQ8LIAoLUAEBf0EAIQYCQCAARQ0AIAFFDQAgAkUNACADRQ0AQQEhBiAEvUIBhkL/////////b1YNACAFvUIBhkKAgICAgICAcFoNACAEIAVhIQYLIAYLGgAgAUEARyACIAByRXEgA0EARyAEQQBHcXEL'),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+ const inputPhase=p=>p==='ready'?1:p==='prepare'?2:p==='show'?3:p==='answer'?4:p==='result'?5:0;
+ function sameCard(tr,card){if(inputK)return !!inputK.sc_card(+!!tr.closed,+(tr.mode==='sequence_memory'),+(tr.view?.card_position===card));return !tr.closed&&tr.mode==='sequence_memory'&&tr.view?.card_position===card;}
  function render(tr,data){
   if(!accept(tr,data))return;
   data=tr.secretState;
@@ -93,13 +95,13 @@ window.QwizSecretCode=(()=>{
   if(tr.secretPanelKey===key)return;
   tr.secretPanelKey=key;
   if(data.phase==='answer'&&!data.submitted){
-   const chosen=tr.secretAnswer||[];
+   const chosen=tr.secretAnswer||[];const buttonFlags=inputK?inputK.sc_buttons(chosen.length,Number(data.length),+(chosen.length===data.length),+!!tr.secretBusy):0;
    const slots=Array.from({length:data.length},(_,i)=>'<span class="arcade-secret-slot'+(chosen[i]?' filled':'')+'">'+(chosen[i]?glyph(chosen[i]):i+1)+'</span>').join('');
-   const choices=(data.choices||[]).map(c=>'<button type="button" data-secret-choice="'+esc(c)+'" '+(chosen.length>=data.length||tr.secretBusy?'disabled':'')+' aria-label="Добавить символ '+esc(c)+'">'+glyph(c)+'</button>').join('');
+   const choices=(data.choices||[]).map(c=>'<button type="button" data-secret-choice="'+esc(c)+'" '+((inputK?(buttonFlags&1):(chosen.length>=data.length||tr.secretBusy))?'disabled':'')+' aria-label="Добавить символ '+esc(c)+'">'+glyph(c)+'</button>').join('');
    panel.innerHTML='<div class="arcade-secret-slots" style="--secret-cols:'+Math.max(1,Math.min(5,data.length))+'" aria-label="Ваш код">'+slots+'</div>'+
     '<div class="arcade-secret-choices" role="group" aria-label="Кнопки кода">'+choices+'</div>'+
-    '<div class="arcade-secret-actions"><button type="button" data-secret-undo '+(!chosen.length||tr.secretBusy?'disabled':'')+'>Удалить</button>'+
-    '<button type="button" data-secret-submit '+(chosen.length!==data.length||tr.secretBusy?'disabled':'')+'>Подтвердить</button></div>';
+    '<div class="arcade-secret-actions"><button type="button" data-secret-undo '+((inputK?(buttonFlags&2):(!chosen.length||tr.secretBusy))?'disabled':'')+'>Удалить</button>'+
+    '<button type="button" data-secret-submit '+((inputK?(buttonFlags&4):(chosen.length!==data.length||tr.secretBusy))?'disabled':'')+'>Подтвердить</button></div>';
   }else if(data.phase==='result'){
    panel.innerHTML='<p class="arcade-secret-done">Ваш результат: '+Number(data.my_points||0)+' / 10 · совпало '+Number(data.my_exact||0)+' из '+Number(data.length||0)+'</p>'+
     '<p class="arcade-secret-hint">Правильный код: '+(data.solution||[]).map(glyph).join(' ')+'</p>';
@@ -107,16 +109,21 @@ window.QwizSecretCode=(()=>{
   else panel.replaceChildren();
  }
  async function refresh(tr){
+  const state=tr.secretState,card=tr.view?.card_position;
+  if(inputK){
+   const phase=inputPhase(state?.phase),first=Date.parse(state?.started_at||'')+Number(state?.ready_ms),delta=Date.now()+(tr.offset||0)-first;
+   if(!inputK.sc_read(+!!tr.closed,+!!tr.secretBusyPoll,+(tr.mode==='sequence_memory'),+!!tr.view?.running,+!!state,phase,Number(readyMs(tr,state)),delta,Number(state?.show_ms),Number(state?.index)))return;
+  }else{
   if(tr.closed||tr.secretBusyPoll||tr.mode!=='sequence_memory'||!tr.view?.running)return;
   if(tr.secretState&&!['show','ready','prepare'].includes(tr.secretState.phase))return;
   if(['ready','prepare'].includes(tr.secretState?.phase)&&readyMs(tr,tr.secretState)>120)return;
   // A full room read may already have supplied the current symbol.
-  const state=tr.secretState,card=tr.view.card_position;
   if(state?.phase==='show'){
    const first=Date.parse(state.started_at||'')+Number(state.ready_ms);
    const duration=Number(state.show_ms);
    const elapsed=Date.now()+(tr.offset||0)-first;
    if(Number.isFinite(elapsed)&&duration>0&&elapsed>=0&&elapsed<Number(state.index)*duration)return;
+  }
   }
   const controller=new AbortController(),token={};tr.secretBusyPoll=token;tr.secretReadController=controller;
   let timer,onAbort;
@@ -131,8 +138,7 @@ window.QwizSecretCode=(()=>{
    const {data,error}=await Promise.race([reading,cancelled]);
    if(error)throw error;
    const expected=Date.parse(tr.secretState?.started_at||''),received=Date.parse(data?.started_at||'');
-   if(sameCard(tr,card)&&tr.secretBusyPoll===token&&data&&tr.view?.mode==='sequence_memory'&&
-     (!Number.isFinite(expected)||!Number.isFinite(received)||expected===received))render(tr,data);
+   if(inputK?inputK.sc_record(+sameCard(tr,card),+(tr.secretBusyPoll===token),+!!data,+(tr.view?.mode==='sequence_memory'),expected,received):(sameCard(tr,card)&&tr.secretBusyPoll===token&&data&&tr.view?.mode==='sequence_memory'&&(!Number.isFinite(expected)||!Number.isFinite(received)||expected===received)))render(tr,data);
   }catch(_){/* Room snapshot retry takes care of connection errors. */}
   finally{
    clearTimeout(timer);if(onAbort)controller.signal.removeEventListener('abort',onAbort);
@@ -142,8 +148,8 @@ window.QwizSecretCode=(()=>{
  }
  function start(tr){
   if(tr.mode!=='sequence_memory')return;
-  const step=async()=>{if(tr.closed)return;
-   if(navigator.onLine&&document.visibilityState!=='hidden')await refresh(tr);
+  const step=async()=>{const pulse=inputK?inputK.sc_pulse(+!!tr.closed,+!!navigator.onLine,+(document.visibilityState!=='hidden')):0;if(inputK?pulse===0:tr.closed)return;
+   if(inputK?pulse===2:(navigator.onLine&&document.visibilityState!=='hidden'))await refresh(tr);
    if(!tr.closed)tr.secretTimer=setTimeout(step,1000+Math.floor(Math.random()*170));
   };
   tr.secretTimer=setTimeout(step,550+Math.floor(Math.random()*120));
@@ -151,17 +157,17 @@ window.QwizSecretCode=(()=>{
  function stop(tr){if(tr.secretTimer)clearTimeout(tr.secretTimer);tr.secretTimer=null;tr.secretReadController?.abort()}
  async function submit(tr){
   const state=tr.secretState,code=tr.secretAnswer||[];
-  if(tr.secretBusy||state?.phase!=='answer'||state.submitted||!tr.roomId||code.length!==state.length)return;
+  if(inputK?!inputK.sc_submit(+!!tr.secretBusy,+(state?.phase==='answer'),+!!state?.submitted,+!!tr.roomId,+(code.length===state?.length)):(tr.secretBusy||state?.phase!=='answer'||state.submitted||!tr.roomId||code.length!==state.length))return;
   const card=tr.view?.card_position,token={};tr.secretBusy=token;
   try{
    const {error}=await tr.client.rpc('qwiz_secret_code_submit',{p_room:tr.roomId,p_answer:code});
    if(error)throw error;
-   if(!sameCard(tr,card)||tr.secretBusy!==token)return;
+   if(inputK?!inputK.sc_current(+sameCard(tr,card),+(tr.secretBusy===token)):(!sameCard(tr,card)||tr.secretBusy!==token))return;
    if(tr.secretState?.phase==='answer')render(tr,{...tr.secretState,submitted:true});
    const msg=tr.root.querySelector('[data-arcade-alert]');
    if(msg)msg.textContent='Ответ принят. Ожидаем результаты других команд.';
   }catch(e){
-   if(sameCard(tr,card)&&tr.secretBusy===token){
+   if(inputK?inputK.sc_current(+sameCard(tr,card),+(tr.secretBusy===token)):(sameCard(tr,card)&&tr.secretBusy===token)){
     const msg=tr.root.querySelector('[data-arcade-alert]');if(msg){msg.textContent=e.message||'Ответ не принят';msg.dataset.error='true';}
    }
   }finally{if(tr.secretBusy===token){tr.secretBusy=false;if(sameCard(tr,card)&&tr.secretState)render(tr,tr.secretState)}}
@@ -170,8 +176,7 @@ window.QwizSecretCode=(()=>{
   if(tr.mode!=='sequence_memory'||tr.closed)return false;
   const choice=event.target.closest('[data-secret-choice]');
   if(choice){
-   const data=tr.secretState;if(data?.phase==='answer'&&!data.submitted&&!tr.secretBusy&&
-     (tr.secretAnswer?.length||0)<data.length&&data.choices?.includes(choice.dataset.secretChoice)){
+   const data=tr.secretState;if(inputK?inputK.sc_insert(+(data?.phase==='answer'),+!!data?.submitted,+!!tr.secretBusy,tr.secretAnswer?.length||0,Number(data?.length),+!!data?.choices?.includes(choice.dataset.secretChoice)):(data?.phase==='answer'&&!data.submitted&&!tr.secretBusy&&(tr.secretAnswer?.length||0)<data.length&&data.choices?.includes(choice.dataset.secretChoice))){
     tr.secretAnswer=[...(tr.secretAnswer||[]),choice.dataset.secretChoice];render(tr,data);
    }return true;
   }

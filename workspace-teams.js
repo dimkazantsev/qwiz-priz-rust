@@ -9,6 +9,9 @@ const teamSetupHints={
  election:'Случайные команды голосуют за своих капитанов.',
  manual:'Распределите участников вручную.'
 };
+const rosterK=(()=>{try{return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABEgNgAAF/YAN/f38Bf2ACf38BfwMGBQABAQACBQQBAQEBB1UGBm1lbW9yeQIACnJvc3Rlcl9idWYAAApyb3N0ZXJfY21kAAEPcm9zdGVyX2RlbGVnYXRlAAIMcm9zdGVyX2xpbWl0AAMNcm9zdGVyX25vdGljZQAECtAHBQgAQYDAgIAAC/kGAQF/QQAhAwJAIABFDQAgAQ0AQQEhAyACQRhLDQACQAJAAkAgAkFxag4CAgEACyACQQdHDQICQEEALQCAwICAACIAQfMARg0AIABB4wBHDQNBAC0AgcCAgABB7wBHDQNBAC0AgsCAgABB/wFxQe4ARw0DQQAtAIPAgIAAQf8BcUHmAEcNA0EALQCEwICAAEH/AXFB6QBHDQNBAC0AhcCAgABB/wFxQfIARw0DQQpBAUEALQCGwICAAEHtAEYbDwtBAC0AgcCAgABB6ABHDQJBAC0AgsCAgABB/wFxQfUARw0CQQAtAIPAgIAAQf8BcUHmAEcNAkEALQCEwICAAEH/AXFB5gBHDQJBAC0AhcCAgABB/wFxQewARw0CQQVBAUEALQCGwICAAEHlAEYbDwtBAC0AgMCAgABB8gBHDQFBAC0AgcCAgABB/wFxQeUARw0BQQAtAILAgIAAQf8BcUHzAEcNAUEALQCDwICAAEH/AXFB9ABHDQFBAC0AhMCAgABB/wFxQeEARw0BQQAtAIXAgIAAQf8BcUHyAEcNAUEALQCGwICAAEH/AXFB9ABHDQFBAC0Ah8CAgABB/wFxQd8ARw0BQQAtAIjAgIAAQf8BcUHlAEcNAUEALQCJwICAAEH/AXFB7ABHDQFBAC0AisCAgABB/wFxQeUARw0BQQAtAIvAgIAAQf8BcUHjAEcNAUEALQCMwICAAEH/AXFB9ABHDQFBAC0AjcCAgABB/wFxQekARw0BQQAtAI7AgIAAQf8BcUHvAEcNAUECQQFBAC0Aj8CAgABB7gBGGw8LQQAtAIDAgIAAQfIARw0AQQAtAIHAgIAAQf8BcUHlAEcNAEEALQCCwICAAEH/AXFB5gBHDQBBAC0Ag8CAgABB/wFxQfIARw0AQQAtAITAgIAAQf8BcUHlAEcNAEEALQCFwICAAEH/AXFB8wBHDQBBAC0AhsCAgABB/wFxQegARw0AQQAtAIfAgIAAQf8BcUHfAEcNAEEALQCIwICAAEH/AXFB4wBHDQBBAC0AicCAgABB/wFxQe8ARw0AQQAtAIrAgIAAQf8BcUHuAEcNAEEALQCLwICAAEH/AXFB9ABHDQBBAC0AjMCAgABB/wFxQeUARw0AQQAtAI3AgIAAQf8BcUHuAEcNAEENQQFBAC0AjsCAgABB9ABGGyEDCyADCxEAIAFBAEcgAEEAR3EgAkVxCwQAQQ8LMwEBf0EAIQICQAJAAkACQCAAQQJ2QX9qDgMAAQIDC0EBDwtBAkEDIAEbDwtBBCECCyACCw=='),c=>c.charCodeAt(0))),{}).exports}catch{return null}})();
+const cmdBuf=rosterK?new Uint8Array(rosterK.memory.buffer,rosterK.roster_buf(),24):null;
+function rosterCommand(action){const s=typeof action==='string'?action:'',n=s.length;if(n<=24)for(let i=0;i<n;i++){const c=s.charCodeAt(i);cmdBuf[i]=c<=127?c:255}return rosterK.roster_cmd(+!!state.room,+!!teamUI.busy,Math.min(n,25));}
 const teamWheelRow=44;
 function setTeamUiProperty(node,key,value){if(node[key]!==value)node[key]=value;}
 function setTeamUiAttribute(node,key,value){if(node.getAttribute(key)!==value)node.setAttribute(key,value);}
@@ -17,7 +20,7 @@ function setTeamOptionAvailability(option,unavailable){
  setTeamUiProperty(option,'disabled',unavailable);
 }
 function teamWheelItems(id){
- if(id==='teamCount')return Array.from({length:15},(_,i)=>[String(i+1),String(i+1)]);
+ if(id==='teamCount')return Array.from({length:rosterK?rosterK.roster_limit():15},(_,i)=>[String(i+1),String(i+1)]);
  return Array.from($('teamMode').options).filter(o=>!o.hidden&&!o.disabled).map(o=>[o.value,o.textContent]);
 }
 function markTeamWheel(id,index,scroll=false){
@@ -187,7 +190,7 @@ function renderTeamManager(s){
   if(!membersByTeam.has(player.team_id))membersByTeam.set(player.team_id,[]);
   membersByTeam.get(player.team_id).push(player);
   // Host snapshots order by join time. Keep the first member as legacy delegate.
-  if(mode==='random'&&player.team_id&&!captains.has(player.team_id))captains.set(player.team_id,player.id);
+  if(rosterK?rosterK.roster_delegate(+(mode==='random'),+!!player.team_id,+captains.has(player.team_id)):(mode==='random'&&player.team_id&&!captains.has(player.team_id)))captains.set(player.team_id,player.id);
  }
  for(const effect of effects){
   if(!effectMap.has(effect.team_id))effectMap.set(effect.team_id,[]);
@@ -207,12 +210,12 @@ function renderTeamManager(s){
  }).join('');
 }
 async function teamAction(action,input={}){
- if(!state.room||teamUI.busy)return;teamUI.busy=true;
+ const cmd=rosterK?rosterCommand(action):0;if(rosterK?cmd===0:(!state.room||teamUI.busy))return;teamUI.busy=true;
  $('teamMessage').dataset.action=action;msg('teamMessage','Сохраняем…');renderTeamManager(state.room);
- try{await rpc(['confirm','restart_election'].includes(action)?'qwiz_lobby_action':'qwiz_team_admin',{p_room:state.room.room_id,p_action:action,p_input:input});
+ try{await rpc((rosterK?(cmd&3)===2:['confirm','restart_election'].includes(action))?'qwiz_lobby_action':'qwiz_team_admin',{p_room:state.room.room_id,p_action:action,p_input:input});
   state.channel?.send({type:'broadcast',event:'team',payload:{changed:true}})?.catch(()=>{});
   if('BroadcastChannel' in window){const c=new BroadcastChannel('qwiz-projector-'+state.roomCode);c.postMessage({event:'team'});c.close();}
-  teamUI.key='';await refreshLive();msg('teamMessage',action==='shuffle'?'Участники распределены случайно и поровну.':action==='confirm'?(state.room?.team_lobby?.mode==='election'?'Выборы открыты. Участники голосуют в своих командах.':'Команды подтверждены. Экран аудитории показывает их расположение.'):action==='refresh_content'?'Вопросы обновлены из сохранённой сборки.':'Распределение сохранено.');QwizStage.audio.play('accept');
+  teamUI.key='';await refreshLive();const done=rosterK?rosterK.roster_notice(cmd,+(state.room?.team_lobby?.mode==='election')):0;msg('teamMessage',(rosterK?done===1:action==='shuffle')?'Участники распределены случайно и поровну.':(rosterK?(done===2||done===3):action==='confirm')?((rosterK?done===2:state.room?.team_lobby?.mode==='election')?'Выборы открыты. Участники голосуют в своих командах.':'Команды подтверждены. Экран аудитории показывает их расположение.'):(rosterK?done===4:action==='refresh_content')?'Вопросы обновлены из сохранённой сборки.':'Распределение сохранено.');QwizStage.audio.play('accept');
  }catch(e){teamUI.key='';msg('teamMessage',e.message,true);await refreshLive();}
  finally{teamUI.busy=false;if(state.room)renderTeamManager(state.room);}
 }

@@ -49,7 +49,16 @@ window.QwizCardSandbox=(()=>{
   if(session.secretTemplate)session.secretCode=buildSecretCode(session.secretTemplate);
  }
  function isArcade(s){return ['tug','captain','blitz','sequence_memory'].includes(s.card.settings?.arcade_mode)}
+let previewNative;
+ function previewPolicy(){if(previewNative!==undefined)return previewNative;try{const raw=atob('AGFzbQEAAAABHwRgA39/fwF/YAR8fHx8AXxgBX98fH9/AX9gAn9/AX8DBgUAAQIDAwUEAQEBAQdYBgZtZW1vcnkCAA9wcmV2aWV3X2Fuc3dlcnMAAAxwcmV2aWV3X2VkZ2UAAQxwcmV2aWV3X21vdmUAAgxwcmV2aWV3X3BsYW4AAwxwcmV2aWV3X3N0ZXAABArCAgUfAAJAIABFDQBBAQ8LAkAgAUUNAEECDwtBA0EAIAIbC2QAAkACQCAAmUQAAAAAAAAAQGINACACRAAAAAAAAAAAZg0BC0QAAAAAAAAAACECAkAgAEQAAAAAAAAAAGNFDQAgAUQAAAAAAADwv6AhAgsgAg8LIAMgAiAARAAAAAAAAAAAYxsLNwACQCAARQ0AQQAPCwJAIAEgAqAiAkQAAAAAAAAAAGZFDQAgAiADuGNFDQBBAQ8LQQNBAiAEGwsrAAJAIAFBf2oiAUEGSQ0AIABBBWpBCSAAQX9qQQNJGw8LIAEtAKDAgIAAC1cBAn8CQAJAIABBf2oiAEEHTQ0AQZzAgIAAIQJBASEDDAELIABBAnQoArDAgIAAIQIgAC0AqMCAgAAhAwtBACEAAkAgASADTw0AIAIgAWotAAAhAAsgAAsLWAEAQYDAAAtQAgMEBQYHARYXGAEICQoLDA0OAQ8QCwEUFRgREhMAAAABAgMEBQUAAAYEBQMEBAEBACAAAAYgAAAKIAAADyAAABIgAAAWIAAAGiAAABsgAAA='),b=Uint8Array.from(raw,c=>c.charCodeAt(0));previewNative=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;}catch{previewNative=null;}return previewNative;}
+const previewLabels=[null,['intro','Правила'],['noise-rules','Правила'],['noise-permission','Подготовка'],['noise-calibration','Калибровка'],['noise-measure','Замер'],['noise-settle','Проверка'],['noise-results','Итоги'],['secret-show','Показ кода'],['secret-answer','Ввод кода'],['secret-result','Результат'],['bonus','Бонус'],['roulette-intro','Правила'],['roulette-betting','Ставки'],['roulette-result','Итоги'],['arcade','Игра'],['arcade-result','Результат'],['intro','Начало игры'],['summary','Общий зачёт'],['generic','Показ карточки'],['question','Вопрос '],['answer','Ответ '],['geo-question','Вопрос '],['geo-answer','Ответ '],['summary','Итоги']];
+function nativeStages(k,s){const c=s.card,m=c.settings?.arcade_mode,plan=k.preview_plan(c.type==='round'?1:c.type==='intro'?2:c.type==='finale'?3:0,m==='noise'?1:m==='russia_map'?2:m==='sequence_memory'?3:m==='blitz'?4:m==='tug'?5:m==='captain'?6:0);
+ const out=[],add=(v,i,numbered=false)=>{const [kind,label]=previewLabels[v];out.push(i===undefined?{kind,label}:{kind,i,label:numbered?label+(i+1):label});};
+ if(plan===2||plan===6){const rows=plan===2?s.geoQuestions:s.questions,first=k.preview_step(plan,0),q=k.preview_step(plan,1),a=k.preview_step(plan,2),last=k.preview_step(plan,3);add(first);rows.forEach((_,i)=>{add(q,i,true);add(a,i,true)});if(rows.length)add(last,rows.length-1);return out;}
+ for(let i=0,step;(step=k.preview_step(plan,i));i++)add(step);return out;}
+
  function stages(s){
+  const k=previewPolicy();if(k)return nativeStages(k,s);
   const c=s.card,settings=c.settings||{},mode=settings.arcade_mode;
   if(mode==='noise')return [{kind:'noise-rules',label:'Правила'},{kind:'noise-permission',label:'Подготовка'},{kind:'noise-calibration',label:'Калибровка'},{kind:'noise-measure',label:'Замер'},{kind:'noise-settle',label:'Проверка'},{kind:'noise-results',label:'Итоги'}];
   if(mode==='russia_map'){
@@ -80,7 +89,8 @@ window.QwizCardSandbox=(()=>{
   return [{kind:'generic',label:'Показ карточки'}];
  }
  function answerKeys(q){
-  const solution=q.solution||{};
+  const solution=q.solution||{},k=previewPolicy();
+  if(k){const src=k.preview_answers(+Array.isArray(solution.correct_indices),+Number.isInteger(solution.correct),+Number.isInteger(q.correct));return src===1?solution.correct_indices.filter(Number.isInteger):src===2?[solution.correct]:src===3?[q.correct]:[];}
   if(Array.isArray(solution.correct_indices))return solution.correct_indices.filter(Number.isInteger);
   if(Number.isInteger(solution.correct))return [solution.correct];
   if(Number.isInteger(q.correct))return [q.correct];
@@ -576,7 +586,8 @@ window.QwizCardSandbox=(()=>{
   s.step=step;paint();
  }
  function edgeStep(s,edge){
-  const steps=stages(s);
+  const steps=stages(s),k=previewPolicy();
+  if(k&&typeof edge==="number"){let first=-1,last=-1;if(Math.abs(edge)===2)for(let i=0;i<steps.length;i++)if(steps[i].kind==="question"||steps[i].kind==="geo-question"){if(first<0)first=i;last=i;}return k.preview_edge(edge,steps.length,first,last);}
   if(Math.abs(edge)===2){
    const questions=steps.map((step,i)=>['question','geo-question'].includes(step.kind)?i:-1).filter(i=>i>=0);
    if(questions.length)return questions[edge<0?questions.length-1:0];
@@ -589,9 +600,9 @@ window.QwizCardSandbox=(()=>{
  }
  function changeStage(s,direction,wheel=false){
   if(s.loading)return;
-  const next=s.step+direction;
-  if(next>=0&&next<stages(s).length)goToStep(s,next);
-  else changeCard(s,direction,wheel?2*direction:direction);
+  const next=s.step+direction,k=previewPolicy(),len=next>=0?stages(s).length:0;
+  const plan=k&&typeof s.step==="number"&&typeof direction==="number"?k.preview_move(0,s.step,direction,len,+!!wheel):(next>=0&&next<len?1:wheel?3:2);
+  if(plan===1)goToStep(s,next);else changeCard(s,direction,plan===3?2*direction:direction);
  }
  function init(){
   const dialog=el('cardPlayDialog');if(!dialog)return;

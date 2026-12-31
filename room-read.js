@@ -304,3 +304,47 @@
  function remove(client,handle){return native.has(handle)?handle.close():client?.removeChannel?.(handle)}
  root.QwizRoomEvents={channel,remove,projectorHost};
 })(globalThis);
+
+// Non-media table adapter. Uses source's existing DOM/locale output with Rust
+// classification and bounded stable ordering. No room identity or payload crosses.
+;(()=>{const stage=globalThis.window?.QwizStage??globalThis.QwizStage;if(!stage)return;let kernel;function policy(){if(kernel!==undefined)return kernel;try{const s=atob('AGFzbQEAAAABLwhgB398fHx8fHwBf2ABfAF8YAABf2ADfH98AX9gAnx8AXxgAn9/AX9gAX8AYAAAAwoJAAECAwIEBQYHBQQBAQEBB2AIBm1lbW9yeQIACHJhbmtfY21wAAAJcmFua19jb2xzAAEJcmFua19kYXRhAAIKcmFua19ncm91cAADCnJhbmtfb3JkZXIABApyYW5rX3BsYWNlAAUJcmFua19zb3J0AAYK6AkJrQIAAkACQAJAAkAgAA4CAAECCwJAAkAgAUQAAAAAAAAAAGRFDQAgBEQAAAAAAAAAAGQNAQtBfyAFIAKhIgFEAAAAAAAAAABkIAFEAAAAAAAAAABjGw8LQX8gASAEoSIBRAAAAAAAAAAAZCABRAAAAAAAAAAAYxshAAwCC0F/IAQgAaEiAUQAAAAAAAAAAGQgAUQAAAAAAAAAAGMbIgANAUF/IAIgBaEiAUQAAAAAAAAAAGQgAUQAAAAAAAAAAGMbDwtBfyAEIAGhIgFEAAAAAAAAAABkIAFEAAAAAAAAAABjGyIADQBBfyAGIAOhIgFEAAAAAAAAAABkIAFEAAAAAAAAAABjGyIADQBBfyACIAWhIgFEAAAAAAAAAABkIAFEAAAAAAAAAABjGw8LIAAL2wEBAXwCQCAARAAAAAAAAABAZQ0ARAAAAAAAAAhAIQECQCAARAAAAAAAAAhAYQ0AAkAgAEQAAAAAAAAQQGINAEQAAAAAAAAAQA8LIABEAAAAAAAAGEBlDQACQCAARAAAAAAAACBAZUUNAEQAAAAAAAAQQA8LIABEAAAAAAAAIkBhDQACQCAARAAAAAAAACRAYg0ARAAAAAAAABRADwtEAAAAAAAAEEBEAAAAAAAAFEAgAEQAAAAAAAAoQGUbIQELIAEPC0QAAAAAAADwPyAAIABEAAAAAAAAAABhGwsIAEGAwICAAAsnAEEDQQEgAkQAAAAAAAAAAGQbQQAgARtBACAARAAAAAAAAAAAZBsLCABBgKCCgAALMgAgACABRAAAAAAAAPA/oCIBIAAgAJ2hRAAAAAAAAAAAYRsgASAARAAAAAAAAAAAZBsL3gQBEH9BACECAkAgAEGACEsNACABQQJLDQBBACEDQYCggoAAIQQDQAJAIAAgA0cNAEEBIQJBASEFA0AgBSAATw0DQQAhBAJAAkACQAJAA0ACQCAEIABJDQBBACEDIAAhBANAIARFDQYgA0GAoIKAAGogA0GAgIKAAGooAgA2AgAgBEF/aiEEIANBBGohAwwACwsgBCAEIAVqIgMgACADIABJGyIGIAVqIgMgACADIABJGyIHIAQgB0sbIQggBiEJIAQhAwNAIANBAnRBgKCCgABqIQogBEECdEGAgIKAAGohCyAJQQJ0IgxBgKCCgABqIQ0DQAJAIAggBEcNACAHIQQMAwsgBEEBaiEOAkACQAJAAkACQCAGIANGDQAgCSAHRg0CIANB/wdLDQkgCigCACIPQYAITw0KIAlBgAhPDQgCQCANKAIAIhBBgAhPDQAgASAPQRhsIhErA4DAgIAAIBErA4jAgIAAIBErA5DAgIAAIBBBGGwiESsDgMCAgAAgESsDiMCAgAAgESsDkMCAgAAQgICAgABBAU4NAgwECyAQEIeAgIAAAAsgCUH/B0sNByAMKAKAoIKAACEQCyAEQQJ0IBA2AoCAgoAAIAlBAWohCSAOIQQMBAsgA0H/B0sNASAKKAIAIQ8LIAsgDzYCACAKQQRqIQogC0EEaiELIANBAWohAyAOIQQMAQsLCwtBgAgQh4CAgAAACyAJEIeAgIAAAAtBgAgQh4CAgAAACyAPEIeAgIAAAAsgBUEBdCEFDAALCyAEIAM2AgAgBEEEaiEEIANBAWohAwwACwsgAgsJABCIgICAAAALAwAACw=='),b=Uint8Array.from(s,c=>c.charCodeAt(0));kernel=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;}catch{kernel=null;}return kernel;}
+const {esc,fmt}=stage,orig={rankingList:stage.rankingList,teamMatrix:stage.teamMatrix,questionStats:stage.questionStats,explicitRank:stage.explicitRank,matrixCols:stage.matrixCols};
+function sortRows(rows,mode,k){const list=[...(rows||[])];if(list.length<2)return list;const keys=list.map(r=>mode===0?[Number(r.rank||r.position),Number(r.score)||0,0]:mode===1?[Number(r.correct_rate),Number(r.index),0]:[Number(r.incorrect_rate??100-r.correct_rate),Number(r.index),Number(r.incorrect)]);
+// Preserve JS stable-sort behaviour when mixed declared/undeclared ranks make
+// the original comparator nontransitive. Rust still owns the comparison.
+const ranked=mode===0?keys.reduce((v,a)=>v+(a[0]>0),0):0;
+const finite=keys.every(a=>a.every((v,i)=>Number.isFinite(v)||(mode===0&&i===0&&Number.isNaN(v))));
+if(list.length<=1024&&finite&&(!ranked||ranked===list.length)){const d=new Float64Array(k.memory.buffer,k.rank_data(),3*list.length);for(let i=0;i<keys.length;i++)d.set(keys[i],3*i);if(k.rank_sort(list.length,mode)){const p=new Uint32Array(k.memory.buffer,k.rank_order(),list.length);return Array.from(p,j=>list[j]);}}
+return list.map((v,i)=>i).sort((i,j)=>k.rank_cmp(mode,...keys[i],...keys[j])).map(i=>list[i]);}
+ function explicitRank(value,i){const k=policy();if(!k||typeof i!=="number")return orig.explicitRank(value,i);return k.rank_place(Number(value),i)}
+ function rankOf(row,isTeam,i){return explicitRank(isTeam?(row.rank||row.position):(row.rank||row.position),i)}
+ function rankingList(rows,{isTeam=false,limit=Infinity,dense=false,showCorrect=false,showTime=false}={}){
+  const k=policy();if(!k)return orig.rankingList(rows,{isTeam,limit,dense,showCorrect,showTime});const ordered=sortRows(rows,0,k);
+  if(!ordered.length)return '<p class="projection-final-empty">Результаты пока недоступны.</p>';
+  const visible=ordered.slice(0,limit);
+  return '<ol class="finale-rank-list'+(isTeam&&dense&&visible.length>6?' is-dense':'')+'" aria-label="'+(isTeam?'Рейтинг команд':'Личный рейтинг')+'">'+visible.map((r,i)=>{
+   const place=rankOf(r,isTeam,i),name=isTeam?(r.name||r.label||'Команда'):(r.nickname||r.name||'Участник');
+   const details=[];if(isTeam&&r.boost?.title)details.push(r.boost.title);
+   if(isTeam&&showTime&&r.mean_seconds!=null&&Number.isFinite(Number(r.mean_seconds)))details.push(Number(r.mean_seconds).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+' с / чел.');
+   if(!isTeam&&showCorrect&&r.correct!=null)details.push(fmt(r.correct)+' верных');
+   return '<li class="finale-rank-row'+(place===1?' is-leader':'')+'"><span class="finale-rank-place" aria-label="Место '+place+'">'+place+'</span><div class="finale-rank-name"><strong>'+esc(name)+'</strong>'+(details.length?'<small>'+esc(details.join(' · '))+'</small>':'')+'</div><b class="finale-rank-score">'+fmt(r.score)+'</b></li>';
+  }).join('')+'</ol>'+(ordered.length>visible.length?'<p class="projection-rank-more">Ещё '+(ordered.length-visible.length)+' · полный рейтинг на устройствах игроков</p>':'');
+ }
+ function matrixCols(n){const k=policy();return !k||typeof n!=="number"?orig.matrixCols(n):k.rank_cols(n)}
+ function teamMatrix(rows,{ranked=false,value=t=>fmt(t.score),details=t=>t.boost?.title||''}={}){
+  const k=policy();if(!k)return orig.teamMatrix(rows,{ranked,value,details});const items=ranked?sortRows(rows,0,k):[...(rows||[])];
+  if(!items.length)return '<p class="round-empty">Результаты пока недоступны</p>';
+  return '<ol class="team-matrix team-matrix-results" aria-label="Все команды" style="--matrix-cols:'+matrixCols(items.length)+'">'+items.map((t,i)=>{
+   const detail=details(t),place=ranked?rankOf(t,true,i):explicitRank(t.rank,i);return '<li class="team-matrix-card'+(place===1?' is-leader':'')+'" data-team-id="'+esc(t.id??i)+'"><span class="team-matrix-rank">'+place+'</span><strong class="team-matrix-name">'+esc(t.name||t.label||'Команда')+'</strong><b class="team-matrix-score">'+esc(value(t))+'</b>'+(detail?'<small class="team-matrix-detail">'+esc(detail)+'</small>':'')+'</li>';
+  }).join('')+'</ol>';
+ }
+
+ function questionStats(rows){
+  const k=policy();if(!k)return orig.questionStats(rows);const scored=[],eligible=[];for(const x of rows||[]){const flags=k.rank_group(Number(x.participants),+(x.correct_rate!=null),Number(x.answered));if(flags&1)scored.push(x);if(flags&2)eligible.push(x);}
+  const items=(list,errors=false)=>list.map(x=>'<li><span class="insight-question-number">'+(Number(x.index)+1)+'</span><div><strong>'+esc(x.prompt)+'</strong><small>'+x.correct+' из '+x.participants+' верно · '+x.incorrect+' ошибок · '+x.unanswered+' без ответа</small></div><b title="'+(errors?'Доля ошибочных ответов':'Доля правильных ответов')+'">'+fmt(errors?(x.incorrect_rate??100-x.correct_rate):x.correct_rate)+'%</b></li>').join('');
+  const best=sortRows(scored,1,k).slice(0,3);
+  const hardest=sortRows(eligible,2,k).slice(0,3);
+  return '<div class="question-insights"><section><h2>Знаем лучше всего</h2><p>Три вопроса с наибольшей долей верных ответов.</p><ol>'+items(best)+'</ol></section><section><h2>Чаще ошибались</h2><p>Три вопроса с наибольшей долей ошибок. Пропуски считаются отдельно.</p><ol>'+items(hardest,true)+'</ol></section></div><details class="all-question-stats"><summary>Все вопросы · '+rows.length+'</summary><ol>'+items(rows)+'</ol></details>';
+ }
+
+Object.assign(stage,{explicitRank,matrixCols,rankingList,teamMatrix,questionStats});})();

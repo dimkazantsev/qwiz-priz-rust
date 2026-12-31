@@ -95,7 +95,8 @@
  function regionViewBox(regionId){
   const g=geometry?.find(item=>String(item.id)===String(regionId));
   if(!g)return null;
-  const [bx,by,bw,bh]=g.box;
+  const [bx,by,bw,bh]=g.box,k=geoViewPolicy();
+  if(k&&[bx,by,bw,bh].every(Number.isFinite)){const v=new Float64Array(k.memory.buffer,k.geo_region_box(bx,by,bw,bh),4);return Array.from(v,n=>+n.toFixed(2)).join(' ');}
   const w=Math.min(960,Math.max(135,bw*1.45,bh*1120/480*1.45));
   const h=w*480/1120;
   const cx=bx+bw/2,cy=by+bh/2;
@@ -151,14 +152,17 @@
   const q=v?.question;
   return q?JSON.stringify([v.index,q.mode,q.name,q.region,q.flag,q.options?.map(x=>x.id)]):null;
  }
+ // Lazy: no WebAssembly instance or network operation for non-geography cards.
+ let viewPolicy;
+ function geoViewPolicy(){if(viewPolicy!==undefined)return viewPolicy;try{const s=atob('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'),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);viewPolicy=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;}catch{viewPolicy=null;}return viewPolicy;}
  function roundState(t){
   const v=t.view;if(!v)return;
   const root=t.root;
   if(!root?.isConnected){stop(t.kind);return}
-  const feedbackActive=Boolean(t.lastAnswer&&Date.now()<t.feedbackUntil);
+  const g=geoViewPolicy();const feedbackActive=g?!!g.geo_visible(+!!t.lastAnswer,t.lastAnswer?Date.now():0,t.feedbackUntil):Boolean(t.lastAnswer&&Date.now()<t.feedbackUntil);
   // The final answer must be revealed even when the server closes the round.
   if(!v.active&&!feedbackActive){root.innerHTML='<div class="geo-wait">Раунд карты завершён.</div>';return}
-   const q=feedbackActive?(t.revealQuestion||v.question):v.question,done=!q||(!v.open&&!feedbackActive);
+   const q=feedbackActive?(t.revealQuestion||v.question):v.question,done=g?!!g.geo_done(+!!q,+!!v.open,+feedbackActive):!q||(!v.open&&!feedbackActive);
    const key=[v.index,q?.mode,q?.name,q?.region,feedbackActive,done].join(':');
    const taskKey=questionKey({index:v.index,question:q});
    if(t.taskKey!==undefined&&t.taskKey!==taskKey&&!feedbackActive){t.selectedRegion=null;t.message='';t.pointers?.clear();}
@@ -247,12 +251,12 @@
   }finally{clearTimeout(timer);if(t[slot]===controller)t[slot]=null;}
  }
  async function fetchView(t,answer=null){
-  if(t.closed||t.busy)return;
-  if(answer===null){
+  const g=geoViewPolicy(),intent=g?g.geo_entry(+!!t.closed,+!!t.busy,+(answer===null),+!!t.reconcile,+!!(t.roomPaused||t.view?.paused)):t.closed||t.busy?0:answer===null?1:(t.reconcile||t.roomPaused||t.view?.paused)?0:2;
+  if(!intent)return;
+  if(intent===1){
    if(!t.reading)t.reading=queryView(t,null).finally(()=>{t.reading=null;});
    return t.reading;
   }
-  if(t.reconcile||t.roomPaused||t.view?.paused)return;
   const key=questionKey(t.view),index=t.view?.index;
   t.busy=true;
   try{
@@ -260,7 +264,7 @@
    // the next question. A transport timeout does not tell us what committed.
    await t.reading;
    if(t.closed)return;
-   if(t.view?.open&&!t.view.paused&&!t.roomPaused&&questionKey(t.view)===key&&Date.now()>=t.feedbackUntil){
+   if(g?g.geo_after_read(+!!t.view?.open,+!!(t.view?.paused||t.roomPaused),+!!(t.view?.open&&!t.view.paused&&!t.roomPaused&&questionKey(t.view)===key),Date.now(),t.feedbackUntil):(t.view?.open&&!t.view.paused&&!t.roomPaused&&questionKey(t.view)===key&&Date.now()>=t.feedbackUntil)){
     await queryView(t,answer);
    }else{
     t.renderKey=null;
@@ -295,7 +299,12 @@
    if(result?.error)throw result.error;
    const data=result?.data;
    if(typeof data?.active!=='boolean')throw Error('Сервер карты не вернул состояние');
+   const g=geoViewPolicy();
    if(read&&t.reconcile){
+    if(g){
+     const action=g.geo_receipt(+data.active,+!!data.open,+!!(data.paused||t.roomPaused),+!!(data.active&&data.open&&!data.paused&&!t.roomPaused&&Number(data.remaining)>0&&questionKey(data)===t.reconcile.key),Number(data.remaining),+(Number.isInteger(data.index)&&Number.isInteger(t.reconcile.index)),Number.isInteger(data.index)?data.index:0,Number.isInteger(t.reconcile.index)?t.reconcile.index:0,+!!(!data.active||data.finished||data.open===false));
+     if(action){t.reconcile=null;t.renderKey=null;t.message=action===1?'Не удалось подтвердить ответ. Можно ответить снова.':'';}
+    }else{
     const sameOpen=data.active&&data.open&&!data.paused&&!t.roomPaused&&Number(data.remaining)>0
       &&questionKey(data)===t.reconcile.key;
     const moved=Number.isInteger(data.index)&&Number.isInteger(t.reconcile.index)&&data.index>t.reconcile.index;
@@ -303,9 +312,9 @@
     if(sameOpen||moved||ended){
      t.reconcile=null;t.renderKey=null;
      t.message=sameOpen?'Не удалось подтвердить ответ. Можно ответить снова.':'';
-    }
+    }}
    }
-   if(data.last_answer&&(answer!==null||data.timed_out===true)){
+   if(g?g.geo_record(+!!data.last_answer,+(answer!==null),+(data.timed_out===true)):(data.last_answer&&(answer!==null||data.timed_out===true))){
      t.revealQuestion=t.view?.question;
      t.lastAnswer=data.last_answer;t.feedbackUntil=Date.now()+1750;
      if(t.feedbackTimer)clearTimeout(t.feedbackTimer);
@@ -349,6 +358,10 @@
   const rect=svg.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
   let [x,y,w,h]=svg.getAttribute('viewBox').split(' ').map(Number);
+  const k=geoViewPolicy();if(k&&[x,y,w,h,rect.width,rect.height,rect.left,rect.top,scale,dx,dy,px??0,py??0].every(Number.isFinite)&&w>0&&h>0&&rect.width>0&&rect.height>0){
+   const ptr=k.geo_pan_box(x,y,w,h,rect.width,rect.height,rect.left,rect.top,scale,dx,dy,px??0,py??0,(px!==null?1:0)|(py!==null?2:0));
+   svg.setAttribute('viewBox',Array.from(new Float64Array(k.memory.buffer,ptr,4)).join(' '));return;
+  }
   const fit=Math.min(rect.width/w,rect.height/h),mapW=w*fit,mapH=h*fit;
   const u=px===null?.5:Math.max(0,Math.min(1,(px-rect.left-(rect.width-mapW)/2)/mapW));
   const v=py===null?.5:Math.max(0,Math.min(1,(py-rect.top-(rect.height-mapH)/2)/mapH));
@@ -359,7 +372,7 @@
  }
  function selectRegion(t,node){
   const selected=node?.dataset?.region;
-  if(!selected||t.busy||t.reconcile||t.view?.paused||t.roomPaused||!t.view?.open||t.view?.question?.mode!=='locate')return false;
+  const g=geoViewPolicy();if(g?!g.geo_select(+!!selected,+!!t.busy,+!!t.reconcile,+!!(t.view?.paused||t.roomPaused),+!!t.view?.open,+(t.view?.question?.mode==='locate')):(!selected||t.busy||t.reconcile||t.view?.paused||t.roomPaused||!t.view?.open||t.view?.question?.mode!=='locate'))return false;
   t.selectedRegion=selected;
   const previous=t.root.querySelector('.geo-region.geo-selected');
   if(previous!==node)previous?.classList.remove('geo-selected');
@@ -433,10 +446,10 @@
    t.pointers.set(e.pointerId,{...old,x:e.clientX,y:e.clientY});
    const now=[...t.pointers.values()];
    const dragDistance=Math.hypot(e.clientX-old.startX,e.clientY-old.startY);
-   if(before.length===1&&!t.gestureMoved&&dragDistance<=tapSlop(e))return;
-   if(Math.abs(dx)+Math.abs(dy)<.5)return;
+   const k=geoViewPolicy(),action=k?k.geo_drag(before.length,+!!t.gestureMoved,dragDistance,tapSlop(e),dx,dy):null;
+   if(k?!action:((before.length===1&&!t.gestureMoved&&dragDistance<=tapSlop(e))||Math.abs(dx)+Math.abs(dy)<.5))return;
    t.gestureMoved=true;t.suppressUntil=Date.now()+850;e.preventDefault();
-   if(before.length===1)modifyView(svg,1,dx,dy);
+   if(k?action===1:before.length===1)modifyView(svg,1,dx,dy);
    else{
     const dist=p=>Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
     const centre=p=>({x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2});
@@ -450,7 +463,7 @@
    t.pointers.delete(e.pointerId);
    if(e.type==='pointercancel'||!pointer)return;
    const traveled=Math.hypot(e.clientX-pointer.startX,e.clientY-pointer.startY);
-   if(t.gestureMoved||traveled>tapSlop(e)||t.pointers.size){
+   const k=geoViewPolicy();if(k?!k.geo_release(+!!t.gestureMoved,traveled,tapSlop(e),t.pointers.size):(t.gestureMoved||traveled>tapSlop(e)||t.pointers.size)){
      t.suppressUntil=Date.now()+550;return;
    }
    // For a short tap, keep the polygon actually pressed; a finger may
@@ -487,11 +500,15 @@
    }
    if(v&&(v.finished||v.active===false))return;
    const age=now-(t.lastRead||0);
-   const cadence=t.failures?Math.min(15000,4000*2**Math.min(2,t.failures-1)):4000;
+   const k=geoViewPolicy(),fail=t.failures||0,useClock=!!k&&Number.isSafeInteger(fail)&&fail>=0;
+   const cadence=useClock?0:t.failures?Math.min(15000,4000*2**Math.min(2,t.failures-1)):4000;
    if(t.reading)return;
     // One eager deadline check per server question; after that use the normal
     // watchdog. A closed question must not trigger a retry every second.
     const deadlineKey=v?[v.index,v.question?.mode,v.question?.name,v.question?.region].join(':'):null;
+    if(useClock){const action=k.geo_watch(Math.min(3,fail),+!!v?.open,+!!(v?.paused||t.roomPaused),+(v?.remaining===0),+(deadlineKey!==t.deadlineReadKey),age,t.pollOffset);
+     if(action===2)t.deadlineReadKey=deadlineKey;if(action)void fetchView(t);return;
+    }
     const eager=!t.failures&&v?.open&&!v.paused&&!t.roomPaused&&v.remaining===0&&deadlineKey!==t.deadlineReadKey&&age>=t.pollOffset+500;
     if(eager)t.deadlineReadKey=deadlineKey;
     if(eager||age>=cadence+t.pollOffset)void fetchView(t);

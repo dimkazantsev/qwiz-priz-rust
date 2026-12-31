@@ -75,7 +75,7 @@ globalThis.QwizNoiseRound=(()=>{
  // one isolated instance on first use of this game, not for other lobby views.
  let displayKernel;
  function noiseDisplayKernel(){if(displayKernel!==undefined)return displayKernel;try{
-  const raw=atob('AGFzbQEAAAABKAdgAXwBfGAGf398fHx8AXxgBH98fHwBf2ABfwF/YAF/AGAAAX9gAAADCAcAAQIDBAUGBQQBAQEBBggBfwFBgMAACwdlBQZtZW1vcnkCABJxd2l6X25vaXNlX3BvbGxfbXMAARVxd2l6X25vaXNlX3BvbGxfc3RhZ2UAAhVxd2l6X25vaXNlX3JhbmtfY291bnQAAxNxd2l6X25vaXNlX3JhbmtfcHRyAAUK0gsHSgEBfAJAIAC9QgGGQv////////9vVg0AIACZRAAAAAAAADBDZg0AAkAgACAA/Aa5IgFjDQAgAQ8LIAFEAAAAAAAA8L+gIQALIAAL5gMCAX8BfCOAgICAAEEgayIGJICAgIAARAAAAAAAAPh/IQcgBEQAAAAAACCMQKIQgICAgAAhBAJAAkACQAJAAkACQAJAAkAgAA4IAAECAwcEBQYHC0QAAAAAAJCKQCEHDAYLRAAAAAAAAPh/RAAAAAAAwHJAIAMgAqEiByAHIAdiIgAbIgdEAAAAAADAckAgB0QAAAAAAMByQGQbRAAAAAAAQJ9ApCAAGyEHDAULRAAAAAAAUIRAIQcMBAsgBkKAgICAgIDc48AANwMYIAZCgICAgICA3NvAADcDECAGQoCAgICAgNzTwAA3AwggBkKAgICAgIDcy8AANwMAIAQgBiABIAFBAEdrIgBBAyAAQQNJG0EDdGorAwCgIQcMAwsgBEQAAAAAAECPQKAhBwwCCyAERAAAAAAAQK9AoCEHDAELRAAAAAAAAPh/RAAAAAAAAPh/RAAAAAAAQG9AIAMgAqFEAAAAAADAYkCgIAVEAAAAAABQhECiEICAgIAAoCIHIAcgB2IiABsiB0QAAAAAAEBvQCAHRAAAAAAAQG9AZBsgABsiByAERAAAAAAAlLFAoCIEIAQgBGIiABsiBCAEIAcgByAHYiIBGyIHIAQgB2MbIAAgAXIbIQcLIAZBIGokgICAgAAgBwuBAQEBfwJAAkACQAJAIABBAXENAEEEIQQgAEEEcUUNAUEDDwsgAEECcQ0BQQAPCyAAQQhxDQECQCAAQQJxDQBBBQ8LAkAgAEEQcUUNAEEGIQQMAgsgASADZg0BAkAgASACZg0AQQcPC0EEQQUgAEEgcRsPC0ECQQEgASACZhsPCyAEC4IGBwR/AXwCfwF8An4BfAF/I4CAgIAAQYAMayIBJICAgIAAAkAgAEGAAUsNAEEAIQIgAUEAQYAE/AsAA0ACQCACQYAIRw0AIAFBfGohA0EAIQQDQAJAIAQgAEcNAEQAAAAAAAD4fyEFIAEhBkGAwICAACECQQAhB0EAIQMDQCAAIAdGDQUCQCAGKAIAIgRBgAFPDQAgAkGACGogBLg5AwAgAiABQYAEaiAEQQN0aisDACIIOQMAIAJBgBBqIAdBAWoiBCADIAUgCGIbIAQgBxtBACAIRAAAAAAAAFlAZRsiByAHQQAgByAIvSIJQgBTG0EAIAlC////////////AIMiCkKAgICAgICAeHxCgICAgICAgPD/AFQbIAlCf3xC/////////wdUGyAKUBsiA7g5AwAgAkEIaiECIAZBBGohBiAEIQcgCCEFDAELCyAEEISAgIAAAAsgAUGABGogBEEDdCICaiACKwOAwICAACIIRAAAAAAAAPh/IAi9IglC////////////AIMiClAgCUJ/fEL/////////B1RyIApCgICAgICAgHh8QoCAgICAgIDw/wBUIAlCf1VxciAIRAAAAAAAAFlAZXEiAhs5AwAgCEQAAAAAAADwvyACGyELIARBAWohDCADIQIgBCEHAkADQAJAIAcNAEEAIQcMAgsCQCACKAIAIgZB/wBLDQAgCyABQYAEaiAGQQN0aisDACIIRAAAAAAAAPC/IAhEAAAAAAAAWUBlGyIFIAVEAAAAAAAA8L8gBSAIvSIJQgBTG0QAAAAAAADwvyAJQv///////////wCDIgpCgICAgICAgHh8QoCAgICAgIDw/wBUGyAJQn98Qv////////8HVBsgClAbZQ0CIAJBBGogBjYCACAHQX9qIQcgAkF8aiECDAELCyAGEISAgIAAAAsgASAHQQJ0aiAENgIAIANBBGohAyAMIQQMAAsLIAFBgARqIAJqQgA3AwAgAkEIaiECDAALCyABQYAMaiSAgICAACAAQYEBSQsJABCGgICAAAALCABBgMCAgAALAwAACw=='),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const raw=atob('AGFzbQEAAAABQgpgAXwBfGAFf39/fH8Bf2AGf39/f39/AX9gA39/fwF/YAZ/f3x8fHwBfGAEf3x8fAF/YAF/AX9gAX8AYAABf2AAAAMNDAAAAQACAwQFBgcICQUEAQEBAQYIAX8BQYDAAAsHqwEKBm1lbW9yeQIACG5vaXNlX2RiAAEMbm9pc2VfaGVhbHRoAAIMbm9pc2VfaGVpZ2h0AAMLbm9pc2VfbWV0ZXIABAxub2lzZV9wcm9tcHQABRJxd2l6X25vaXNlX3BvbGxfbXMABhVxd2l6X25vaXNlX3BvbGxfc3RhZ2UABxVxd2l6X25vaXNlX3JhbmtfY291bnQACBNxd2l6X25vaXNlX3JhbmtfcHRyAAoKgg4MSgEBfAJAIAC9QgGGQv////////9vVg0AIACZRAAAAAAAADBDZg0AAkAgACAA/Aa5IgFjDQAgAQ8LIAFEAAAAAAAA8L+gIQALIAALMgBEAAAAAAAAAABEAAAAAACAVsAgACAARAAAAAAAgFbAYxsiACAARAAAAAAAAAAAZBsLNAEBf0EAIQUCQCAADQAgAUUNACACRQ0AQQEhBSADRAAAAAAAfMVAYw0AIARBAEchBQsgBQtIAEQAAAAAAADwP0TsUbgeheuhPyAARAAAAAAAQFVAoEQAAAAAAEBVQKMiACAAROxRuB6F66E/YxsiACAARAAAAAAAAPA/ZBsLUQEBf0EAIQYCQCADDQAgAkF+akECSw0AAkACQCAAQX9qDgIAAgELIAENAQsCQCAERQ0AQQEPCwJAIAVFDQBBAg8LQQBBAyACQQJGGyEGCyAGCywBAX9BACEDAkACQAJAIABBf2oOAgACAQsgAUUNAQsgAkF/akECSSEDCyADC+YDAgF/AXwjgICAgABBIGsiBiSAgICAAEQAAAAAAAD4fyEHIAREAAAAAAAgjECiEICAgIAAIQQCQAJAAkACQAJAAkACQAJAIAAOCAABAgMHBAUGBwtEAAAAAACQikAhBwwGC0QAAAAAAAD4f0QAAAAAAMByQCADIAKhIgcgByAHYiIAGyIHRAAAAAAAwHJAIAdEAAAAAADAckBkG0QAAAAAAECfQKQgABshBwwFC0QAAAAAAFCEQCEHDAQLIAZCgICAgICA3OPAADcDGCAGQoCAgICAgNzbwAA3AxAgBkKAgICAgIDc08AANwMIIAZCgICAgICA3MvAADcDACAEIAYgASABQQBHayIAQQMgAEEDSRtBA3RqKwMAoCEHDAMLIAREAAAAAABAj0CgIQcMAgsgBEQAAAAAAECvQKAhBwwBC0QAAAAAAAD4f0QAAAAAAAD4f0QAAAAAAEBvQCADIAKhRAAAAAAAwGJAoCAFRAAAAAAAUIRAohCAgICAAKAiByAHIAdiIgAbIgdEAAAAAABAb0AgB0QAAAAAAEBvQGQbIAAbIgcgBEQAAAAAAJSxQKAiBCAEIARiIgAbIgQgBCAHIAcgB2IiARsiByAEIAdjGyAAIAFyGyEHCyAGQSBqJICAgIAAIAcLgQEBAX8CQAJAAkACQCAAQQFxDQBBBCEEIABBBHFFDQFBAw8LIABBAnENAUEADwsgAEEIcQ0BAkAgAEECcQ0AQQUPCwJAIABBEHFFDQBBBiEEDAILIAEgA2YNAQJAIAEgAmYNAEEHDwtBBEEFIABBIHEbDwtBAkEBIAEgAmYbDwsgBAuCBgcEfwF8An8BfAJ+AXwBfyOAgICAAEGADGsiASSAgICAAAJAIABBgAFLDQBBACECIAFBAEGABPwLAANAAkAgAkGACEcNACABQXxqIQNBACEEA0ACQCAEIABHDQBEAAAAAAAA+H8hBSABIQZBgMCAgAAhAkEAIQdBACEDA0AgACAHRg0FAkAgBigCACIEQYABTw0AIAJBgAhqIAS4OQMAIAIgAUGABGogBEEDdGorAwAiCDkDACACQYAQaiAHQQFqIgQgAyAFIAhiGyAEIAcbQQAgCEQAAAAAAABZQGUbIgcgB0EAIAcgCL0iCUIAUxtBACAJQv///////////wCDIgpCgICAgICAgHh8QoCAgICAgIDw/wBUGyAJQn98Qv////////8HVBsgClAbIgO4OQMAIAJBCGohAiAGQQRqIQYgBCEHIAghBQwBCwsgBBCJgICAAAALIAFBgARqIARBA3QiAmogAisDgMCAgAAiCEQAAAAAAAD4fyAIvSIJQv///////////wCDIgpQIAlCf3xC/////////wdUciAKQoCAgICAgIB4fEKAgICAgICA8P8AVCAJQn9VcXIgCEQAAAAAAABZQGVxIgIbOQMAIAhEAAAAAAAA8L8gAhshCyAEQQFqIQwgAyECIAQhBwJAA0ACQCAHDQBBACEHDAILAkAgAigCACIGQf8ASw0AIAsgAUGABGogBkEDdGorAwAiCEQAAAAAAADwvyAIRAAAAAAAAFlAZRsiBSAFRAAAAAAAAPC/IAUgCL0iCUIAUxtEAAAAAAAA8L8gCUL///////////8AgyIKQoCAgICAgIB4fEKAgICAgICA8P8AVBsgCUJ/fEL/////////B1QbIApQG2UNAiACQQRqIAY2AgAgB0F/aiEHIAJBfGohAgwBCwsgBhCJgICAAAALIAEgB0ECdGogBDYCACADQQRqIQMgDCEEDAALCyABQYAEaiACakIANwMAIAJBCGohAgwACwsgAUGADGokgICAgAAgAEGBAUkLCQAQi4CAgAAACwgAQYDAgIAACwMAAAs='),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   displayKernel=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;
  }catch{displayKernel=null;}return displayKernel;}
  function pollDelay(v,now,random=Math.random){
@@ -99,7 +99,8 @@ globalThis.QwizNoiseRound=(()=>{
   return Math.min(4500+jitter,Math.max(250,s.results-now+150+Math.floor(random()*650)));
  }
  function healthy(role,code){
-  const v=views.get(role);
+  const v=views.get(role);if(!v||!v.snapshot)return false;const k=noiseDisplayKernel();
+  if(k){const blocked=(+!!v.closed)|((+!!v.preview)<<1)|((+!!v.error)<<2)|((+!!v.missing)<<3)|((+!!v.pauseHint)<<4)|((+!!v.snapshot.paused)<<5),same=v.code===code,inTime=!blocked&&same&&serverNow(v)<v.schedule.done;return !!k.noise_health(blocked,+same,+inTime,inTime?Date.now()-v.lastGood:0,+Array.isArray(v.snapshot.rating));}
   return !!(v&&!v.closed&&!v.preview&&v.code===code&&v.snapshot&&!v.error&&!v.missing&&!v.pauseHint&&!v.snapshot.paused&&serverNow(v)<v.schedule.done&&
     (Date.now()-v.lastGood<11000||Array.isArray(v.snapshot.rating)));
  }
@@ -118,7 +119,8 @@ globalThis.QwizNoiseRound=(()=>{
   queuePoll(v,150+Math.floor(Math.random()*350));
  }
  const statuses={off:'',requesting:'Подтвердите доступ в браузере',ready:'Микрофон включён. Аудио не записывается.',denied:'Доступ не предоставлен. Замер не засчитывается.',unavailable:'Микрофон недоступен. Замер не засчитывается.',hidden:'Вкладка скрыта. Замер прерван.',interrupted:'Микрофон отключён. Замер прерван.'};
- const canConsent=(role,mode,phase)=>role!=='screen'&&(role!=='host'||mode==='hall')&&['rules','permission'].includes(phase);
+ const noiseRole=r=>r==='screen'?2:r==='host'?1:0,noisePhase=p=>p==='rules'?1:p==='permission'?2:p==='calibration'?3:p==='measure'?4:0;
+ const canConsent=(role,mode,phase)=>{const k=noiseDisplayKernel();return k?!!k.noise_prompt(noiseRole(role),+(mode==='hall'),noisePhase(phase)):(role!=='screen'&&(role!=='host'||mode==='hall')&&['rules','permission'].includes(phase));};
  function presentation(role,d,st,teamId){
   const hall=d.mode==='hall',team=d.teams.find(x=>x.id===st.slot?.team),own=team&&String(team.id)===String(teamId);
   const mode=hall?'В аудитории':'По микрофонам участников';
@@ -183,8 +185,8 @@ globalThis.QwizNoiseRound=(()=>{
  // Display uses the actual microphone power independently of score acceptance.
  function signalLevel(frame,measured){
   if(!Number.isFinite(frame?.power)||frame.power<0)return null;
-  const db=Math.max(-90,Math.min(0,10*Math.log10(Math.max(1e-12,frame.power))));
-  return {db,height:Math.max(.035,Math.min(1,(db+85)/85)),loud:measured?.loud,scored:!!measured};
+  const k=noiseDisplayKernel(),raw=10*Math.log10(Math.max(1e-12,frame.power)),db=k?k.noise_db(raw):Math.max(-90,Math.min(0,raw));
+  return {db,height:k?k.noise_height(db):Math.max(.035,Math.min(1,(db+85)/85)),loud:measured?.loud,scored:!!measured};
  }
  function paintSignal(v){
   const level=v.levels.at(-1);
@@ -199,6 +201,7 @@ globalThis.QwizNoiseRound=(()=>{
  }
  const meterMarkup=()=> '<div class="noise-visual" data-noise-visual hidden><div class="noise-meter-label"><span data-noise-meter-label>Локальный уровень</span><span data-noise-threshold>Порог</span></div><div class="noise-meter" aria-hidden="true">'+Array.from({length:12},()=>'<i></i>').join('')+'</div><p class="noise-live" data-noise-live></p></div>';
  function meterMode(v,st,blocked){
+  const k=noiseDisplayKernel();if(k){const r=k.noise_meter(noiseRole(v.role),+(v.snapshot?.mode==='devices'),noisePhase(st.phase),+!!blocked,+!!v.preview,+(v.micState==='ready'));return r===1?'preview':r===2?'local':r===3?'idle':'hidden';}
   if(blocked||!['permission','calibration','measure'].includes(st.phase))return 'hidden';
   if(v.role==='screen'||v.role==='host'&&v.snapshot?.mode==='devices')return 'hidden';
   if(v.preview)return 'preview';

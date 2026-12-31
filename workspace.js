@@ -1,4 +1,20 @@
 'use strict';
+// The public constructor still owns its DOM and JS object references. The
+// Rust module handles only card configuration/ordering; no topic IDs, text,
+// authentication values or network handles cross the ABI.
+var studioRulesWasm;
+function studioRules(){if(studioRulesWasm!==undefined)return studioRulesWasm;try{
+ const raw=atob('AGFzbQEAAAABUgxgBX9/f39/AX9gA39/fwF/YAR/f39/AX9gB39/f39/f38Bf2ACf38Bf2ADf398AX9gAn98AX9gAX8Bf2AAAX9gAXwBf2ADfHx/AX9gAnx/AXwDIB8AAQIDAgQEBAUGBwQBCAIJCgIEBAsBAgEEAQQEAgIABQQBAQEBB5AFIAZtZW1vcnkCABFob3N0X2F2YWlsYWJpbGl0eQAAFWhvc3RfY3VycmVudF9zbmFwc2hvdAABEGhvc3Rfb3Blbl9yZXN1bHQAAhFob3N0X3JlZnJlc2hfcGxhbgADFGhvc3RfcmVtZW1iZXJfcmVzdWx0AAQPc3R1ZGlvX2FjdGl2aXR5AAUSc3R1ZGlvX2JhbmtfYW5zd2VyAAYRc3R1ZGlvX2JhbmtfY2h1bmsABxFzdHVkaW9fYmFua19jb29yZAAIFnN0dWRpb19iYW5rX2RlY2ltYWxfb2sACRFzdHVkaW9fYmFua19mbGFncwAKEnN0dWRpb19iYW5rX2xlbmd0aAALEXN0dWRpb19iYW5rX3BhaXJzAAwPc3R1ZGlvX2JhbmtfcHRyAA0Qc3R1ZGlvX2Jhbmtfcm93cwAOFXN0dWRpb19iYW5rX3RvbGVyYW5jZQAPD3N0dWRpb19jYW5fbW92ZQAQE3N0dWRpb19jaGVja19zdGF0dXMAERVzdHVkaW9fZGVmYXVsdF9yZXdhcmQAEhJzdHVkaW9fZHJhZnRfZGlydHkAExNzdHVkaW9faW5zZXJ0X2luZGV4ABQQc3R1ZGlvX2tlZXBfY2FyZAAVFXN0dWRpb19sYXVuY2hfaW52YWxpZAAWEnN0dWRpb19sYXVuY2hfdmlldwAXEHN0dWRpb19sb2FkX2NhcmQAGBNzdHVkaW9fbG9hZF92ZXJkaWN0ABkMc3R1ZGlvX21hc2tzABoWc3R1ZGlvX25vcm1hbF9zbmFwc2hvdAAbE3N0dWRpb19zYXZlX3Byb2JsZW0AHAxzdHVkaW9fdG9waWMAHRZzdHVkaW9fdG9waWNfc2VsZWN0aW9uAB4KyA4fUQEBf0EAIQUCQCABDQAgAkUNAAJAAkACQCADQX9qDgMBAAIDCyAEQQJGDwtBAkEAIARBAkYbQQAgABsPC0EDQQAgBEEDRhtBACAAGyEFCyAFCxMAIABBAEcgAUEARyACQQBHcXELIQAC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'),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ studioRulesWasm=new WebAssembly.Instance(new WebAssembly.Module(bytes),{}).exports;
+}catch{studioRulesWasm=null;}return studioRulesWasm;}
+function studioType(x){switch(x){case 'round':return 1;case 'bonus':return 2;case 'duel':return 3;case 'finale':return 4;case 'team_stats':case 'player_stats':return 5;default:return 0;}}
+function studioMode(x){if(!x)return 0;switch(x){case 'noise':return 1;case 'tug':return 2;case 'blitz':return 3;case 'captain':return 4;case 'sequence_memory':return 5;case 'rocket':return 6;case 'russia_map':return 7;default:return 8;}}
+function studioField(x){switch(x){case 'count':return 0;case 'seconds':return 1;case 'answer_seconds':return 2;case 'lead_seconds':return 3;case 'stats_seconds':return 4;case 'sound':return 5;default:return 6;}}
+var studioMaskCache;
+function studioMasks(k,type,mode){
+ const t=studioType(type),m=studioMode(mode),i=t*9+m,cache=studioMaskCache??(studioMaskCache=[]);
+ return cache[i]??(cache[i]=k.studio_masks(t,m));
+}
 // КВИЗ-ПРИЗ Studio: server-owned sessions; no scoring/answer keys in public displays.
 const SUPABASE_URL='https://example.invalid';
 const SUPABASE_KEY='UNCONFIGURED_PUBLIC_BACKEND';
@@ -380,48 +396,64 @@ function generalAnswerEditor(kind,question){
  function drawSpot(){const m=$('qeSpotMarker');if(!m)return;const x=Number($('qeX').value),y=Number($('qeY').value),r=Number($('qeRadius').value);m.style.left=x+'%';m.style.top=y+'%';m.style.width=r*2+'%';m.style.height=r*2+'%'}
  $('editIllustration').closest('label').hidden=kind==='hotspot';
 }
+// Authoring controls keep their strings, URL parser and locale normalization
+// in the browser. Only policy flags/counters and a transient decimal fragment
+// cross to the same isolated on-device constructor instance.
+function studioBankKind(k){switch(k){
+ case 'single':return 1;case 'multi':return 2;case 'boolean':return 3;case 'poll':return 4;case 'image':return 5;case 'portrait':return 6;case 'audio':return 7;case 'video':return 8;case 'map':return 9;case 'match':return 10;case 'order':return 11;case 'sequence':return 12;case 'hotspot':return 13;case 'number':return 14;case 'estimate':return 15;default:return 0;
+}}
+function studioBankDecimal(w,input){
+ const mem=new Uint8Array(w.memory.buffer,w.studio_bank_ptr(),256);let state=0;
+ for(let offs=0;offs<input.length;offs+=256){
+  const len=Math.min(256,input.length-offs);for(let i=0;i<len;i++){const n=input.charCodeAt(offs+i);mem[i]=n<128?n:255;}
+  state=w.studio_bank_chunk(state,len);mem.fill(0,0,len);if(state===5)return false;
+ }
+ return !!w.studio_bank_decimal_ok(state,Number(input.replace(',','.')));
+}
 function generalQuestionPayload(kind,question){
+ const k=studioRules(),policy=k?k.studio_bank_flags(studioBankKind(kind)):0;
  const fail=message=>{throw Error(message)};
  const uniq=items=>new Set(items.map(x=>x.trim().toLocaleLowerCase('ru-RU'))).size===items.length;
  const cleanLines=id=>($(id)?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const solution={...(question?.solution||{})};
  let options=[];
- if(generalChoice.has(kind)||generalOrder.has(kind)){
+ if(k?(policy&1):(generalChoice.has(kind)||generalOrder.has(kind))){
   const rows=all('.qe-option',$('answerEditor'));
   const left=rows.map(r=>r.querySelector('[data-bank-option]').value.trim());
-  if(left.length<2||left.length>(generalOrder.has(kind)?12:6)||left.some(x=>!x)||!uniq(left))fail('Заполните все варианты. Ответы не должны повторяться.');
-  if(kind==='match'){
+  if(k?!k.studio_bank_rows(policy,left.length,+left.some(x=>!x),+uniq(left)):(left.length<2||left.length>(generalOrder.has(kind)?12:6)||left.some(x=>!x)||!uniq(left)))fail('Заполните все варианты. Ответы не должны повторяться.');
+  if(k?(policy&4):kind==='match'){
    const right=rows.map(r=>r.querySelector('[data-qe-pair]').value.trim());
-   if(right.some(x=>!x)||!uniq(right)||[...left,...right].some(x=>x.includes('=')))fail('Заполните уникальные пары без знака =.');
+   if(k?!k.studio_bank_pairs(+right.some(x=>!x),+uniq(right),+[...left,...right].some(x=>x.includes('='))):(right.some(x=>!x)||!uniq(right)||[...left,...right].some(x=>x.includes('='))))fail('Заполните уникальные пары без знака =.');
    options=left.map((x,i)=>x+'='+right[i]);solution.matches=right;
   }else options=left;
-  if(kind==='order'||kind==='sequence')solution.order=options;
-  if(generalChoice.has(kind)&&kind!=='poll'){
+  if(k?(policy&2):(kind==='order'||kind==='sequence'))solution.order=options;
+  if(k?(policy&8):(generalChoice.has(kind)&&kind!=='poll')){
    const checked=rows.map((r,i)=>r.querySelector('[data-qe-correct]')?.checked?i:-1).filter(i=>i>=0);
-   if(!checked.length)fail('Отметьте правильный ответ.');
-   if(kind==='multi')solution.correct_indices=checked;
+   const writeAnswer=k?k.studio_bank_answer(policy,checked.length):!checked.length?3:kind==='multi'?2:1;
+   if(writeAnswer===3)fail('Отметьте правильный ответ.');
+   if(writeAnswer===2)solution.correct_indices=checked;
    else solution.correct=checked[0];
   }
- }else if(kind!=='hotspot'){
+ }else if(k?!(policy&128):kind!=='hotspot'){
   const answer=$('qeAnswer').value.trim();if(!answer)fail('Укажите правильный ответ.');
-  if(['number','estimate'].includes(kind)){
-   if(!/^-?\d+([.,]\d+)?$/.test(answer)||!Number.isFinite(Number(answer.replace(',','.'))))fail('Введите корректное число.');
-   const tolerance=Number($('qeTolerance').value);if(!Number.isFinite(tolerance)||tolerance<0||tolerance>1000000)fail('Погрешность должна быть от 0 до 1 000 000.');
+  if(k?(policy&32):['number','estimate'].includes(kind)){
+   if(k?!studioBankDecimal(k,answer):(!/^-?\d+([.,]\d+)?$/.test(answer)||!Number.isFinite(Number(answer.replace(',','.')))))fail('Введите корректное число.');
+   const tolerance=Number($('qeTolerance').value);if(k?!k.studio_bank_tolerance(tolerance):(!Number.isFinite(tolerance)||tolerance<0||tolerance>1000000))fail('Погрешность должна быть от 0 до 1 000 000.');
    solution.tolerance=tolerance;solution.answer=answer.replace(',','.');
-  }else{solution.answer=answer;const alternatives=cleanLines('qeAlternatives');if(alternatives.some(x=>x.length>200))fail('Альтернативный ответ не должен быть длиннее 200 символов.');if(alternatives.length)solution.alternatives=[...new Set(alternatives)];else delete solution.alternatives}
+  }else{solution.answer=answer;const alternatives=cleanLines('qeAlternatives');if(alternatives.some(x=>k?!k.studio_bank_length(1,x.length):x.length>200))fail('Альтернативный ответ не должен быть длиннее 200 символов.');if(alternatives.length)solution.alternatives=[...new Set(alternatives)];else delete solution.alternatives}
  }
- if(generalMedia.has(kind)){
+ if(k?(policy&64):generalMedia.has(kind)){
   const url=$('bankMedia').value.trim();if(!generalHttps(url))fail('Укажите корректную HTTPS-ссылку на медиафайл.');
   solution.media_url=url;
  }
- if(kind==='hotspot'){
-  for(const [key,id,min,max] of [['x','qeX',0,100],['y','qeY',0,100],['radius','qeRadius',0.1,100]]){const v=Number($(id).value);if(!$(id).value||!Number.isFinite(v)||v<min||v>max)fail('Проверьте координаты и радиус.');solution[key]=v}
+ if(k?(policy&128):kind==='hotspot'){
+  for(const [key,id,min,max] of [['x','qeX',0,100],['y','qeY',0,100],['radius','qeRadius',0.1,100]]){const v=Number($(id).value);if(k?!k.studio_bank_coord(key==='radius'?2:0,+!!$(id).value,v):(!$(id).value||!Number.isFinite(v)||v<min||v>max))fail('Проверьте координаты и радиус.');solution[key]=v}
  }
  if(!$('editIllustration').closest('label').hidden){
   const url=$('editIllustration').value.trim();if(url&&!generalHttps(url))fail('Для иллюстрации нужна корректная HTTPS-ссылка.');if(url)solution.illustration_url=url;else delete solution.illustration_url;
  }
  const sources=cleanLines('qeSources');if(sources.some(x=>!generalHttps(x)))fail('Источники должны быть корректными HTTPS-ссылками.');if(sources.length)solution.source_urls=sources;else delete solution.source_urls;
- const prompt=$('editPrompt').value.trim();if(prompt.length<4)fail('Текст вопроса должен содержать не менее четырёх символов.');
+ const prompt=$('editPrompt').value.trim();if(k?!k.studio_bank_length(0,prompt.length):prompt.length<4)fail('Текст вопроса должен содержать не менее четырёх символов.');
  return {id:state.editingQuestion||undefined,kind,topic_id:$('editTopic').value||null,prompt,options,solution,difficulty:Number($('editDifficulty').value),explanation:$('editExplanation').value.trim()};
 }
 async function saveGeneralQuestion(kind){
@@ -1008,6 +1040,9 @@ async function saveQuestion(event){
 }
 function topicIdByName(name){return state.topics.find(t=>t.name===name)?.id||null}
 function cardMechanicTopic(card){
+ const k=studioRules();if(k){const a=card.settings||{},target=k.studio_topic(studioType(card.type),studioMode(a.arcade_mode),+(Array.isArray(a.flag_modes)&&a.flag_modes.length>0),+(Array.isArray(a.geo_modes)&&a.geo_modes.length>0));
+  return target===1?topicIdByName('Флаги мира'):target===2?topicIdByName('География России'):null;
+ }
  if(card.type!=='round')return null;
  const settings=card.settings||{};
  if(settings.arcade_mode==='russia_map')return topicIdByName('География России');
@@ -1021,28 +1056,36 @@ function synchronizeCardTopic(card,{defaultFlag=false}={}){
  if(card.type!=='round')return false;
  const mapMode=card.settings?.arcade_mode==='russia_map';
  const suggested=cardMechanicTopic(card);
- const next=mapMode?suggested:(!card.topic_id?(suggested||(defaultFlag?topicIdByName('Флаги мира'):null)):null);
+ const k=studioRules();let next;
+ if(k){const target=k.studio_topic_selection(studioType(card.type),studioMode(card.settings?.arcade_mode),+!!card.topic_id,+!!suggested,+!!defaultFlag);next=target===1?suggested:target===2?topicIdByName('Флаги мира'):null;}
+ else next=mapMode?suggested:(!card.topic_id?(suggested||(defaultFlag?topicIdByName('Флаги мира'):null)):null);
  if(!next||next===card.topic_id)return false;
  card.topic_id=next;return true;
 }
 function commonSettings(){return state.commonSettings??={general:{},bonus:{}}}
 function applyCommonToCard(c){
  const s=c.settings??={},g=commonSettings().general,b=commonSettings().bonus,m=s.arcade_mode;
- const playable=c.type==='round'||['tug','blitz','captain','sequence_memory','russia_map'].includes(m);
+ const wk=studioRules(),mask=wk?studioMasks(wk,c.type,m):0,playable=!wk&&(c.type==='round'||['tug','blitz','captain','sequence_memory','russia_map'].includes(m));
  for(const [k,v] of Object.entries(g)){
-  if(playable&&['lead_seconds','stats_seconds','sound'].includes(k)||c.type==='round'&&['seconds','answer_seconds'].includes(k)||c.type==='round'&&!m&&k==='count')s[k]=v;
+  if(wk?((mask&63)&(1<<studioField(k))):(playable&&['lead_seconds','stats_seconds','sound'].includes(k)||c.type==='round'&&['seconds','answer_seconds'].includes(k)||c.type==='round'&&!m&&k==='count'))s[k]=v;
  }
  if(m==='russia_map'&&(Object.hasOwn(g,'seconds')||Object.hasOwn(g,'answer_seconds')))s.geo_seconds=(s.geo_count||15)*((s.seconds||30)+(s.answer_seconds||10));
  window.QwizBonusSettings?.applyCommon(c,b);
  return c;
 }
 function inheritGeneral(c){
- const g=commonSettings().general;
+ const g=commonSettings().general, k=studioRules(),target=k?studioMasks(k,c.type,c.settings?.arcade_mode):0; let nativePeers;
  for(const key of ['count','seconds','answer_seconds','lead_seconds','stats_seconds','sound']){
   if(Object.hasOwn(g,key))continue;
-  const peers=state.cards.filter(x=>['lead_seconds','stats_seconds','sound'].includes(key)?x.type==='round'||!!x.settings?.arcade_mode:x.type==='round'&&!x.settings?.arcade_mode);
-  const values=new Set(peers.map(x=>x.settings?.[key]??buildDefaults[key]));
-  if(values.size===1&&(c.type==='round'||c.settings.arcade_mode&&['lead_seconds','stats_seconds','sound'].includes(key)))c.settings[key]=[...values][0];
+  const field=studioField(key);let values;
+  if(k){
+   nativePeers??=state.cards.map(x=>[x,studioMasks(k,x.type,x.settings?.arcade_mode)]);
+   values=new Set();for(const [x,bits] of nativePeers)if(bits&(1<<(6+field)))values.add(x.settings?.[key]??buildDefaults[key]);
+  }else{
+   const peers=state.cards.filter(x=>['lead_seconds','stats_seconds','sound'].includes(key)?x.type==='round'||!!x.settings?.arcade_mode:x.type==='round'&&!x.settings?.arcade_mode);
+   values=new Set(peers.map(x=>x.settings?.[key]??buildDefaults[key]));
+  }
+  if(values.size===1&&(k?(target&(1<<(12+field))):(c.type==='round'||c.settings.arcade_mode&&['lead_seconds','stats_seconds','sound'].includes(key))))c.settings[key]=[...values][0];
  }
  return applyCommonToCard(c);
 }
@@ -1052,10 +1095,10 @@ function card(type){
  if(type==='round')synchronizeCardTopic(created,{defaultFlag:true});
  return created;
 }
-function ensureFinale(){state.cards=state.cards.filter((c,i)=>c.type!=='finale'||i===state.cards.length-1);
+function ensureFinale(){state.cards=state.cards.filter((c,i)=>studioRules()?studioRulesWasm.studio_keep_card(studioType(c.type),i,state.cards.length):(c.type!=='finale'||i===state.cards.length-1));
  if(!state.cards.some(c=>c.type==='finale'))state.cards.push(card('finale'))}
 function updateBuildToolbar(){
- const dirty=!!state.cards.length&&buildSignature()!==state.savedBuildSignature;
+ const k=studioRules(),has=!!state.cards.length,equal=has&&buildSignature()===state.savedBuildSignature;const dirty=k?!!k.studio_draft_dirty(+has,+equal):(has&&!equal);
  $('saveBuild').dataset.dirty=String(dirty);
 }
 function setCardPaletteOpen(open){
@@ -1070,7 +1113,8 @@ function setBuilderView(editing){
  if(!editing)setCardPaletteOpen(false);
 }
 function mayReplaceBuild(){
- return !state.cards.length||buildSignature()===state.savedBuildSignature||
+ const has=!!state.cards.length,equal=has&&buildSignature()===state.savedBuildSignature,k=studioRules();
+ return (k?!k.studio_draft_dirty(+has,+equal):(!has||equal))||
   confirm('В текущей сборке есть несохранённые изменения. Открыть другую сборку без сохранения?');
 }
 function newBuild(){
@@ -1083,7 +1127,7 @@ function newBuild(){
 }
 function cardInsertIndex(){
  const index=state.cards.indexOf(state.selectedCard);
- return index<0?Math.max(0,state.cards.length-1):Math.min(index+1,state.cards.length-1);
+ return studioRules()?studioRulesWasm.studio_insert_index(index,state.cards.length):index<0?Math.max(0,state.cards.length-1):Math.min(index+1,state.cards.length-1);
 }
 function updateCardSelection(){
  const selected=state.cards.indexOf(state.selectedCard);
@@ -1194,7 +1238,7 @@ function duplicateCard(index){
  newCard?.scrollIntoView({block:'nearest',behavior:motionPreference.matches?'auto':'smooth'});
  newCard?.focus({preventScroll:true});
 }
-function moveCard(i,j){if(j<0||j>=state.cards.length-1||i<0||i>=state.cards.length-1)return;
+function moveCard(i,j){if(studioRules()?!studioRulesWasm.studio_can_move(Number(i),Number(j),state.cards.length):(j<0||j>=state.cards.length-1||i<0||i>=state.cards.length-1))return;
  const [item]=state.cards.splice(i,1);state.cards.splice(j,0,item);renderCards()}
 function syncCardModePanels(){
  const card=state.cards[state.editingCard];if(!card)return;
@@ -1404,18 +1448,19 @@ function renderBuildCheck(){
  const plan=buildCheckRows(),invalid=plan.filter(row=>row.invalid).length;
  const playable=state.cards.some(validBuildActivity), named=$('buildTitle').value.trim().length>=2;
  const saved=state.buildId&&buildSignature()===state.savedBuildSignature;
+ const k=studioRules(),statusBits=k?k.studio_check_status(+named,+playable,+!!invalid,+!!saved):((!named?1:0)|(!playable?2:0)|(invalid?4:0)|(!saved?8:0));
  const notes=[];
- if(!named)notes.push('Укажите название сборки.');
- if(!playable)notes.push('Добавьте раунд вопросов или мини-игру.');
- if(invalid)notes.push('Проверьте отмеченные карточки: '+invalid+'.');
- if(!saved)notes.push('Сохраните сборку перед созданием комнаты.');
+ if(statusBits&1)notes.push('Укажите название сборки.');
+ if(statusBits&2)notes.push('Добавьте раунд вопросов или мини-игру.');
+ if(statusBits&4)notes.push('Проверьте отмеченные карточки: '+invalid+'.');
+ if(statusBits&8)notes.push('Сохраните сборку перед созданием комнаты.');
  const status=$('buildCheckStatus');
  status.textContent=notes.join(' ')||'Сборка сохранена. Можно создать комнату.';
  status.dataset.ready=String(!notes.length);
  $('buildCheckBadge').textContent=invalid?'Нужно проверить: '+invalid:saved&&playable?'Готово':'';
  $('buildCheckCards').innerHTML=launchPlanMarkup(plan,true);
  $('buildTry').disabled=!plan.length;
- $('buildGoLaunch').disabled=!saved||!playable||!!invalid||!named;
+ $('buildGoLaunch').disabled=!!statusBits;
 }
 function goFromBuildToLaunch(){
  if($('buildGoLaunch').disabled)return;
@@ -1573,17 +1618,19 @@ async function loadBuild(id){
   }
   const r=await request;
   // Slow responses may not replace a more recently opened game or new draft.
-  if(serial!==requestedBuildSerial)return false;
-  if(!r?.build?.id||!Array.isArray(r.cards))throw Error('Сервер не вернул содержание сохранённой игры.');
-  if($('saveBuild')?.disabled)return false;
+  const k=studioRules(),latest=serial===requestedBuildSerial,valid=latest&&!!r?.build?.id&&Array.isArray(r.cards),saving=valid&&!!$('saveBuild')?.disabled;
+  const verdict=k?k.studio_load_verdict(+latest,+valid,+saving):!latest?0:!valid?2:saving?0:1;
+  if(verdict===0)return false;
+  if(verdict===2)throw Error('Сервер не вернул содержание сохранённой игры.');
   state.buildId=r.build.id;
   state.buildDescription=r.build.description||'';
  state.commonSettings={general:r.build.common_settings?.general||{},bonus:r.build.common_settings?.bonus||{}};
   $('buildTitle').value=r.build.title;
   state.selectedCard=null;
-  state.cards=r.cards.filter(c=>!['team_stats','player_stats'].includes(c.type)&&c.settings?.arcade_mode!=='rocket')
+  state.cards=r.cards.filter(c=>k?k.studio_load_card(studioType(c.type),studioMode(c.settings?.arcade_mode)):(!['team_stats','player_stats'].includes(c.type)&&c.settings?.arcade_mode!=='rocket'))
    .map(c=>({...c,title:gameTitle(c)}));
-  const normalizedSignature=state.cards.length===r.cards.length&&state.cards.at(-1)?.type==='finale'?buildSignature():null;
+  const sameLength=state.cards.length===r.cards.length,lastType=state.cards.at(-1)?.type;
+  const normalizedSignature=(k?k.studio_normal_snapshot(+sameLength,studioType(lastType)):(sameLength&&lastType==='finale'))?buildSignature():null;
   const inferred=state.cards.filter(c=>synchronizeCardTopic(c)).length;
   state.savedBuildSignature=inferred?null:normalizedSignature;
   ensureFinale();
@@ -1596,6 +1643,7 @@ async function loadBuild(id){
  finally{if(loads.get(id)===request)loads.delete(id);}
 }
 function validBuildActivity(card){
+ const k=studioRules();if(k)return !!k.studio_activity(studioType(card?.type),studioMode(card?.settings?.arcade_mode));
  if(card?.type==='round'&&card?.settings?.arcade_mode!=='russia_map')return true;
  if((card?.type==='round'||card?.type==='bonus'||card?.type==='duel')&&
   ['blitz','captain','tug','sequence_memory','russia_map','noise'].includes(card?.settings?.arcade_mode))return true;
@@ -1635,16 +1683,17 @@ async function saveBuild(){
    // New cards must have an explicit rating reward in the room timeline.
    // This keeps old room snapshots unchanged, while newly compiled rooms use
    // the teacher's settings (including an intentional zero).
-   if(['tug','blitz','captain','sequence_memory'].includes(c.settings?.arcade_mode)&&c.settings.arcade_score_points==null)
-    c.settings.arcade_score_points=['blitz','sequence_memory'].includes(c.settings.arcade_mode)?10:15;
+   const k=studioRules(),m=c.settings?.arcade_mode,reward=k?k.studio_default_reward(studioMode(m),+(c.settings?.arcade_score_points==null)):c.settings?.arcade_score_points==null&&['tug','blitz','captain','sequence_memory'].includes(m)?(['blitz','sequence_memory'].includes(m)?10:15):0;
+   if(reward)c.settings.arcade_score_points=reward;
    if(c.type!=='round')continue;
    synchronizeCardTopic(c);
    const modes=c.settings||{},flags=Array.isArray(modes.flag_modes)&&modes.flag_modes.length>0;
    const geo=Array.isArray(modes.geo_modes)&&modes.geo_modes.length>0;
    const topic=state.topics.find(t=>t.id===c.topic_id);
-   if((flags||geo)&&!topic)throw Error('В карточке «'+c.title+'» выбраны механики без темы. Откройте настройки.');
-   if(modes.arcade_mode==='russia_map'&&topic?.name!=='География России')throw Error('Для карты России требуется тема «География России».');
-   if(!modes.arcade_mode&&((flags&&topic?.name!=='Флаги мира')||(geo&&topic?.name!=='География России')))
+   const problem=k?k.studio_save_problem(studioMode(modes.arcade_mode),+flags,+geo,!topic?0:topic.name==='Флаги мира'?1:topic.name==='География России'?2:3):null;
+   if(k?problem===1:((flags||geo)&&!topic))throw Error('В карточке «'+c.title+'» выбраны механики без темы. Откройте настройки.');
+   if(k?problem===2:(modes.arcade_mode==='russia_map'&&topic?.name!=='География России'))throw Error('Для карты России требуется тема «География России».');
+   if(k?problem===3:(!modes.arcade_mode&&((flags&&topic?.name!=='Флаги мира')||(geo&&topic?.name!=='География России'))))
     throw Error('Механики карточки «'+c.title+'» не соответствуют теме. Откройте настройки карточки.');
   }
   const title=$('buildTitle').value.trim();
@@ -1665,7 +1714,8 @@ async function saveBuild(){
  }finally{$('composer').inert=false;disable('saveBuild',false);updateBuildToolbar()}
 }
 function ownerRoomPhaseLabel(room,fallback=QwizStage.phaseLabel(room.phase)){
- const entry=room.availability;
+ const entry=room.availability,k=studioRules();
+ if(k){const kind=v=>v==='open'?1:(v==='closed'||v==='expired')?2:v==='unknown'?3:0;const code=k.host_availability(+(room.phase==='lobby'),+(room.phase==='finished'),+(!!entry&&!Array.isArray(entry)),entry?.runtime==='closed'?0:kind(entry?.runtime),entry?.admission==='expired'?0:kind(entry?.admission));return code===1?'Срок комнаты истёк':code===2?'Лобби · вход закрыт':code===3?'Статус входа неизвестен':fallback;}
  if(room.phase==='finished'||!entry||Array.isArray(entry))return fallback;
  if(entry.runtime==='expired'&&entry.admission==='closed')return 'Срок комнаты истёк';
  if(room.phase==='lobby'&&entry.runtime==='open'&&entry.admission==='closed')return 'Лобби · вход закрыт';
@@ -1759,20 +1809,20 @@ const launchModeNames={
 };
 function describeLaunchCard(c){
  const settings=c.settings||{},mode=settings.arcade_mode||'';
- const title=gameTitle(c);
- if(c.type==='finale')return {title,description:'Финал всей игры и общая статистика'};
- if(['team_stats','player_stats'].includes(c.type))return {title,description:'Устаревшая карточка рейтинга. Откройте редактор и сохраните сборку, чтобы исключить её.',invalid:true};
- if(mode==='russia_map'){
+ const title=gameTitle(c),k=studioRules();const view=k?k.studio_launch_view(studioType(c.type),studioMode(mode),+!!arcadeGames[mode]):-1;
+ if(k?view===1:c.type==='finale')return {title,description:'Финал всей игры и общая статистика'};
+ if(k?view===2:['team_stats','player_stats'].includes(c.type))return {title,description:'Устаревшая карточка рейтинга. Откройте редактор и сохраните сборку, чтобы исключить её.',invalid:true};
+ if(k?view===3:mode==='russia_map'){
   const selected=Array.isArray(settings.geo_modes)?settings.geo_modes:[];
-  return {title,description:'Карта России · '+(selected.length?selected.map(x=>launchModeNames[x]||x).join(', '):'механики не выбраны'),invalid:!selected.length||!c.topic_id||state.topics.find(t=>t.id===c.topic_id)?.name!=='География России'};
+  return {title,description:'Карта России · '+(selected.length?selected.map(x=>launchModeNames[x]||x).join(', '):'механики не выбраны'),invalid:k?!!k.studio_launch_invalid(view,+!!(c.topic_id&&state.topics.find(t=>t.id===c.topic_id)?.name==='География России'),1,+!!selected.length):!selected.length||!c.topic_id||state.topics.find(t=>t.id===c.topic_id)?.name!=='География России'};
  }
- if(arcadeGames[mode])return {title,description:'Командная мини-игра · '+arcadeGames[mode].title};
- if(['bonus','duel'].includes(c.type))return {title,description:'Механика мини-игры не выбрана — настройте или удалите карточку',invalid:true};
- if(c.type==='round'){
+ if(k?view===4:arcadeGames[mode])return {title,description:'Командная мини-игра · '+arcadeGames[mode].title};
+ if(k?view===5:['bonus','duel'].includes(c.type))return {title,description:'Механика мини-игры не выбрана — настройте или удалите карточку',invalid:true};
+ if(k?view===6:c.type==='round'){
   const topic=state.topics.find(x=>x.id===c.topic_id)?.name||'Тема не выбрана';
   const selected=topic==='География России'?(settings.geo_modes||[]):(settings.flag_modes||[]);
   const needsModes=topic==='География России'||topic==='Флаги мира';
-  const invalid=topic==='Тема не выбрана'||(needsModes&&(!Array.isArray(selected)||!selected.length));
+  const invalid=k?!!k.studio_launch_invalid(view,+(topic!=='Тема не выбрана'),+needsModes,+(Array.isArray(selected)&&selected.length>0)):(topic==='Тема не выбрана'||(needsModes&&(!Array.isArray(selected)||!selected.length)));
   const modeText=needsModes?
     (Array.isArray(selected)&&selected.length?selected.map(x=>launchModeNames[x]||x).join(', '):'механики не выбраны'):
     isCinemaName(topic)?cinemaModes[settings.cinema_mode]||'Все форматы':'Вопросы выбранной темы';
@@ -1930,9 +1980,10 @@ async function openHostRoom(code){
  state.roomDirectory=false;state.roomCode=code;
  setHostRoomView(true);
  const snapshot=await refreshLive();
- if(state.roomCode!==code)return null;
- if(!snapshot&&!state.room&&!$('liveMessage').textContent)msg('liveMessage','Данные комнаты пока недоступны. Выберите её снова или обновите кабинет.',true);
- if(snapshot){
+ const k=studioRules(),same=state.roomCode===code,outcome=k?k.host_open_result(+same,+!!snapshot,+!!state.room,+(same&&!snapshot&&!state.room&&!!$('liveMessage').textContent)):null;
+ if(k?outcome===0:state.roomCode!==code)return null;
+ if(k?outcome===3:(!snapshot&&!state.room&&!$('liveMessage').textContent))msg('liveMessage','Данные комнаты пока недоступны. Выберите её снова или обновите кабинет.',true);
+ if(k?outcome===2:snapshot){
   rememberHostRoom(code);
   subscribeRoom(code);
  }
@@ -1957,10 +2008,11 @@ async function enterHostRooms(last=null,explicit=null){
 async function openRememberedHostRoom(code,{directoryReady=false}={}){
  if(!validHostRoom(code))return;
  const snapshot=await selectRoom(code);
- if(snapshot||state.roomCode!==code)return;
- const error=state.hostRoomError||'Не удалось открыть комнату.';
+ const k=studioRules(),error=state.hostRoomError||'Не удалось открыть комнату.',permanent=['Комната не найдена','Нет доступа к комнате','Недостаточно прав'].includes(error);
+ const outcome=k?k.host_remember_result(1,+!!snapshot,+(state.roomCode===code),+permanent):null;
+ if(k?outcome===0:(snapshot||state.roomCode!==code))return;
  // Temporary failures must not erase the last confirmed room.
- if(['Комната не найдена','Нет доступа к комнате','Недостаточно прав'].includes(error)){
+ if(k?outcome===2:permanent){
   forgetHostRoom(code);
   clearHostRoomLink(code);
  }
@@ -1970,14 +2022,16 @@ async function openRememberedHostRoom(code,{directoryReady=false}={}){
 }
 async function refreshLive(afterChange=false,automatic=false){
  const code=state.roomCode;
- if(!code||(automatic&&(document.hidden||!navigator.onLine)))return null;
- const epoch=state.connectionEpoch,generation=state.roomChannelGeneration;
- const running=state.roomRead;
- if(running){
-  if(!afterChange&&running.code===code&&running.epoch===epoch&&running.generation===generation)return running.promise;
+ const epoch=state.connectionEpoch,generation=state.roomChannelGeneration,running=state.roomRead,k=studioRules();
+ const same=!!running&&running.code===code&&running.epoch===epoch&&running.generation===generation;
+ const visible=!code||!automatic||!document.hidden,online=!code||!automatic||!visible||navigator.onLine;
+ const plan=k?k.host_refresh_plan(+!!code,+!!automatic,+visible,+!!online,+!!running,+same,+!!afterChange):!code||automatic&&(!visible||!online)?0:!running?1:!afterChange&&same?2:automatic?4:3;
+ if(!plan)return null;
+ if(plan!==1){
+  if(plan===2)return running.promise;
   // A mutation or room switch needs a snapshot started after the old read.
   // Coalesce that trailing read, but never make background ticks queue one.
-  if(!automatic)running.nextManual=true;
+  if(plan===3)running.nextManual=true;
   running.next??=running.promise.then(()=>refreshLive(false,!running.nextManual));
   return running.next;
  }
@@ -2020,7 +2074,7 @@ async function boundedRoomRpc(method,args,timeoutMessage,roomRead=false){
 }
 async function readLiveRoom(code){
  const epoch=state.connectionEpoch,generation=state.roomChannelGeneration;
- const current=()=>code===state.roomCode&&state.connectionEpoch===epoch&&state.roomChannelGeneration===generation;
+ const k=studioRules(),current=()=>k?!!k.host_current_snapshot(+(code===state.roomCode),+(state.connectionEpoch===epoch),+(state.roomChannelGeneration===generation)):(code===state.roomCode&&state.connectionEpoch===epoch&&state.roomChannelGeneration===generation);
  try{
   const s=await boundedRoomRpc('qwiz_party_state',{p_code:code},'Сервер не ответил за 10 секунд',true);
   if(!current()||s?.code!==code)return null;
