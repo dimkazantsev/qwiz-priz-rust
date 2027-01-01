@@ -1,7 +1,7 @@
 'use strict';
 /* Consent and local measurement only. Nothing here records, uploads or replays audio. */
 globalThis.QwizNoiseMic=(()=>{
- const defaultModule=new URL('./noise-meter-worklet.js?v=f21a993f7bc76146da1ee17f8d6bc301fe4634f97113f44dc085fe6bfe5a678b',document.currentScript?.src||location.href).href;
+ const defaultModule=new URL('./noise-meter-worklet.js?v=cc52dc316a9b4a9bd80c5a0cac449736012100269284e42c60d13082b5239359',document.currentScript?.src||location.href).href;
  function create({onSample=()=>{},onState=()=>{},moduleUrl=defaultModule,rustModule=null,media=navigator.mediaDevices,
   Audio=globalThis.AudioContext||globalThis.webkitAudioContext,Node=globalThis.AudioWorkletNode,doc=document}={}){
   let generation=0,active=null,status='off';

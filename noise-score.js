@@ -1,67 +1,44 @@
 'use strict';
 /* Pure timing and scoring for «Шум и гам». Does not access the microphone or network. */
 globalThis.QwizNoiseScore=(()=>{
- const rulesMs=10000,permissionMs=7000,calibrationMs=3000,gapMs=2000,settleMs=2000,resultsMs=8000;
- const frameMs=200,quietRatio=10**(3/10);
+ const frameMs=200,settleMs=2000;
+ function qwizNoisePureCompat(){var r=new ArrayBuffer(16),n=new Int32Array(r),e=(new Float32Array(r),new Float64Array(r));function t(r){return n[r]}function a(r){e[0]=r}function f(){throw new Error("abort")}return function(){var r=new ArrayBuffer(65536),n=new Int8Array(r),e=(new Int16Array(r),new Int32Array(r)),i=new Uint8Array(r),u=(new Uint16Array(r),new Uint32Array(r)),o=(new Float32Array(r),new Float64Array(r)),c=Math.imul,s=(Math.fround,Math.abs),w=(Math.clz32,Math.min),b=(Math.max,Math.floor),_=Math.ceil,k=(Math.trunc,Math.sqrt,0);function y(r){var n=0,e=0,f=0;return a(+r),((n=0|t(1))<<1|(e=0|t(0))>>>31)>>>0>4292870143|s(r)>=4503599627370496||(r<0x10000000000000000&r>=0?(e=s(r)>=1?~~(r>0?w(b(2.3283064365386963e-10*r),4294967295):_(2.3283064365386963e-10*(r-+(~~r>>>0>>>0))))>>>0:0,n=~~r>>>0):(e=0,n=0),r=(f=+(n>>>0)+4294967296*+(e>>>0))+(r-f>=.5?1:0)),r}function l(r){var n=0,e=0,t=0,a=0,i=0,u=0,c=0,s=0,w=0;i=NaN;r:if(!((0|(u=A(r|=0)))<0|r>>>0>4096)){n:{e:for(;;){t:{a:{if(w=r,(r=r-s|0)>>>0<=1){if(u>>>0>=4096)break a;i=o[10280+(u<<3)>>3];break r}if((r=(r>>>1|0)+s|0)>>>0<4096)break t;f()}f()}i=o[10280+(r<<3)>>3],n=r=s,e=w;t:for(;;){t=10272+(e<<3)|0,a=10280+(n<<3)|0;a:{for(;;){if(n>>>0>=e>>>0){if(r>>>0>u>>>0)continue e;if(r=w,s=e,e>>>0<=u>>>0)continue e;break r}if(n>>>0>=4096)break n;if((c=o[a>>3])<i)break a;if(!(i<c)){n=n+1|0;continue t}if(!(e>>>0<=4096))break;o[a>>3]=o[t>>3],o[t>>3]=c,t=t-8|0,e=e-1|0}f()}if(!(r>>>0<=4095))break;t=a,a=r<<3,o[t>>3]=o[a+10280>>3],o[a+10280>>3]=c,n=n+1|0,r=r+1|0}break}f()}f()}return+i}function A(r){var n=0;return(r|=0)>>>0>=10?(n=y(.4*+(r-1>>>0)),r=s(n)<2147483647?~~n:-2147483648):r=-1,0|r}function h(r,n,e){n|=0,e=+e;var t=0,a=0,f=0,i=0,u=0;return i=NaN,(r|=0)&&(f=c(t=n>>>16|0,0),a=c(65535&n,5),u=c(t,5)+(a>>>16|0)|0,k=f+(u>>>16|0)+((t=65535&u)>>>16)|0,t=65535&a|t<<16,(0|(f=k))==(0|(a=r>>>30|0))&r<<2>>>0>t>>>0|f>>>0<a>>>0||(i=y(10*e/+(n>>>0))/10)),+i}function v(r,n,e){return e=+e,(r|=0)?(r=1,(n|=0)&&(a(+e),-2097152==(0|(n=(n=0|t(1))<<1|t(0)>>>31))|n>>>0>4292870144||(r=e>=0&&e<=100?2:1)),0|r):0}return{memory:Object.create(Object.prototype,{grow:{value:function(t){t|=0;var a=r.byteLength/65536|0,f=a+t|0;if(a<f&&f<65536){var s=new ArrayBuffer(c(f,65536));new Int8Array(s).set(n),n=new Int8Array(s),new Int16Array(s),e=new Int32Array(s),i=new Uint8Array(s),new Uint16Array(s),u=new Uint32Array(s),new Float32Array(s),o=new Float64Array(s),r=s}return a}},buffer:{get:function(){return r}}}),ns_after:function(r,n,e){return e=+e,0|((r=+r)<(n=+n)?6:r<e?7:8)},ns_base:l,ns_quantile:A,ns_before:function(r,n,e,t,a){return e=+e,t=+t,a=+a,(r=+r)<(n=+n)?0:r<e?1:r<t?2:0|(r<a?3:-1)},ns_cmp:function(r,n){return 0|((r=(r=+r)!=r?-1:r)<(n=(n=+n)!=n?-1:n)?1:n<r?-1:0)},ns_field:function(r){r:switch(0|(r|=0)){default:return+h(e[512],e[513],o[258]);case 0:return+u[512];case 1:}return+u[513]},ns_score:h,ns_filtered:function(r){var n=0,e=0,i=0,u=0;r:{if((r|=0)>>>0<=4096){for(;;){u=10280+(i<<3)|0;n:{for(;;){if((0|r)==(0|i))break n;if(i=i+1|0,a(+(n=o[u>>3])),u=u+8|0,!(!(n<.25)|(t(1)<<1|t(0)>>>31)>>>0>4292870143|!(n>1e-10)))break}if(e>>>0>4095)break r;o[10280+(e<<3)>>3]=n,e=e+1|0;continue}break}n=l(e)}else n=NaN;return+n}f()},ns_frame:function(){return 10280},ns_member:function(r,n,t){r:switch(v(r|=0,n|=0,t=+t)-1|0){case 1:return e[512]=e[512]+1,e[513]=e[513]+1,void(o[258]=t+o[258]);case 0:e[512]=e[512]+1}},ns_score_add:v,ns_ms:function(r){return a(+(r=+r)),+(r=(t(1)<<1|t(0)>>>31)>>>0<=4292870143?1e3*y((r=r<5?5:r)>120?120:r):2e4)},ns_personal:function(r,n,e){n=+n,e=+e;var t=0,a=0,f=0,i=0;return f=NaN,!(t=(r=+r)>=0)|!(r<=9007199254740991)||(i=!(n<=9007199254740991),t&r<0x10000000000000000?(t=s(r)>=1?~~(r>0?w(b(2.3283064365386963e-10*r),4294967295):_(2.3283064365386963e-10*(r-+(~~r>>>0>>>0))))>>>0:0,a=~~r>>>0):(t=0,a=0),i|(a=+(a>>>0)+4294967296*+(t>>>0)!=r)|!(t=n>=0)||(t&n<0x10000000000000000?(t=s(n)>=1?~~(n>0?w(b(2.3283064365386963e-10*n),4294967295):_(2.3283064365386963e-10*(n-+(~~n>>>0>>>0))))>>>0:0,a=~~n>>>0):(t=0,a=0),+(a>>>0)+4294967296*+(t>>>0)!=n|n>e|0==e|r>n||!(t=e>=0)|!(e<=9007199254740991)||(t&e<0x10000000000000000?(t=s(e)>=1?~~(e>0?w(b(2.3283064365386963e-10*e),4294967295):_(2.3283064365386963e-10*(e-+(~~e>>>0>>>0))))>>>0:0,a=~~e>>>0):(t=0,a=0),+(a>>>0)+4294967296*+(t>>>0)!=e|10*n<9*e||(f=100*r/e)))),+f},ns_phase_value:function(r,n,e,t,a,f){var i,u,o,c=0;c=2e3+(n=+n),r=i=3e3+(o=7e3+(u=1e4+(r=+r))),r=(e|=0)?n+(r+c*+(e-1>>>0)):r,c=i+c*+((f|=0)>>>0),t=(5e3==(t=+t)?5e3:2e3)+r;r:switch(0|(a|=0)){default:return NaN;case 0:return+u;case 1:return+o;case 2:return+i;case 4:return+t;case 5:return+(t+8e3);case 6:return+c;case 7:return+(n+c);case 8:r=n/200;case 3:}return+r},ns_place:function(r,n,e,t){return r=+r,(n=+n)!=n?0:0|(r!=n?(e|=0)+1:t|=0)},ns_power:function(){var r=0,n=0,t=0;return r=NaN,i[2056]||(n=e[1542])&&(t=+(n>>>0),r=o[772]/t,(r=o[6405]/t-r*r)==r&&(r=(r=r!=r?0:r)>0?r:0)),+r},ns_power_chunk:function(r){var f=0,i=0,u=0,c=0,s=0,w=0;r:if(!((r|=0)>>>0>4096))for(u=e[1542]+1|0,c=o[6405],s=o[772],w=10280;;){if(!r)break r;if(a(+(f=o[w>>3])),!(-2097153==(0|(i=(i=0|t(1))<<1|t(0)>>>31))|i>>>0<4292870143)){n[2056]=1;break}e[1542]=u,s=f+s,o[772]=s,c=f*f+c,o[6405]=c,r=r-1|0,w=w+8|0,u=u+1|0}},ns_reset:function(){e[1544]=0,e[1545]=0,e[12810]=0,e[12811]=0,e[1542]=0,n[2056]=0},ns_row:function(r){return 0|((r|=0)>>>0<1024?e[2072+(r<<2)>>2]:0)},ns_sort_rows:function(r){var n=0,t=0,a=0,i=0,u=0,c=0,s=0,w=0,b=0,_=0,k=0,y=0,l=0,A=0,h=0,v=0;r:if(!((r|=0)>>>0>1024)){A=1,c=1;n:{e:{t:{a:for(;;){if(r>>>0<=c>>>0)break r;_=c<<1,n=0;f:for(;;){if(r>>>0<=n>>>0)for(t=0,n=r;;){if(!n){c=_;continue a}e[t+2072>>2]=e[t+6184>>2],n=n-1|0,t=t+4|0}for(h=n>>>0>(a=r>>>0>(a=n+_|0)>>>0?a:r)>>>0?n:a,u=n,t=k=r>>>0>(t=n+c|0)>>>0?t:r;;){s=2072+(t<<2)|0,b=6184+(n<<2)|0,v=2072+(y=u<<2)|0;i:{for(;;){if((0|n)==(0|h)){n=a;continue f}if((0|t)==(0|a))break i;u:{if(u>>>0>=k>>>0){if(t>>>0>1023)break u;w=e[s>>2]}else{if((l=e[v>>2])>>>0>1023)break t;if(t>>>0>=1024)break e;if((w=e[s>>2])>>>0>=1024)break n;if(!(((i=o[43048+(w<<3)>>3])!=i?-1:i)>((i=o[43048+(l<<3)>>3])!=i?-1:i)))break i}e[b>>2]=w,n=n+1|0,s=s+4|0,b=b+4|0,t=t+1|0;continue}break}f()}if(!(u>>>0<=1023))break;e[6184+(n<<2)>>2]=e[y+2072>>2],u=u+1|0,n=n+1|0}break}break}f()}f()}f()}f()}return 0|A},ns_store:function(r,n){n=+n,(r|=0)>>>0<1024&&(e[2072+(r<<2)>>2]=r,o[43048+(r<<3)>>3]=n)},ns_team_start:function(){e[516]=0,e[517]=0,e[513]=0,e[512]=0},ns_threshold:function(r){return 1.9952623149688795*+r},ns_time_ok:function(r,n){n|=0;var e=0;return a(+(r=+r)),-2097153==(0|(e=(e=0|t(1))<<1|t(0)>>>31))|e>>>0<4292870143?n?1==(0|n)|0:1:0},ns_valid_sample:function(r){return a(+(r=+r)),(t(1)<<1|t(0)>>>31)>>>0<4292870144&r>1e-10&r<.25},ns_window:function(r,n,e){return e=+e,0|((r=+r)<(n=+n)?4:r<e?5:-1)}}}()}
+ const w=(()=>{try{const b=Uint8Array.from(atob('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'),c=>c.charCodeAt(0));return new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports}catch{return qwizNoisePureCompat()}})();
+ const number=x=>typeof x==='number'?x:NaN, optional=x=>Number.isNaN(x)?null:x;
+ const phases=['waiting','rules','permission','calibration','change','measure','settle','results','done'];
  function timeline(start,mode,teamIds,seconds,serverSettle=settleMs){
-  if(!Number.isFinite(start)||!['devices','hall'].includes(mode))throw new TypeError('Bad schedule');
-  const duration=Math.max(5,Math.min(120,Number.isFinite(seconds)?Math.round(seconds):20))*1000;
-  const permission=start+rulesMs,calibration=permission+permissionMs,measurement=calibration+calibrationMs;
-  const teams=mode==='hall'?[...new Set(teamIds)]:[null];
-  const slots=teams.map((team,index)=>{
-   const start=measurement+index*(duration+gapMs);
-   return {team,index,start,end:start+duration,expected:duration/frameMs};
-  });
-  const settle=slots.at(-1)?.end??measurement,results=settle+([2000,5000].includes(serverSettle)?serverSettle:settleMs);
-  return {start,mode,permission,calibration,measurement,slots,settle,results,done:results+resultsMs};
+  if(!w.ns_time_ok(number(start),mode==='devices'?0:mode==='hall'?1:-1))throw new TypeError('Bad schedule');
+  const teams=mode==='hall'?[...new Set(teamIds)]:[null],ms=w.ns_ms(number(seconds));
+  const get=(field,index=0)=>w.ns_phase_value(start,ms,teams.length,number(serverSettle),field,index);
+  const slots=teams.map((team,index)=>({team,index,start:get(6,index),end:get(7,index),expected:get(8,index)}));
+  return {start,mode,permission:get(0),calibration:get(1),measurement:get(2),slots,settle:get(3),results:get(4),done:get(5)};
  }
- function phaseAt(schedule,now){
-  if(now<schedule.start)return {phase:'waiting',end:schedule.start};
-  if(now<schedule.permission)return {phase:'rules',end:schedule.permission};
-  if(now<schedule.calibration)return {phase:'permission',end:schedule.calibration};
-  if(now<schedule.measurement)return {phase:'calibration',end:schedule.measurement};
-  for(const slot of schedule.slots){
-   if(now<slot.start)return {phase:'change',end:slot.start,slot};
-   if(now<slot.end)return {phase:'measure',end:slot.end,slot};
-  }
-  if(now<schedule.results)return {phase:'settle',end:schedule.results};
-  if(now<schedule.done)return {phase:'results',end:schedule.done};
-  return {phase:'done',end:schedule.done};
+ function phaseAt(s,now){
+  const before=w.ns_before(now,s.start,s.permission,s.calibration,s.measurement);
+  if(before>=0)return {phase:phases[before],end:s[['start','permission','calibration','measurement'][before]]};
+  for(const slot of s.slots){const phase=w.ns_window(now,slot.start,slot.end);if(phase>=0)return {phase:phases[phase],end:phase===4?slot.start:slot.end,slot}}
+  const phase=w.ns_after(now,s.results,s.done);return {phase:phases[phase],end:phase===6?s.results:s.done};
  }
+ const scratch=()=>new Float64Array(w.memory.buffer,w.ns_frame(),4096);
  function power(frame){
-  if(!frame.length)return NaN;
-  // Remove DC offset. This is relative digital power, not a sound-pressure reading.
-  let sum=0,squares=0;
-  for(const x of frame){if(!Number.isFinite(x))return NaN;sum+=x;squares+=x*x;}
-  return Math.max(0,squares/frame.length-(sum/frame.length)**2);
+  w.ns_reset();const buf=scratch();let n=0;
+  for(const x of frame){buf[n++]=number(x);if(n===buf.length){w.ns_power_chunk(n);n=0}}
+  w.ns_power_chunk(n);return w.ns_power();
  }
  function calibrate(frames){
-  const samples=frames.filter(x=>Number.isFinite(x)&&x>1e-10&&x<.25).sort((a,b)=>a-b);
-  if(samples.length<10)return null;
-  const p=q=>samples[Math.round(q*(samples.length-1))];
-  // A short noise burst must not invalidate an otherwise usable background.
-  // Use the lower-middle background; all-zero/clipped input is still rejected.
-  const base=p(.4);
-  return {base,threshold:base*quietRatio};
+  const buf=scratch();let base;
+  if(frames.length<=buf.length){for(let i=0;i<frames.length;i++)buf[i]=number(frames[i]);base=w.ns_filtered(frames.length)}
+  else{const valid=Array.from(frames,number).filter(x=>w.ns_valid_sample(x));const index=w.ns_quantile(valid.length);base=index<0?NaN:Float64Array.from(valid).sort()[index]}
+  return Number.isNaN(base)?null:{base,threshold:w.ns_threshold(base)};
  }
- function personal({quiet,observed},expected){
-  if(![quiet,observed,expected].every(Number.isSafeInteger)||expected<=0||quiet<0||
-     quiet>observed||observed>expected||observed*10<expected*9)return null;
-  return quiet*100/expected;
- }
+ function personal({quiet,observed},expected){return optional(w.ns_personal(number(quiet),number(observed),number(expected)))}
  function standings(teams,scores){
-  const rows=teams.map(({id,members},order)=>{
-   const roster=[...new Set(members)];
-   const valid=roster.flatMap(p=>Object.hasOwn(scores,p)&&Number.isFinite(scores[p])&&scores[p]>=0&&scores[p]<=100?[scores[p]]:[]);
-   return {id,order,total:roster.length,measured:valid.length,score:roster.length&&valid.length*5>=roster.length*4?
-    Math.round(10*valid.reduce((a,b)=>a+b,0)/valid.length)/10:null};
-  }).sort((a,b)=>(b.score??-1)-(a.score??-1)||a.order-b.order);
-  let prior=null,place=null;
-  return rows.map(({order,...row},index)=>{
-   if(row.score!==prior)place=row.score===null?null:index+1;
-   prior=row.score;
-   return {...row,place};
+  const rows=teams.map(({id,members},i)=>{w.ns_team_start();
+   for(const p of new Set(members)){const own=Object.hasOwn(scores,p);w.ns_member(1,own,own?number(scores[p]):NaN)}
+   const raw=w.ns_field(2);w.ns_store(i,raw);return {id,total:w.ns_field(0),measured:w.ns_field(1),score:optional(raw)};
   });
+  const sorted=w.ns_sort_rows(rows.length)?Array.from({length:rows.length},(_,i)=>rows[w.ns_row(i)]):rows.sort((a,b)=>w.ns_cmp(a.score??NaN,b.score??NaN));
+  let prev=NaN,last=0;return sorted.map((row,i)=>{const current=row.score??NaN;last=w.ns_place(prev,current,i,last);prev=current;return {...row,place:last||null}});
  }
  // One independent clock instance per view. Only pure public calculations
  // cross the ABI; DOM, labels and authoritative server snapshots stay intact.
